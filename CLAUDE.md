@@ -14,11 +14,21 @@ well as breadth** — deepening an existing site is as valuable as adding a new 
 
 ```bash
 node tools/audit.js --table    # health of the whole corpus + depth table
+node tools/build.js            # sites.json -> shelf, Thread chips, Constellation (--dry, --check)
 node tools/kin.js              # regenerate every site's Kinships block (DRY=1 to preview)
+node tools/meta.js             # canonical + Open Graph + favicon into every page's head
 ```
 
+`sites.json` is the source of truth: every site's metadata and the whole kinship graph.
+Everything else is generated from it between HTML comment markers, so regenerating never
+touches hand-written prose.
+
 `audit.js` is the fastest way to learn the invariants: every check in it exists because
-that exact bug shipped once. If it passes, the corpus is structurally sound.
+that exact bug shipped once. It also shells out to `build.js --check` and `meta.js
+--check`, so it fails if any generated surface has drifted from the manifest. If it
+passes, the corpus is structurally sound.
+
+Live at **https://andehcreates.github.io/fable/** (GitHub Pages, `main` branch, root).
 
 To see anything in a browser you must serve it — `file://` URLs are blocked in the
 preview pane:
@@ -31,13 +41,20 @@ http://localhost:8642/<site>/?v=1  # ALWAYS cache-bust; the server sends caching
 ## Layout
 
 ```
-index.html          the shelf — all sites, newest first, numbered in creation order
-thread/             META: the ideas as one ARGUMENT, four stacked floors
-constellation/      META: the ideas as a MAP — force-directed node graph. Source of truth
-                    for site colours, floors, and kinship edges.
+sites.json          SOURCE OF TRUTH — every site's metadata + the kinship graph
+index.html          the shelf — all sites, newest first, filterable. GENERATED <!--SHELF-->
+404.html            themed, with a random walk (Pages serves it site-wide)
+thread/             META: the ideas as one ARGUMENT, four stacked floors.
+                    Chips GENERATED <!--CHIPS:1..4-->
+constellation/      META: the ideas as a MAP — force-directed node graph.
+                    NODES/EDGES GENERATED from sites.json
 <site>/index.html   one self-contained page. No frameworks, no external assets, no build.
-tools/              audit.js, kin.js
+                    Kinships GENERATED <!--KIN-->, head block GENERATED <!--META-->
+tools/              build.js, kin.js, meta.js, palette.js, audit.js
 ```
+
+Never hand-edit inside a marker pair — it will be overwritten. Change `sites.json` and
+regenerate.
 
 Three views of the same corpus: **shelf = list, Thread = sequence, Constellation =
 relations.** All three are cross-linked from a meta block above the shelf.
@@ -121,24 +138,35 @@ fresh control or visual. `cascade` owns the logistic map, `surprise` owns the ga
 1. Build `<site>/index.html` alone. If delegating, **scope-lock the agent to its own
    directory** — parallel builds plus serialized wiring by the orchestrator works cleanly;
    parallel wiring collides.
-2. **Check the accent against every existing node colour before wiring.** A parallel agent
-   can't see its sibling's palette, and no agent sees the other 22. Require perceptual
-   distance ΔE ≥ 20 (CIE76 in Lab) from every colour in the Constellation's `NODES`, and
-   WCAG contrast ≥ 7:1 against the site's own background — the most-distinct colours are
-   often too dark to work as an accent. `drift` shipped at ΔE **5.1** from `mirror`, i.e.
-   the same colour, which silently breaks the map's encoding. Retuning is a one-line fix
-   *because* the convention centralises the accent as a `--ac` CSS var plus one `C_AC` JS
-   literal — keep that convention.
-3. Wire the shared files yourself, in one pass:
-   - root `index.html` — new shelf entry at top, numbered
-   - `thread/` — chip on the right floor, and weave a clause into that floor's prose
-   - `constellation/` — a `NODES` entry (id, name, tag, the site's own accent hex, floor)
-     and 3–4 `EDGES`, each with a 2–5 word kinship label
-4. `node tools/kin.js` — regenerates every affected site's Kinships block from the graph.
-   Because it parses the Constellation's own arrays, the links cannot drift from the map.
-   Re-run it after *any* edge change.
-5. `node tools/audit.js` — must pass.
-6. Browser-verify: console clean, every canvas painting, every control exercised.
+2. **Add one entry to `sites.json`** — `id`, `no` (next number), `name`, `tag`, `accent`,
+   `floor` (plus `dual` if it straddles two), `desc` (short, for the map), `blurb` (2–3
+   sentences, for the shelf) — and 3–4 entries in `edges`, each with a 2–5 word kinship
+   label. This is the only file you hand-edit outside the site's own directory.
+3. **Run the tools, in this order:**
+   ```bash
+   node tools/build.js   # shelf + Thread chips + Constellation, and validates the manifest
+   node tools/kin.js     # every affected site's Kinships block — re-run after ANY edge change
+   node tools/meta.js    # canonical, Open Graph, favicon
+   node tools/audit.js   # must pass
+   ```
+   `build.js` refuses to write on a duplicate or gapped number, a missing directory, an
+   orphaned node, a self-edge, an unlabelled edge, or a colliding accent.
+4. Weave a clause about the new site into its floor's prose in `thread/` — the chips are
+   generated, the argument is not.
+5. Browser-verify: console clean, every canvas painting, every control exercised.
+
+**The accent rule is now mechanised.** `build.js` requires ΔE ≥ 20 (CIE76 in Lab) from
+every existing accent and reports WCAG contrast against the site's own background — the
+most-distinct colours are often too dark to work as an accent. A parallel agent can't see
+its sibling's palette and no agent sees the other 23, so this check is what catches it:
+`drift` once shipped at ΔE **5.1** from `mirror`, i.e. the same colour, silently breaking
+the map's encoding. Retuning is a one-line fix *because* the convention centralises the
+accent as a `--ac` CSS var plus one `C_AC` JS literal — keep that convention, and mirror
+the hex into `sites.json`.
+
+Fifteen pairs predate the mechanised check and are recorded in `sites.json` under
+`knownCollisions` — including `surprise`/`strange-loop` at ΔE **2.1**. That list is debt:
+it may shrink, never grow. `build.js` warns when an entry has become unnecessary.
 
 ## Delegating to subagents
 

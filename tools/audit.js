@@ -122,6 +122,24 @@ if (fs.existsSync(threadPath)) {
   if (/class="[^"]*dash/.test(t)) warn('thread', 'a dashed "coming" chip is still present');
 }
 
+// 10. every page carries the generated head block (canonical, Open Graph, favicon).
+// A page shipped without it looks like a bare URL wherever it gets shared.
+for (const d of dirs) {
+  const h = fs.readFileSync(path.join(ROOT, d, 'index.html'), 'utf8');
+  if (!h.includes('<!--META-->')) warn(d, 'no <!--META--> block (run node tools/meta.js)');
+  else if (!/rel=["']icon["']/.test(h)) warn(d, 'META block present but no favicon');
+}
+if (!fs.existsSync(path.join(ROOT, '404.html'))) warn('404.html', 'missing — GitHub Pages will serve its default');
+
+// 11. nothing generated may have drifted from sites.json
+const { spawnSync } = require('child_process');
+for (const t of ['build.js', 'meta.js']) {
+  const r = spawnSync(process.execPath, [path.join(__dirname, t), '--check'], { encoding: 'utf8' });
+  if (r.status !== 0)
+    for (const line of (r.stdout || '').split('\n').filter(l => /DRIFT|out of date/.test(l)))
+      fail(t, `out of sync with sites.json — ${line.trim()}`);
+}
+
 if (process.argv.includes('--table')) {
   console.log('\nsite            KB  sect  canvas');
   for (const r of rows.sort((a, b) => a.kb - b.kb))

@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fable — a collection of interactive explanations</title>
 <meta name="description" content="Interactive single-page courses that move you from having heard of an idea to thinking with it: relativity, evolution, information, causality, criticality, networks, computation, systems, minds, computers, and the one argument running through them all.">
+<link rel="canonical" href="https://andehcreates.github.io/fable/">
+<meta name="theme-color" content="#0A0C10">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Fable">
+<meta property="og:url" content="https://andehcreates.github.io/fable/">
+<meta property="og:title" content="Fable — a collection of interactive explanations">
+<meta property="og:description" content="Twenty-four single-page courses that move you from having heard of an idea to thinking with it. No frameworks, no servers, no tracking — just prose and simulations you can push on.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Fable — a collection of interactive explanations">
+<meta name="twitter:description" content="Twenty-four single-page courses built out of live simulation rather than assertion. Check every claim by moving a slider.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0C10'/%3E%3Cg stroke='%23D9B36A' fill='%23D9B36A'%3E%3Cpath d='M9 22 L16 10 L23 19' fill='none' stroke-width='1.5' opacity='.5'/%3E%3Ccircle cx='9' cy='22' r='2.6'/%3E%3Ccircle cx='16' cy='10' r='2.6'/%3E%3Ccircle cx='23' cy='19' r='2.6'/%3E%3C/g%3E%3C/svg%3E">
 <style>
   :root{
     --bg:#0A0C10; --panel:#0F1319; --text:#E8EDF4; --dim:#7E8DA0; --line:#1D2632;
@@ -23,8 +34,9 @@
   .lede{max-width:58ch;color:var(--dim);font-size:18px}
   .lede em{color:var(--text)}
 
-  ol.shelf{list-style:none;margin:60px 0 0;padding:0;border-top:1px solid var(--line)}
+  ol.shelf{list-style:none;margin:22px 0 0;padding:0;border-top:1px solid var(--line)}
   ol.shelf li{border-bottom:1px solid var(--line)}
+  ol.shelf li[hidden]{display:none}
   ol.shelf a{display:grid;grid-template-columns:52px 1fr auto;gap:18px;align-items:baseline;
     padding:26px 8px;text-decoration:none;color:inherit;transition:background .15s}
   ol.shelf a:hover{background:var(--panel)}
@@ -35,10 +47,31 @@
   .sub{grid-column:2;max-width:56ch;color:var(--dim);font-size:15px;margin-top:2px}
   .tag{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.14em;
     text-transform:uppercase;color:var(--dim);white-space:nowrap}
+  mark{background:none;color:var(--accent)}
   @media(max-width:560px){
     ol.shelf a{grid-template-columns:40px 1fr}
     .tag{display:none}
   }
+
+  /* ---- filter bar ---- */
+  .controls{margin-top:56px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .controls input{flex:1 1 210px;min-width:0;background:var(--panel);color:var(--text);
+    border:1px solid var(--line);padding:9px 12px;font-family:ui-monospace,monospace;
+    font-size:13px;border-radius:2px}
+  .controls input:focus{outline:none;border-color:var(--accent)}
+  .controls input::placeholder{color:var(--dim)}
+  .floors{display:flex;flex-wrap:wrap;gap:6px}
+  .floors button{background:none;color:var(--dim);border:1px solid var(--line);
+    padding:8px 12px;font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;cursor:pointer;border-radius:2px;transition:.15s}
+  .floors button:hover{color:var(--text);border-color:var(--dim)}
+  .floors button[aria-pressed=true]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
+  .count{font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--dim);margin:14px 0 0}
+  .count b{color:var(--accent);font-weight:400}
+  .empty{color:var(--dim);font-size:15px;padding:34px 8px;border-bottom:1px solid var(--line)}
+  .empty button{background:none;border:0;color:var(--accent);cursor:pointer;
+    font:inherit;text-decoration:underline;padding:0}
 
   .meta{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:56px}
   a.thread{display:block;padding:22px 24px;border:1px solid var(--accent);
@@ -51,6 +84,7 @@
 
   footer{margin-top:80px;color:var(--dim);font-size:14px;max-width:58ch}
   footer .mono{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  footer a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -77,111 +111,243 @@
     </a>
   </div>
 
-  <ol class="shelf">
-    <li><a href="./manifold/">
-      <span class="no">24</span><span class="name">Manifold <b>&rarr;</b></span><span class="tag">Dimension</span>
-      <span class="sub">Everything your eyes taught you about space stops being true somewhere around the tenth axis. Almost all of a ball's volume sits in a vanishingly thin rind at its surface; the ball itself dwindles to nothing inside the cube that holds it; every pair of points drifts toward the same distance apart, until "nearest" stops meaning much. Then the same strangeness turns generous &mdash; random directions come out perpendicular, so you can pack exponentially many of them, and a random projection you would expect to destroy a dataset preserves its distances well enough to compute on. The geometry is measurable, and every claim here is one you can move a slider to check.</span>
-    </a></li>
-    <li><a href="./drift/">
-      <span class="no">23</span><span class="name">Drift <b>&rarr;</b></span><span class="tag">Randomness</span>
-      <span class="sub">A coin flip decides each step and nothing pulls in any direction &mdash; yet the walker travels, reliably, as the square root of the time it has been walking. That one exponent explains why a dye molecule takes an afternoon to cross a beaker it could cross in seconds if it simply went straight, why doubling a diffusion distance quadruples the wait, and why an error that is unbiased still grows. Then the strangest theorem in the subject: on a line or a plane the wanderer returns home with certainty, and in three dimensions it may never come back at all.</span>
-    </a></li>
-    <li><a href="./limits/">
-      <span class="no">22</span><span class="name">Limits <b>&rarr;</b></span><span class="tag">Computation</span>
-      <span class="sub">What no machine can do, no matter how fast &mdash; not for want of better hardware, but as a theorem. Cantor's diagonal builds a problem absent from any list you can write; the same move proves the halting question unanswerable; a counting argument you can run shows almost every string refuses to compress; and the shortest description of a thing turns out to be perfectly well-defined and provably uncomputable. The floor beneath what is knowable.</span>
-    </a></li>
-    <li><a href="./weave/">
-      <span class="no">21</span><span class="name">Weave <b>&rarr;</b></span><span class="tag">Networks</span>
-      <span class="sub">Why the <em>shape</em> of a connection graph decides what it can do, before you know what any node is: the rewiring dial where a single shortcut in a hundred halves the distance across the world and leaves its neighbourhoods intact, degree distributions with no typical scale, the bridge that ranks last by edges and first by traffic &mdash; and why a network that shrugs off losing three-quarters of itself at random can be shattered by taking sixteen percent of it on purpose.</span>
-    </a></li>
-    <li><a href="./threshold/">
-      <span class="no">20</span><span class="name">Threshold <b>&rarr;</b></span><span class="tag">Criticality</span>
-      <span class="sub">How a smooth knob produces a sudden world: fill a grid at random and watch connection arrive all at once at p&nbsp;&asymp;&nbsp;0.5927, sharpen toward a cliff as the lattice grows, and scatter clusters of every size at the critical point where structure stops having a typical scale &mdash; nothing special happens locally, and the sharpness is entirely a crowd effect.</span>
-    </a></li>
-    <li><a href="./mirror/">
-      <span class="no">19</span><span class="name">Mirror <b>&rarr;</b></span><span class="tag">Symmetry</span>
-      <span class="sub">Why anything is conserved at all: symmetry as a change that changes nothing, the continuous kind that hides the treasure, three numbers that refuse to move in a gravitational dance &mdash; and Noether's bridge, where breaking one symmetry makes its paired quantity, and only its paired quantity, start to leak.</span>
-    </a></li>
-    <li><a href="./cascade/">
-      <span class="no">18</span><span class="name">Cascade <b>&rarr;</b></span><span class="tag">Chaos</span>
-      <span class="sub">Why determinism doesn't mean predictability: a one-line population rule that eats its own output, the ladder of period-doublings into chaos, the bifurcation diagram where order dissolves into a self-similar mist, the butterfly effect made exact, the universal Feigenbaum number hiding in every cascade, and the strange attractor &mdash; infinite unrepeating structure from three lines of arithmetic.</span>
-    </a></li>
-    <li><a href="./overtone/">
-      <span class="no">17</span><span class="name">Overtone <b>&rarr;</b></span><span class="tag">Waves</span>
-      <span class="sub">Everything is made of waves, and every wave is a sum of pure tones: the sine as the atom of vibration, why waves add instead of collide, how any shape at all is built from sines, the spectrum as a signal's true identity, why a flute and a violin at one pitch sound different, and the time&ndash;frequency tradeoff that becomes quantum uncertainty.</span>
-    </a></li>
-    <li><a href="./filigree/">
-      <span class="no">16</span><span class="name">Filigree <b>&rarr;</b></span><span class="tag">Fractals</span>
-      <span class="sub">The geometry the smooth world left out: why a coastline has no length, how self-similarity packs infinity into a finite box, a dimension that lands between a line and a plane, order condensing out of pure dice, the whole Mandelbrot universe from one line of arithmetic, and why lungs, rivers, and trees are all built the same way.</span>
-    </a></li>
-    <li><a href="./horizons/">
-      <span class="no">15</span><span class="name">Horizons <b>&rarr;</b></span><span class="tag">Relativity</span>
-      <span class="sub">Why there is no universal &ldquo;now&rdquo;: the speed of causality, the end of simultaneity, time dilation and the light clock, the invariant interval, the lightcone that guards cause and effect, and the block universe.</span>
-    </a></li>
-    <li><a href="./selection/">
-      <span class="no">14</span><span class="name">Selection <b>&rarr;</b></span><span class="tag">Evolution</span>
-      <span class="sub">Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose — cumulative selection, sweeps and drift, fitness landscapes, the three ingredients, and the arms race that never ends.</span>
-    </a></li>
-    <li><a href="./aeons/">
-      <span class="no">13</span><span class="name">Aeons <b>&rarr;</b></span><span class="tag">Scale</span>
-      <span class="sub">Deep time and the logarithmic lens: doubling ponds, the rule of 72, square&ndash;cube, heavy tails, and a year-long calendar where you live in the last half-second.</span>
-    </a></li>
-    <li><a href="./odds/">
-      <span class="no">12</span><span class="name">Odds <b>&rarr;</b></span><span class="tag">Belief</span>
-      <span class="sub">Bayesian reasoning from zero: belief as a number, evidence as a weight in bits, base rates, the log-odds walk — and why you can't expect to be persuaded.</span>
-    </a></li>
-    <li><a href="./surprise/">
-      <span class="no">11</span><span class="name">Surprise <b>&rarr;</b></span><span class="tag">Information</span>
-      <span class="sub">Surprise in bits, understanding as compression, redundancy against noise, the arrow of time — and life as a pattern that swims upstream.</span>
-    </a></li>
-    <li><a href="./payoff/">
-      <span class="no">10</span><span class="name">Payoff <b>&rarr;</b></span><span class="tag">Strategy</span>
-      <span class="sub">Game theory from zero: equilibria, tit-for-tat tournaments, bluffing, credible threats, the winner's curse — and why incentives beat intentions.</span>
-    </a></li>
-    <li><a href="./arrows/">
-      <span class="no">09</span><span class="name">Arrows <b>→</b></span><span class="tag">Causality</span>
-      <span class="sub">Why correlation isn't causation — and the machinery that tells you what is. Confounders, colliders, interventions, counterfactuals.</span>
-    </a></li>
-    <li><a href="./bedrock/">
-      <span class="no">08</span><span class="name">Bedrock <b>→</b></span><span class="tag">Computers</span>
-      <span class="sub">Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory and addresses, the stack, caching, latency, and what really happens between a keypress and a pixel.</span>
-    </a></li>
-    <li><a href="./overload/">
-      <span class="no">07</span><span class="name">Overload <b>→</b></span><span class="tag">Failure</span>
-      <span class="sub">A field guide to how systems fall over: queues, cascades, retries, and the cliff edge of saturation.</span>
-    </a></li>
-    <li><a href="./invariants/">
-      <span class="no">06</span><span class="name">Invariants <b>→</b></span><span class="tag">Principles</span>
-      <span class="sub">Twelve principles that hold everywhere — from thermodynamics to institutions.</span>
-    </a></li>
-    <li><a href="./leverage/">
-      <span class="no">05</span><span class="name">Leverage <b>→</b></span><span class="tag">Systems</span>
-      <span class="sub">Systems thinking from zero to one hundred: stocks, flows, feedback, and where to push.</span>
-    </a></li>
-    <li><a href="./delta-map/">
-      <span class="no">04</span><span class="name">Delta Map <b>→</b></span><span class="tag">AI &amp; You</span>
-      <span class="sub">A survey of your value in the age of AI — what compounds, what erodes, what to build.</span>
-    </a></li>
-    <li><a href="./inner-atlas/">
-      <span class="no">03</span><span class="name">Inner Atlas <b>→</b></span><span class="tag">Minds</span>
-      <span class="sub">An interactive map of how a mind works and how minds move each other: perception and prediction, attention, memory, emotion as appraisal, and the levers of persuasion and influence.</span>
-    </a></li>
-    <li><a href="./descent/">
-      <span class="no">02</span><span class="name">Descent <b>→</b></span><span class="tag">Metacognition</span>
-      <span class="sub">Five levels of seeing your own mind, each stranger than the last — from noticing your thoughts, to watching the watcher, to the vertigo of a self that models itself modelling itself.</span>
-    </a></li>
-    <li><a href="./strange-loop/">
-      <span class="no">01</span><span class="name">Strange Loop <b>→</b></span><span class="tag">Emergence</span>
-      <span class="sub">Four movements from ants to awareness, every level playable: three dumb rules make a flock with moods no bird has; rabbits and foxes each knowing only their own square make a population wave nobody runs; a Hopfield network recalls a memory the way a ball finds a valley; and the loop finally closes on a machine whose tape encodes the very rule rewriting the tape.</span>
-    </a></li>
+  <div class="controls">
+    <label class="mono" for="q" style="position:absolute;left:-9999px">Filter the shelf</label>
+    <input id="q" type="search" autocomplete="off" spellcheck="false"
+      placeholder="Filter — try &quot;chaos&quot;, &quot;waves&quot;, &quot;compression&quot;  ( / )">
+    <div class="floors" role="group" aria-label="Filter by floor">
+      <button data-f="" aria-pressed="true">All</button>
+      <button data-f="1" aria-pressed="false" title="Information is physical — order is purchased">Ground</button>
+      <button data-f="2" aria-pressed="false" title="What persists, predicts — understanding is compression">Persistence</button>
+      <button data-f="3" aria-pressed="false" title="Persisters collide — payoffs decide, not intentions">Interaction</button>
+      <button data-f="4" aria-pressed="false" title="The pattern that notices itself">Reflexivity</button>
+    </div>
+  </div>
+  <p class="count" id="count"><b>24</b> of 24</p>
+
+  <ol class="shelf" id="shelf">
+<!--SHELF-->
+    <li data-id="manifold" data-tag="dimension" data-floor="1" data-name="manifold">
+      <a href="./manifold/">
+        <span class="no">24</span><span class="name">Manifold <b>&rarr;</b></span><span class="tag">Dimension</span>
+        <span class="sub">Everything your eyes taught you about space stops being true somewhere around the tenth axis: almost all of a ball's volume sits in a vanishingly thin rind at its surface, and every pair of points drifts toward the same distance apart until &#8220;nearest&#8221; stops meaning much. Then the same strangeness turns generous &#8212; random directions come out perpendicular, so a projection you would expect to destroy a dataset preserves it well enough to compute on.</span>
+      </a>
+    </li>
+    <li data-id="drift" data-tag="randomness" data-floor="1" data-name="drift">
+      <a href="./drift/">
+        <span class="no">23</span><span class="name">Drift <b>&rarr;</b></span><span class="tag">Randomness</span>
+        <span class="sub">A coin flip decides each step and nothing pulls in any direction, yet the walker travels &#8212; reliably, as the square root of the time it has been walking. That one exponent explains why doubling a diffusion distance quadruples the wait, and why an error that is unbiased still grows. Then the strangest theorem in the subject: on a plane the wanderer returns home with certainty, and in three dimensions it may never come back at all.</span>
+      </a>
+    </li>
+    <li data-id="limits" data-tag="computation" data-floor="1" data-name="limits">
+      <a href="./limits/">
+        <span class="no">22</span><span class="name">Limits <b>&rarr;</b></span><span class="tag">Computation</span>
+        <span class="sub">What no machine can do, no matter how fast &#8212; not for want of better hardware, but as a theorem. Cantor's diagonal builds a problem absent from any list you can write, and the same move proves the halting question unanswerable. The shortest description of a thing turns out to be perfectly well-defined and provably uncomputable: the floor beneath what is knowable.</span>
+      </a>
+    </li>
+    <li data-id="weave" data-tag="networks" data-floor="2" data-name="weave">
+      <a href="./weave/">
+        <span class="no">21</span><span class="name">Weave <b>&rarr;</b></span><span class="tag">Networks</span>
+        <span class="sub">Why the shape of a connection graph decides what it can do, before you know what any node is: a single shortcut in a hundred halves the distance across the world, degree distributions arrive with no typical scale, and the bridge that ranks last by edges ranks first by traffic. A network that shrugs off losing three-quarters of itself at random can be shattered by taking sixteen percent of it on purpose.</span>
+      </a>
+    </li>
+    <li data-id="threshold" data-tag="criticality" data-floor="2" data-name="threshold">
+      <a href="./threshold/">
+        <span class="no">20</span><span class="name">Threshold <b>&rarr;</b></span><span class="tag">Criticality</span>
+        <span class="sub">How a smooth knob produces a sudden world: fill a grid at random and watch connection arrive all at once at p &#8776; 0.5927, sharpening toward a cliff as the lattice grows. Nothing special happens locally &#8212; the sharpness is entirely a crowd effect, and at the critical point structure stops having a typical scale at all.</span>
+      </a>
+    </li>
+    <li data-id="mirror" data-tag="symmetry" data-floor="1" data-name="mirror">
+      <a href="./mirror/">
+        <span class="no">19</span><span class="name">Mirror <b>&rarr;</b></span><span class="tag">Symmetry</span>
+        <span class="sub">Why anything is conserved at all: symmetry as a change that changes nothing, the continuous kind that hides the treasure, and three numbers that refuse to move in a gravitational dance. Then Noether's bridge, where breaking one symmetry makes its paired quantity &#8212; and only its paired quantity &#8212; start to leak.</span>
+      </a>
+    </li>
+    <li data-id="cascade" data-tag="chaos" data-floor="2" data-name="cascade">
+      <a href="./cascade/">
+        <span class="no">18</span><span class="name">Cascade <b>&rarr;</b></span><span class="tag">Chaos</span>
+        <span class="sub">Why determinism doesn't mean predictability: a one-line population rule that eats its own output, climbing a ladder of period-doublings into chaos. The bifurcation diagram dissolves order into a self-similar mist, and one universal number &#8212; Feigenbaum's &#8212; turns up in every cascade, whatever the rule you started from.</span>
+      </a>
+    </li>
+    <li data-id="overtone" data-tag="waves" data-floor="1" data-name="overtone">
+      <a href="./overtone/">
+        <span class="no">17</span><span class="name">Overtone <b>&rarr;</b></span><span class="tag">Waves</span>
+        <span class="sub">Everything is made of waves, and every wave is a sum of pure tones: the sine as the atom of vibration, and any shape at all built from sines. The spectrum is a signal's true identity &#8212; why a flute and a violin at one pitch sound different &#8212; and the time&#8211;frequency tradeoff that becomes quantum uncertainty.</span>
+      </a>
+    </li>
+    <li data-id="filigree" data-tag="fractals" data-floor="2" data-name="filigree">
+      <a href="./filigree/">
+        <span class="no">16</span><span class="name">Filigree <b>&rarr;</b></span><span class="tag">Fractals</span>
+        <span class="sub">The geometry the smooth world left out: why a coastline has no length, how self-similarity packs infinity into a finite box, and a dimension that lands between a line and a plane. Order condenses out of pure dice, the whole Mandelbrot universe unfolds from one line of arithmetic, and lungs, rivers, and trees turn out to be built the same way.</span>
+      </a>
+    </li>
+    <li data-id="horizons" data-tag="relativity" data-floor="1" data-name="horizons">
+      <a href="./horizons/">
+        <span class="no">15</span><span class="name">Horizons <b>&rarr;</b></span><span class="tag">Relativity</span>
+        <span class="sub">Why there is no universal &#8220;now&#8221;: the speed of causality, the end of simultaneity, and time dilation you can read straight off a light clock. The interval every observer agrees on, the lightcone that guards cause from effect, and the block universe you arrive at if you take all of it seriously.</span>
+      </a>
+    </li>
+    <li data-id="selection" data-tag="evolution" data-floor="2" data-name="selection">
+      <a href="./selection/">
+        <span class="no">14</span><span class="name">Selection <b>&rarr;</b></span><span class="tag">Evolution</span>
+        <span class="sub">Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose. Cumulative selection against single-shot luck, sweeps and drift, fitness landscapes you can climb &#8212; and the arms race that never ends, because every competitor is adapting too.</span>
+      </a>
+    </li>
+    <li data-id="aeons" data-tag="scale" data-floor="1" data-name="aeons">
+      <a href="./aeons/">
+        <span class="no">13</span><span class="name">Aeons <b>&rarr;</b></span><span class="tag">Scale</span>
+        <span class="sub">Deep time and the logarithmic lens: the doubling pond that is half empty the day before it is full, the rule of 72, and the square&#8211;cube law that forbids a giant. Heavy tails where the average is a lie, and a year-long calendar of cosmic history in which everything you know happens in the last half-second.</span>
+      </a>
+    </li>
+    <li data-id="odds" data-tag="belief" data-floor="2" data-name="odds">
+      <a href="./odds/">
+        <span class="no">12</span><span class="name">Odds <b>&rarr;</b></span><span class="tag">Belief</span>
+        <span class="sub">Bayesian reasoning from zero: belief as a number you can move, evidence as a weight measured in bits, and base rates that decide more than the test result does. Updating as a walk in log-odds &#8212; and why you cannot expect to be persuaded by evidence you have not seen yet.</span>
+      </a>
+    </li>
+    <li data-id="surprise" data-tag="information" data-floor="1" data-name="surprise">
+      <a href="./surprise/">
+        <span class="no">11</span><span class="name">Surprise <b>&rarr;</b></span><span class="tag">Information</span>
+        <span class="sub">Surprise measured in bits, and understanding as compression: the better your model, the less a message costs to send. Redundancy bought against noise, the arrow of time written in entropy &#8212; and life as a pattern that swims upstream against it, paying continuously to stay improbable.</span>
+      </a>
+    </li>
+    <li data-id="payoff" data-tag="strategy" data-floor="3" data-name="payoff">
+      <a href="./payoff/">
+        <span class="no">10</span><span class="name">Payoff <b>&rarr;</b></span><span class="tag">Strategy</span>
+        <span class="sub">Game theory from zero: equilibria you can find on a grid, tit-for-tat tournaments run live, bluffing, credible threats, and the winner's curse that punishes whoever bids most confidently. The through-line is that incentives beat intentions &#8212; outcomes settle where the payoffs put them.</span>
+      </a>
+    </li>
+    <li data-id="arrows" data-tag="causality" data-floor="2" data-name="arrows">
+      <a href="./arrows/">
+        <span class="no">09</span><span class="name">Arrows <b>&rarr;</b></span><span class="tag">Causality</span>
+        <span class="sub">Why correlation isn't causation &#8212; and the machinery that tells you what is. Confounders that manufacture a link out of nothing, colliders that manufacture one by the act of looking, interventions that cut the arrows, and counterfactuals about the world that didn't happen.</span>
+      </a>
+    </li>
+    <li data-id="bedrock" data-tag="computers" data-floor="1 2" data-name="bedrock">
+      <a href="./bedrock/">
+        <span class="no">08</span><span class="name">Bedrock <b>&rarr;</b></span><span class="tag">Computers</span>
+        <span class="sub">Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory and addresses, the stack, caching, and the latency numbers every engineer should know by feel. What really happens in the milliseconds between a keypress and a pixel.</span>
+      </a>
+    </li>
+    <li data-id="overload" data-tag="failure" data-floor="3" data-name="overload">
+      <a href="./overload/">
+        <span class="no">07</span><span class="name">Overload <b>&rarr;</b></span><span class="tag">Failure</span>
+        <span class="sub">A field guide to how systems fall over: queues that grow without bound once arrivals outpace service, retries that convert a hiccup into an outage, and cascades that travel faster than anyone can respond. The cliff edge of saturation is closer, and steeper, than utilization suggests.</span>
+      </a>
+    </li>
+    <li data-id="invariants" data-tag="principles" data-floor="1" data-name="invariants">
+      <a href="./invariants/">
+        <span class="no">06</span><span class="name">Invariants <b>&rarr;</b></span><span class="tag">Principles</span>
+        <span class="sub">Twelve principles that hold everywhere, from thermodynamics to institutions: conserved quantities, tradeoffs that cannot be escaped, and the shapes that keep recurring once you know to look for them. A greatest-hits recompile of the arguments the rest of the shelf keeps arriving at independently.</span>
+      </a>
+    </li>
+    <li data-id="leverage" data-tag="systems" data-floor="3" data-name="leverage">
+      <a href="./leverage/">
+        <span class="no">05</span><span class="name">Leverage <b>&rarr;</b></span><span class="tag">Systems</span>
+        <span class="sub">Systems thinking from zero to one hundred: stocks that change only through flows, feedback loops that amplify or restrain, and delays that make a sensible response arrive as an oscillation. Where to push a system so the push actually lands &#8212; and why the obvious place is usually the wrong one.</span>
+      </a>
+    </li>
+    <li data-id="delta-map" data-tag="ai &amp; you" data-floor="3 4" data-name="delta map">
+      <a href="./delta-map/">
+        <span class="no">04</span><span class="name">Delta Map <b>&rarr;</b></span><span class="tag">AI &amp; You</span>
+        <span class="sub">A survey of your value in the age of AI: which capabilities compound as the models improve, which quietly erode, and which were never as scarce as they felt. What to build on when the ground under knowledge work is moving.</span>
+      </a>
+    </li>
+    <li data-id="inner-atlas" data-tag="minds" data-floor="2 4" data-name="inner atlas">
+      <a href="./inner-atlas/">
+        <span class="no">03</span><span class="name">Inner Atlas <b>&rarr;</b></span><span class="tag">Minds</span>
+        <span class="sub">An interactive map of how a mind works and how minds move each other: perception as prediction rather than reception, attention as a budget, memory as reconstruction, and emotion as appraisal. Then the levers &#8212; the machinery of persuasion and influence, seen from the inside.</span>
+      </a>
+    </li>
+    <li data-id="descent" data-tag="metacognition" data-floor="4" data-name="descent">
+      <a href="./descent/">
+        <span class="no">02</span><span class="name">Descent <b>&rarr;</b></span><span class="tag">Metacognition</span>
+        <span class="sub">Five levels of seeing your own mind, each stranger than the last: from noticing a thought as a thought, to watching the watcher, to the vertigo of a self that models itself modelling itself. The ladder runs out somewhere, and finding where it does is the point.</span>
+      </a>
+    </li>
+    <li data-id="strange-loop" data-tag="emergence" data-floor="2" data-name="strange loop">
+      <a href="./strange-loop/">
+        <span class="no">01</span><span class="name">Strange Loop <b>&rarr;</b></span><span class="tag">Emergence</span>
+        <span class="sub">Four movements from ants to awareness, every level playable: three dumb rules make a flock with moods no bird has, and rabbits and foxes each knowing only their own square make a population wave nobody runs. A Hopfield network recalls a memory the way a ball finds a valley &#8212; and the loop closes on a machine whose tape encodes the very rule rewriting the tape.</span>
+      </a>
+    </li>
+  <!--/SHELF-->
   </ol>
+  <p class="empty" id="empty" hidden>Nothing on the shelf matches that.
+    <button type="button" id="reset">Clear the filter</button></p>
 
   <footer>
     <span class="mono">How to read these</span>
     <p>Start anywhere. Each site stands alone, carries its own visual identity, and
       earns its claims with things you can manipulate. The order above is newest first;
       the numbering is the order they were made.</p>
+    <p>Built by Claude. <a href="https://github.com/AndehCreates/fable">Source on GitHub</a>.</p>
   </footer>
 </main>
+
+<script>
+(function(){
+  var items = [].slice.call(document.querySelectorAll('#shelf li'));
+  var q = document.getElementById('q'), count = document.getElementById('count');
+  var empty = document.getElementById('empty'), reset = document.getElementById('reset');
+  var buttons = [].slice.call(document.querySelectorAll('.floors button'));
+  var floor = '';
+
+  // Search over name, tag and blurb together, so "compression" finds Surprise.
+  items.forEach(function(li){
+    li.__hay = (li.dataset.name + ' ' + li.dataset.tag + ' ' +
+                li.querySelector('.sub').textContent).toLowerCase();
+    li.__floors = li.dataset.floor.split(' ');
+  });
+
+  function apply(){
+    var term = q.value.trim().toLowerCase();
+    var n = 0;
+    items.forEach(function(li){
+      var ok = (!term || li.__hay.indexOf(term) !== -1) &&
+               (!floor || li.__floors.indexOf(floor) !== -1);
+      li.hidden = !ok;
+      if (ok) n++;
+    });
+    count.innerHTML = '<b>' + n + '</b> of ' + items.length +
+      (floor || term ? ' · filtered' : '');
+    empty.hidden = n !== 0;
+
+    var p = [];
+    if (term) p.push('q=' + encodeURIComponent(term));
+    if (floor) p.push('f=' + floor);
+    history.replaceState(null, '', p.length ? '?' + p.join('&') : location.pathname);
+  }
+
+  q.addEventListener('input', apply);
+  buttons.forEach(function(b){
+    b.addEventListener('click', function(){
+      floor = b.dataset.f;
+      buttons.forEach(function(o){ o.setAttribute('aria-pressed', String(o === b)); });
+      apply();
+    });
+  });
+  reset.addEventListener('click', function(){
+    q.value = ''; floor = '';
+    buttons.forEach(function(o){ o.setAttribute('aria-pressed', String(o.dataset.f === '')); });
+    apply(); q.focus();
+  });
+
+  // "/" jumps to the filter; Escape clears it.
+  document.addEventListener('keydown', function(e){
+    if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+    else if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; apply(); }
+  });
+
+  // Restore ?q= / ?f= so a filtered shelf is a shareable link.
+  var params = new URLSearchParams(location.search);
+  if (params.get('q')) q.value = params.get('q');
+  if (params.get('f')) {
+    floor = params.get('f');
+    buttons.forEach(function(o){ o.setAttribute('aria-pressed', String(o.dataset.f === floor)); });
+  }
+  apply();
+})();
+</script>
 </body>
 </html>

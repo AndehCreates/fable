@@ -1,0 +1,616 @@
+{
+  "sites": [
+    {
+      "id": "manifold",
+      "no": 24,
+      "name": "Manifold",
+      "tag": "Dimension",
+      "accent": "#C7D6EA",
+      "floor": 1,
+      "desc": "What space itself does when you add axes: volume flees to the shell, random directions turn perpendicular, every distance converges on the same value — and why a random projection is still an honest compression.",
+      "blurb": "Everything your eyes taught you about space stops being true somewhere around the tenth axis: almost all of a ball's volume sits in a vanishingly thin rind at its surface, and every pair of points drifts toward the same distance apart until “nearest” stops meaning much. Then the same strangeness turns generous — random directions come out perpendicular, so a projection you would expect to destroy a dataset preserves it well enough to compute on."
+    },
+    {
+      "id": "drift",
+      "no": 23,
+      "name": "Drift",
+      "tag": "Randomness",
+      "accent": "#06ACF9",
+      "floor": 1,
+      "desc": "How a tide comes out of a coin flip: unbiased steps that still travel, distance growing as the square root of time, and the dimension where a wanderer never finds its way home.",
+      "blurb": "A coin flip decides each step and nothing pulls in any direction, yet the walker travels — reliably, as the square root of the time it has been walking. That one exponent explains why doubling a diffusion distance quadruples the wait, and why an error that is unbiased still grows. Then the strangest theorem in the subject: on a plane the wanderer returns home with certainty, and in three dimensions it may never come back at all."
+    },
+    {
+      "id": "limits",
+      "no": 22,
+      "name": "Limits",
+      "tag": "Computation",
+      "accent": "#FF4D4D",
+      "floor": 1,
+      "desc": "What no machine can do as a theorem, not a hardware problem: Cantor's diagonal, the halting problem, incompressible strings, and the uncomputable shortest description.",
+      "blurb": "What no machine can do, no matter how fast — not for want of better hardware, but as a theorem. Cantor's diagonal builds a problem absent from any list you can write, and the same move proves the halting question unanswerable. The shortest description of a thing turns out to be perfectly well-defined and provably uncomputable: the floor beneath what is knowable."
+    },
+    {
+      "id": "weave",
+      "no": 21,
+      "name": "Weave",
+      "tag": "Networks",
+      "accent": "#E8B24A",
+      "floor": 2,
+      "desc": "Why the shape of a graph decides what it can do: shortcuts that collapse distance, degree tails with no typical scale, bridges, and robust-yet-fragile hubs.",
+      "blurb": "Why the shape of a connection graph decides what it can do, before you know what any node is: a single shortcut in a hundred halves the distance across the world, degree distributions arrive with no typical scale, and the bridge that ranks last by edges ranks first by traffic. A network that shrugs off losing three-quarters of itself at random can be shattered by taking sixteen percent of it on purpose."
+    },
+    {
+      "id": "threshold",
+      "no": 20,
+      "name": "Threshold",
+      "tag": "Criticality",
+      "accent": "#4D8DFF",
+      "floor": 2,
+      "desc": "How a smooth knob makes a sudden world: connection arriving all at once at a critical point, sharpening into a cliff as the crowd grows, structure at every scale.",
+      "blurb": "How a smooth knob produces a sudden world: fill a grid at random and watch connection arrive all at once at p ≈ 0.5927, sharpening toward a cliff as the lattice grows. Nothing special happens locally — the sharpness is entirely a crowd effect, and at the critical point structure stops having a typical scale at all."
+    },
+    {
+      "id": "mirror",
+      "no": 19,
+      "name": "Mirror",
+      "tag": "Symmetry",
+      "accent": "#3BE8B0",
+      "floor": 1,
+      "desc": "Why anything is conserved at all: symmetry as a change that changes nothing — and Noether's bridge, where breaking a symmetry makes its paired quantity leak.",
+      "blurb": "Why anything is conserved at all: symmetry as a change that changes nothing, the continuous kind that hides the treasure, and three numbers that refuse to move in a gravitational dance. Then Noether's bridge, where breaking one symmetry makes its paired quantity — and only its paired quantity — start to leak."
+    },
+    {
+      "id": "cascade",
+      "no": 18,
+      "name": "Cascade",
+      "tag": "Chaos",
+      "accent": "#B6E82B",
+      "floor": 2,
+      "desc": "Why determinism isn't predictability: a one-line rule that doubles its way into chaos, the butterfly made exact, and one universal number governing every cascade.",
+      "blurb": "Why determinism doesn't mean predictability: a one-line population rule that eats its own output, climbing a ladder of period-doublings into chaos. The bifurcation diagram dissolves order into a self-similar mist, and one universal number — Feigenbaum's — turns up in every cascade, whatever the rule you started from."
+    },
+    {
+      "id": "overtone",
+      "no": 17,
+      "name": "Overtone",
+      "tag": "Waves",
+      "accent": "#FF5C8A",
+      "floor": 1,
+      "desc": "Everything is made of waves, and every wave is a sum of pure tones: the spectrum as a signal's true identity, and uncertainty as a fact about waves.",
+      "blurb": "Everything is made of waves, and every wave is a sum of pure tones: the sine as the atom of vibration, and any shape at all built from sines. The spectrum is a signal's true identity — why a flute and a violin at one pitch sound different — and the time–frequency tradeoff that becomes quantum uncertainty."
+    },
+    {
+      "id": "filigree",
+      "no": 16,
+      "name": "Filigree",
+      "tag": "Fractals",
+      "accent": "#CB8CFF",
+      "floor": 2,
+      "desc": "The geometry the smooth world left out: self-similarity, a dimension between line and plane, infinity from one line of arithmetic.",
+      "blurb": "The geometry the smooth world left out: why a coastline has no length, how self-similarity packs infinity into a finite box, and a dimension that lands between a line and a plane. Order condenses out of pure dice, the whole Mandelbrot universe unfolds from one line of arithmetic, and lungs, rivers, and trees turn out to be built the same way."
+    },
+    {
+      "id": "horizons",
+      "no": 15,
+      "name": "Horizons",
+      "tag": "Relativity",
+      "accent": "#5BC8E8",
+      "floor": 1,
+      "desc": "Why there is no universal now: the speed of causality, time dilation, the invariant interval, the lightcone, the block universe.",
+      "blurb": "Why there is no universal “now”: the speed of causality, the end of simultaneity, and time dilation you can read straight off a light clock. The interval every observer agrees on, the lightcone that guards cause from effect, and the block universe you arrive at if you take all of it seriously."
+    },
+    {
+      "id": "selection",
+      "no": 14,
+      "name": "Selection",
+      "tag": "Evolution",
+      "accent": "#E8654A",
+      "floor": 2,
+      "desc": "Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose.",
+      "blurb": "Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose. Cumulative selection against single-shot luck, sweeps and drift, fitness landscapes you can climb — and the arms race that never ends, because every competitor is adapting too."
+    },
+    {
+      "id": "aeons",
+      "no": 13,
+      "name": "Aeons",
+      "tag": "Scale",
+      "accent": "#E09A55",
+      "floor": 1,
+      "desc": "Deep time and the logarithmic lens: doubling ponds, the rule of 72, square–cube, heavy tails, and a year-long calendar.",
+      "blurb": "Deep time and the logarithmic lens: the doubling pond that is half empty the day before it is full, the rule of 72, and the square–cube law that forbids a giant. Heavy tails where the average is a lie, and a year-long calendar of cosmic history in which everything you know happens in the last half-second."
+    },
+    {
+      "id": "odds",
+      "no": 12,
+      "name": "Odds",
+      "tag": "Belief",
+      "accent": "#8FD46A",
+      "floor": 2,
+      "desc": "Bayesian reasoning from zero: belief as a number, evidence as a weight in bits, base rates, the log-odds walk.",
+      "blurb": "Bayesian reasoning from zero: belief as a number you can move, evidence as a weight measured in bits, and base rates that decide more than the test result does. Updating as a walk in log-odds — and why you cannot expect to be persuaded by evidence you have not seen yet."
+    },
+    {
+      "id": "surprise",
+      "no": 11,
+      "name": "Surprise",
+      "tag": "Information",
+      "accent": "#59D6C9",
+      "floor": 1,
+      "desc": "Surprise in bits, understanding as compression, redundancy against noise, the arrow of time — and life as a pattern that swims upstream.",
+      "blurb": "Surprise measured in bits, and understanding as compression: the better your model, the less a message costs to send. Redundancy bought against noise, the arrow of time written in entropy — and life as a pattern that swims upstream against it, paying continuously to stay improbable."
+    },
+    {
+      "id": "payoff",
+      "no": 10,
+      "name": "Payoff",
+      "tag": "Strategy",
+      "accent": "#D8A93F",
+      "floor": 3,
+      "desc": "Game theory from zero: equilibria, tit-for-tat tournaments, bluffing, credible threats — why incentives beat intentions.",
+      "blurb": "Game theory from zero: equilibria you can find on a grid, tit-for-tat tournaments run live, bluffing, credible threats, and the winner's curse that punishes whoever bids most confidently. The through-line is that incentives beat intentions — outcomes settle where the payoffs put them."
+    },
+    {
+      "id": "arrows",
+      "no": 9,
+      "name": "Arrows",
+      "tag": "Causality",
+      "accent": "#C4553B",
+      "floor": 2,
+      "desc": "Why correlation isn't causation — and the machinery that tells you what is. Confounders, colliders, interventions, counterfactuals.",
+      "blurb": "Why correlation isn't causation — and the machinery that tells you what is. Confounders that manufacture a link out of nothing, colliders that manufacture one by the act of looking, interventions that cut the arrows, and counterfactuals about the world that didn't happen."
+    },
+    {
+      "id": "bedrock",
+      "no": 8,
+      "name": "Bedrock",
+      "tag": "Computers",
+      "accent": "#4FC3E8",
+      "floor": 1,
+      "dual": 2,
+      "desc": "Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory, the stack, caching, latency.",
+      "blurb": "Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory and addresses, the stack, caching, and the latency numbers every engineer should know by feel. What really happens in the milliseconds between a keypress and a pixel."
+    },
+    {
+      "id": "overload",
+      "no": 7,
+      "name": "Overload",
+      "tag": "Failure",
+      "accent": "#FF7A4D",
+      "floor": 3,
+      "desc": "A field guide to how systems fall over: queues, cascades, retries, and the cliff edge of saturation.",
+      "blurb": "A field guide to how systems fall over: queues that grow without bound once arrivals outpace service, retries that convert a hiccup into an outage, and cascades that travel faster than anyone can respond. The cliff edge of saturation is closer, and steeper, than utilization suggests."
+    },
+    {
+      "id": "invariants",
+      "no": 6,
+      "name": "Invariants",
+      "tag": "Principles",
+      "accent": "#E5B457",
+      "floor": 1,
+      "desc": "Twelve principles that hold everywhere — the conserved quantities running from thermodynamics to institutions.",
+      "blurb": "Twelve principles that hold everywhere, from thermodynamics to institutions: conserved quantities, tradeoffs that cannot be escaped, and the shapes that keep recurring once you know to look for them. A greatest-hits recompile of the arguments the rest of the shelf keeps arriving at independently."
+    },
+    {
+      "id": "leverage",
+      "no": 5,
+      "name": "Leverage",
+      "tag": "Systems",
+      "accent": "#55D6FF",
+      "floor": 3,
+      "desc": "Systems thinking from zero to one hundred: stocks, flows, feedback, and where to push for the most effect.",
+      "blurb": "Systems thinking from zero to one hundred: stocks that change only through flows, feedback loops that amplify or restrain, and delays that make a sensible response arrive as an oscillation. Where to push a system so the push actually lands — and why the obvious place is usually the wrong one."
+    },
+    {
+      "id": "delta-map",
+      "no": 4,
+      "name": "Delta Map",
+      "tag": "AI & You",
+      "accent": "#E15A93",
+      "floor": 3,
+      "dual": 4,
+      "desc": "A survey of your value in the age of AI — what compounds, what erodes, what to build.",
+      "blurb": "A survey of your value in the age of AI: which capabilities compound as the models improve, which quietly erode, and which were never as scarce as they felt. What to build on when the ground under knowledge work is moving."
+    },
+    {
+      "id": "inner-atlas",
+      "no": 3,
+      "name": "Inner Atlas",
+      "tag": "Minds",
+      "accent": "#5B8DEF",
+      "floor": 2,
+      "dual": 4,
+      "desc": "A map of how a mind works and how minds move each other: perception, prediction, attention, memory, emotion, and the levers of influence.",
+      "blurb": "An interactive map of how a mind works and how minds move each other: perception as prediction rather than reception, attention as a budget, memory as reconstruction, and emotion as appraisal. Then the levers — the machinery of persuasion and influence, seen from the inside."
+    },
+    {
+      "id": "descent",
+      "no": 2,
+      "name": "Descent",
+      "tag": "Metacognition",
+      "accent": "#7C6CF4",
+      "floor": 4,
+      "desc": "Five levels of seeing your own mind, each stranger than the last — from noticing your thoughts to the vertigo of a self that models itself.",
+      "blurb": "Five levels of seeing your own mind, each stranger than the last: from noticing a thought as a thought, to watching the watcher, to the vertigo of a self that models itself modelling itself. The ladder runs out somewhere, and finding where it does is the point."
+    },
+    {
+      "id": "strange-loop",
+      "no": 1,
+      "name": "Strange Loop",
+      "tag": "Emergence",
+      "accent": "#5FD4C4",
+      "floor": 2,
+      "desc": "Four movements from ants to awareness: how local rules with no leader become flocks, markets, and minds that notice themselves.",
+      "blurb": "Four movements from ants to awareness, every level playable: three dumb rules make a flock with moods no bird has, and rabbits and foxes each knowing only their own square make a population wave nobody runs. A Hopfield network recalls a memory the way a ball finds a valley — and the loop closes on a machine whose tape encodes the very rule rewriting the tape."
+    }
+  ],
+  "edges": [
+    [
+      "surprise",
+      "odds",
+      "bits of evidence, spent"
+    ],
+    [
+      "surprise",
+      "filigree",
+      "compression made visible"
+    ],
+    [
+      "surprise",
+      "selection",
+      "life swims upstream"
+    ],
+    [
+      "surprise",
+      "bedrock",
+      "bits and encoding"
+    ],
+    [
+      "horizons",
+      "invariants",
+      "conserved under change"
+    ],
+    [
+      "horizons",
+      "overtone",
+      "the fabric is waves"
+    ],
+    [
+      "overtone",
+      "filigree",
+      "a sum of parts"
+    ],
+    [
+      "overtone",
+      "bedrock",
+      "signals and sampling"
+    ],
+    [
+      "aeons",
+      "filigree",
+      "structure across scale"
+    ],
+    [
+      "aeons",
+      "selection",
+      "deep time makes it possible"
+    ],
+    [
+      "selection",
+      "payoff",
+      "fitness is payoff"
+    ],
+    [
+      "selection",
+      "strange-loop",
+      "design without a designer"
+    ],
+    [
+      "selection",
+      "arrows",
+      "what causes what to spread"
+    ],
+    [
+      "payoff",
+      "leverage",
+      "incentives inside systems"
+    ],
+    [
+      "payoff",
+      "overload",
+      "bad stable equilibria"
+    ],
+    [
+      "payoff",
+      "delta-map",
+      "incentives under automation"
+    ],
+    [
+      "leverage",
+      "overload",
+      "feedback and saturation"
+    ],
+    [
+      "strange-loop",
+      "descent",
+      "recursion noticing itself"
+    ],
+    [
+      "strange-loop",
+      "inner-atlas",
+      "minds emerge from parts"
+    ],
+    [
+      "inner-atlas",
+      "descent",
+      "the mind watching itself"
+    ],
+    [
+      "inner-atlas",
+      "delta-map",
+      "minds and their value"
+    ],
+    [
+      "descent",
+      "delta-map",
+      "self-model and worth"
+    ],
+    [
+      "arrows",
+      "odds",
+      "belief updated by cause"
+    ],
+    [
+      "invariants",
+      "leverage",
+      "principles constrain systems"
+    ],
+    [
+      "invariants",
+      "payoff",
+      "the rules of the game"
+    ],
+    [
+      "bedrock",
+      "inner-atlas",
+      "hardware for a mind"
+    ],
+    [
+      "odds",
+      "selection",
+      "selection is inference"
+    ],
+    [
+      "aeons",
+      "horizons",
+      "the shape of time"
+    ],
+    [
+      "cascade",
+      "filigree",
+      "a fractal from a rule"
+    ],
+    [
+      "cascade",
+      "surprise",
+      "prediction's horizon"
+    ],
+    [
+      "cascade",
+      "selection",
+      "iteration breeds structure"
+    ],
+    [
+      "cascade",
+      "leverage",
+      "feedback, tightened"
+    ],
+    [
+      "mirror",
+      "invariants",
+      "the reason things hold"
+    ],
+    [
+      "mirror",
+      "horizons",
+      "symmetries of spacetime"
+    ],
+    [
+      "mirror",
+      "surprise",
+      "what the books must balance"
+    ],
+    [
+      "mirror",
+      "overtone",
+      "modes that hold shape"
+    ],
+    [
+      "threshold",
+      "cascade",
+      "one knob, two worlds"
+    ],
+    [
+      "threshold",
+      "filigree",
+      "every scale at once"
+    ],
+    [
+      "threshold",
+      "strange-loop",
+      "local rules, global shape"
+    ],
+    [
+      "threshold",
+      "aeons",
+      "no typical size"
+    ],
+    [
+      "threshold",
+      "mirror",
+      "order breaks a symmetry"
+    ],
+    [
+      "weave",
+      "threshold",
+      "connection has a critical point"
+    ],
+    [
+      "weave",
+      "strange-loop",
+      "structure without a plan"
+    ],
+    [
+      "weave",
+      "overload",
+      "how failure travels"
+    ],
+    [
+      "weave",
+      "selection",
+      "grown, not designed"
+    ],
+    [
+      "weave",
+      "leverage",
+      "where to push a network"
+    ],
+    [
+      "limits",
+      "bedrock",
+      "what the machine can't reach"
+    ],
+    [
+      "limits",
+      "surprise",
+      "compression has a floor"
+    ],
+    [
+      "limits",
+      "filigree",
+      "infinity, counted"
+    ],
+    [
+      "limits",
+      "descent",
+      "the diagonal turns on itself"
+    ],
+    [
+      "limits",
+      "invariants",
+      "a wall, not a cost"
+    ],
+    [
+      "manifold",
+      "surprise",
+      "distance as information"
+    ],
+    [
+      "manifold",
+      "limits",
+      "what dimension costs"
+    ],
+    [
+      "manifold",
+      "overtone",
+      "orthogonal by default"
+    ],
+    [
+      "manifold",
+      "odds",
+      "priors in thin air"
+    ],
+    [
+      "drift",
+      "surprise",
+      "noise with a direction"
+    ],
+    [
+      "drift",
+      "aeons",
+      "square root of time"
+    ],
+    [
+      "drift",
+      "cascade",
+      "dice, not sensitivity"
+    ],
+    [
+      "drift",
+      "threshold",
+      "how transport percolates"
+    ],
+    [
+      "drift",
+      "manifold",
+      "a walk in n dimensions"
+    ],
+    [
+      "arrows",
+      "leverage",
+      "systems are causal graphs"
+    ]
+  ],
+  "knownCollisions": [
+    [
+      "surprise",
+      "strange-loop"
+    ],
+    [
+      "horizons",
+      "bedrock"
+    ],
+    [
+      "weave",
+      "payoff"
+    ],
+    [
+      "weave",
+      "invariants"
+    ],
+    [
+      "horizons",
+      "leverage"
+    ],
+    [
+      "bedrock",
+      "leverage"
+    ],
+    [
+      "payoff",
+      "invariants"
+    ],
+    [
+      "threshold",
+      "inner-atlas"
+    ],
+    [
+      "selection",
+      "overload"
+    ],
+    [
+      "selection",
+      "arrows"
+    ],
+    [
+      "aeons",
+      "invariants"
+    ],
+    [
+      "overtone",
+      "delta-map"
+    ],
+    [
+      "weave",
+      "aeons"
+    ],
+    [
+      "limits",
+      "selection"
+    ],
+    [
+      "aeons",
+      "payoff"
+    ]
+  ]
+}

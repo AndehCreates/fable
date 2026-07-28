@@ -1,18 +1,15 @@
-// Generate per-site "Kinships" blocks from the Constellation's own NODES/EDGES.
-// Single source of truth: constellation/index.html. Pages cannot drift from the map.
+// Generate per-site "Kinships" blocks from the graph in sites.json.
+// Single source of truth: sites.json, which also generates the Constellation itself
+// (tools/build.js). Pages cannot drift from the map, because both come from one file.
 // Idempotent: re-running replaces the block between the KIN markers.
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 
-const c = fs.readFileSync(path.join(ROOT, 'constellation/index.html'), 'utf8');
-const nb = c.match(/const NODES = \[([\s\S]*?)\n\];/)[1];
+const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'sites.json'), 'utf8'));
 const NODES = {};
-for (const m of nb.matchAll(/id:"(.*?)",\s*name:"(.*?)",\s*tag:"(.*?)",\s*color:"(.*?)"/g)) {
-  NODES[m[1]] = { name: m[2], tag: m[3], color: m[4] };
-}
-const eb = c.match(/const EDGES = \[([\s\S]*?)\n\];/)[1];
-const EDGES = [...eb.matchAll(/\["(.*?)","(.*?)","(.*?)"\]/g)].map(m => [m[1], m[2], m[3]]);
+for (const s of M.sites) NODES[s.id] = { name: s.name, tag: s.tag, color: s.accent };
+const EDGES = M.edges;
 
 // adjacency: site -> [{id, label}]
 const adj = {};

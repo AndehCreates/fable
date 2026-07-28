@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Constellation — the collection as a map, not a list</title>
 <meta name="description" content="The twenty-four Fable sites seen not as a shelf and not as a sequence, but as a web of relationships: a graph of ideas and the kinships between them.">
+<!--META-->
+<link rel="canonical" href="https://andehcreates.github.io/fable/constellation/">
+<meta name="theme-color" content="#0A0C10">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Fable">
+<meta property="og:url" content="https://andehcreates.github.io/fable/constellation/">
+<meta property="og:title" content="The Constellation — the collection as a map, not a list">
+<meta property="og:description" content="The same ideas as a map rather than a list — a force-directed graph of every site and the kinships between them.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The Constellation — the collection as a map, not a list">
+<meta name="twitter:description" content="The same ideas as a map rather than a list — a force-directed graph of every site and the kinships between them.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0C10'/%3E%3Cg stroke='%23D9B36A' fill='%23D9B36A'%3E%3Cpath d='M9 22 L16 10 L23 19' fill='none' stroke-width='1.5' opacity='.5'/%3E%3Ccircle cx='9' cy='22' r='2.6'/%3E%3Ccircle cx='16' cy='10' r='2.6'/%3E%3Ccircle cx='23' cy='19' r='2.6'/%3E%3C/g%3E%3C/svg%3E">
+<!--/META-->
 <style>
   :root{
     --bg:#0A0C10; --panel:#0F1319; --text:#E8EDF4; --dim:#7E8DA0; --line:#1D2632;
@@ -193,54 +206,54 @@
 // primary = cluster/position floor; dual = second floor membership (two-tone ring)
 // color = the site's OWN identity accent, read from its :root
 const NODES = [
-  {id:"surprise",    name:"Surprise",     tag:"Information",  color:"#59D6C9", floor:1,
-    desc:"Surprise in bits, understanding as compression, redundancy against noise, the arrow of time — and life as a pattern that swims upstream."},
-  {id:"invariants",  name:"Invariants",   tag:"Principles",   color:"#E5B457", floor:1,
-    desc:"Twelve principles that hold everywhere — the conserved quantities running from thermodynamics to institutions."},
-  {id:"bedrock",     name:"Bedrock",      tag:"Computers",    color:"#4FC3E8", floor:1, dual:2,
-    desc:"Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory, the stack, caching, latency."},
-  {id:"aeons",       name:"Aeons",        tag:"Scale",        color:"#E09A55", floor:1,
-    desc:"Deep time and the logarithmic lens: doubling ponds, the rule of 72, square–cube, heavy tails, and a year-long calendar."},
-  {id:"horizons",    name:"Horizons",     tag:"Relativity",   color:"#5BC8E8", floor:1,
-    desc:"Why there is no universal now: the speed of causality, time dilation, the invariant interval, the lightcone, the block universe."},
-  {id:"overtone",    name:"Overtone",     tag:"Waves",        color:"#FF5C8A", floor:1,
-    desc:"Everything is made of waves, and every wave is a sum of pure tones: the spectrum as a signal's true identity, and uncertainty as a fact about waves."},
-  {id:"mirror",      name:"Mirror",       tag:"Symmetry",     color:"#3BE8B0", floor:1,
-    desc:"Why anything is conserved at all: symmetry as a change that changes nothing — and Noether's bridge, where breaking a symmetry makes its paired quantity leak."},
-  {id:"limits",      name:"Limits",       tag:"Computation",  color:"#FF4D4D", floor:1,
-    desc:"What no machine can do as a theorem, not a hardware problem: Cantor's diagonal, the halting problem, incompressible strings, and the uncomputable shortest description."},
-  {id:"manifold",    name:"Manifold",     tag:"Dimension",    color:"#C7D6EA", floor:1,
+  {id:"manifold",      name:"Manifold",       tag:"Dimension",       color:"#C7D6EA", floor:1,
     desc:"What space itself does when you add axes: volume flees to the shell, random directions turn perpendicular, every distance converges on the same value — and why a random projection is still an honest compression."},
-  {id:"drift",       name:"Drift",        tag:"Randomness",   color:"#06ACF9", floor:1,
+  {id:"drift",         name:"Drift",          tag:"Randomness",      color:"#06ACF9", floor:1,
     desc:"How a tide comes out of a coin flip: unbiased steps that still travel, distance growing as the square root of time, and the dimension where a wanderer never finds its way home."},
-  {id:"strange-loop",name:"Strange Loop", tag:"Emergence",    color:"#5FD4C4", floor:2,
-    desc:"Four movements from ants to awareness: how local rules with no leader become flocks, markets, and minds that notice themselves."},
-  {id:"inner-atlas", name:"Inner Atlas",  tag:"Minds",        color:"#5B8DEF", floor:2, dual:4,
-    desc:"A map of how a mind works and how minds move each other: perception, prediction, attention, memory, emotion, and the levers of influence."},
-  {id:"arrows",      name:"Arrows",       tag:"Causality",    color:"#C4553B", floor:2,
-    desc:"Why correlation isn't causation — and the machinery that tells you what is. Confounders, colliders, interventions, counterfactuals."},
-  {id:"odds",        name:"Odds",         tag:"Belief",       color:"#8FD46A", floor:2,
-    desc:"Bayesian reasoning from zero: belief as a number, evidence as a weight in bits, base rates, the log-odds walk."},
-  {id:"selection",   name:"Selection",    tag:"Evolution",    color:"#E8654A", floor:2,
-    desc:"Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose."},
-  {id:"filigree",    name:"Filigree",     tag:"Fractals",     color:"#CB8CFF", floor:2,
-    desc:"The geometry the smooth world left out: self-similarity, a dimension between line and plane, infinity from one line of arithmetic."},
-  {id:"cascade",     name:"Cascade",      tag:"Chaos",        color:"#B6E82B", floor:2,
-    desc:"Why determinism isn't predictability: a one-line rule that doubles its way into chaos, the butterfly made exact, and one universal number governing every cascade."},
-  {id:"threshold",   name:"Threshold",    tag:"Criticality",  color:"#4D8DFF", floor:2,
-    desc:"How a smooth knob makes a sudden world: connection arriving all at once at a critical point, sharpening into a cliff as the crowd grows, structure at every scale."},
-  {id:"weave",       name:"Weave",        tag:"Networks",     color:"#E8B24A", floor:2,
+  {id:"limits",        name:"Limits",         tag:"Computation",     color:"#FF4D4D", floor:1,
+    desc:"What no machine can do as a theorem, not a hardware problem: Cantor's diagonal, the halting problem, incompressible strings, and the uncomputable shortest description."},
+  {id:"weave",         name:"Weave",          tag:"Networks",        color:"#E8B24A", floor:2,
     desc:"Why the shape of a graph decides what it can do: shortcuts that collapse distance, degree tails with no typical scale, bridges, and robust-yet-fragile hubs."},
-  {id:"leverage",    name:"Leverage",     tag:"Systems",      color:"#55D6FF", floor:3,
-    desc:"Systems thinking from zero to one hundred: stocks, flows, feedback, and where to push for the most effect."},
-  {id:"overload",    name:"Overload",     tag:"Failure",      color:"#FF7A4D", floor:3,
-    desc:"A field guide to how systems fall over: queues, cascades, retries, and the cliff edge of saturation."},
-  {id:"payoff",      name:"Payoff",       tag:"Strategy",     color:"#D8A93F", floor:3,
+  {id:"threshold",     name:"Threshold",      tag:"Criticality",     color:"#4D8DFF", floor:2,
+    desc:"How a smooth knob makes a sudden world: connection arriving all at once at a critical point, sharpening into a cliff as the crowd grows, structure at every scale."},
+  {id:"mirror",        name:"Mirror",         tag:"Symmetry",        color:"#3BE8B0", floor:1,
+    desc:"Why anything is conserved at all: symmetry as a change that changes nothing — and Noether's bridge, where breaking a symmetry makes its paired quantity leak."},
+  {id:"cascade",       name:"Cascade",        tag:"Chaos",           color:"#B6E82B", floor:2,
+    desc:"Why determinism isn't predictability: a one-line rule that doubles its way into chaos, the butterfly made exact, and one universal number governing every cascade."},
+  {id:"overtone",      name:"Overtone",       tag:"Waves",           color:"#FF5C8A", floor:1,
+    desc:"Everything is made of waves, and every wave is a sum of pure tones: the spectrum as a signal's true identity, and uncertainty as a fact about waves."},
+  {id:"filigree",      name:"Filigree",       tag:"Fractals",        color:"#CB8CFF", floor:2,
+    desc:"The geometry the smooth world left out: self-similarity, a dimension between line and plane, infinity from one line of arithmetic."},
+  {id:"horizons",      name:"Horizons",       tag:"Relativity",      color:"#5BC8E8", floor:1,
+    desc:"Why there is no universal now: the speed of causality, time dilation, the invariant interval, the lightcone, the block universe."},
+  {id:"selection",     name:"Selection",      tag:"Evolution",       color:"#E8654A", floor:2,
+    desc:"Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose."},
+  {id:"aeons",         name:"Aeons",          tag:"Scale",           color:"#E09A55", floor:1,
+    desc:"Deep time and the logarithmic lens: doubling ponds, the rule of 72, square–cube, heavy tails, and a year-long calendar."},
+  {id:"odds",          name:"Odds",           tag:"Belief",          color:"#8FD46A", floor:2,
+    desc:"Bayesian reasoning from zero: belief as a number, evidence as a weight in bits, base rates, the log-odds walk."},
+  {id:"surprise",      name:"Surprise",       tag:"Information",     color:"#59D6C9", floor:1,
+    desc:"Surprise in bits, understanding as compression, redundancy against noise, the arrow of time — and life as a pattern that swims upstream."},
+  {id:"payoff",        name:"Payoff",         tag:"Strategy",        color:"#D8A93F", floor:3,
     desc:"Game theory from zero: equilibria, tit-for-tat tournaments, bluffing, credible threats — why incentives beat intentions."},
-  {id:"delta-map",   name:"Delta Map",    tag:"AI & You",     color:"#E15A93", floor:3, dual:4,
+  {id:"arrows",        name:"Arrows",         tag:"Causality",       color:"#C4553B", floor:2,
+    desc:"Why correlation isn't causation — and the machinery that tells you what is. Confounders, colliders, interventions, counterfactuals."},
+  {id:"bedrock",       name:"Bedrock",        tag:"Computers",       color:"#4FC3E8", floor:1, dual:2,
+    desc:"Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory, the stack, caching, latency."},
+  {id:"overload",      name:"Overload",       tag:"Failure",         color:"#FF7A4D", floor:3,
+    desc:"A field guide to how systems fall over: queues, cascades, retries, and the cliff edge of saturation."},
+  {id:"invariants",    name:"Invariants",     tag:"Principles",      color:"#E5B457", floor:1,
+    desc:"Twelve principles that hold everywhere — the conserved quantities running from thermodynamics to institutions."},
+  {id:"leverage",      name:"Leverage",       tag:"Systems",         color:"#55D6FF", floor:3,
+    desc:"Systems thinking from zero to one hundred: stocks, flows, feedback, and where to push for the most effect."},
+  {id:"delta-map",     name:"Delta Map",      tag:"AI & You",        color:"#E15A93", floor:3, dual:4,
     desc:"A survey of your value in the age of AI — what compounds, what erodes, what to build."},
-  {id:"descent",     name:"Descent",      tag:"Metacognition",color:"#7C6CF4", floor:4,
-    desc:"Five levels of seeing your own mind, each stranger than the last — from noticing your thoughts to the vertigo of a self that models itself."}
+  {id:"inner-atlas",   name:"Inner Atlas",    tag:"Minds",           color:"#5B8DEF", floor:2, dual:4,
+    desc:"A map of how a mind works and how minds move each other: perception, prediction, attention, memory, emotion, and the levers of influence."},
+  {id:"descent",       name:"Descent",        tag:"Metacognition",   color:"#7C6CF4", floor:4,
+    desc:"Five levels of seeing your own mind, each stranger than the last — from noticing your thoughts to the vertigo of a self that models itself."},
+  {id:"strange-loop",  name:"Strange Loop",   tag:"Emergence",       color:"#5FD4C4", floor:2,
+    desc:"Four movements from ants to awareness: how local rules with no leader become flocks, markets, and minds that notice themselves."}
 ];
 
 const EDGES = [
@@ -259,7 +272,7 @@ const EDGES = [
   ["selection","arrows","what causes what to spread"],
   ["payoff","leverage","incentives inside systems"],
   ["payoff","overload","bad stable equilibria"],
-  ["payoff","delta-map","incentives in the age of AI"],
+  ["payoff","delta-map","incentives under automation"],
   ["leverage","overload","feedback and saturation"],
   ["strange-loop","descent","recursion noticing itself"],
   ["strange-loop","inner-atlas","minds emerge from parts"],
@@ -279,7 +292,7 @@ const EDGES = [
   ["mirror","invariants","the reason things hold"],
   ["mirror","horizons","symmetries of spacetime"],
   ["mirror","surprise","what the books must balance"],
-  ["mirror","overtone","the shapes that keep their shape"],
+  ["mirror","overtone","modes that hold shape"],
   ["threshold","cascade","one knob, two worlds"],
   ["threshold","filigree","every scale at once"],
   ["threshold","strange-loop","local rules, global shape"],
@@ -294,7 +307,7 @@ const EDGES = [
   ["limits","surprise","compression has a floor"],
   ["limits","filigree","infinity, counted"],
   ["limits","descent","the diagonal turns on itself"],
-  ["limits","invariants","a law you can't get around"],
+  ["limits","invariants","a wall, not a cost"],
   ["manifold","surprise","distance as information"],
   ["manifold","limits","what dimension costs"],
   ["manifold","overtone","orthogonal by default"],
@@ -303,7 +316,8 @@ const EDGES = [
   ["drift","aeons","square root of time"],
   ["drift","cascade","dice, not sensitivity"],
   ["drift","threshold","how transport percolates"],
-  ["drift","manifold","a walk in n dimensions"]
+  ["drift","manifold","a walk in n dimensions"],
+  ["arrows","leverage","systems are causal graphs"]
 ];
 
 const FLOORS = {
