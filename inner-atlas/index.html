@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inner Atlas — an interactive map of how minds work and move each other</title>
+<meta name="description" content="A pannable, zoomable node map across six domains — self-awareness, thinking and judgment, communication, influence, leadership, and emotional intelligence — where each node is a quiz, sort, slider, or build exercise on a specific mental model, from the Johari window outward, tracked by a live progress bar as you explore.">
+<style>
+  :root{
+    --bg:#0b0e1a; --panel:#121629; --panel2:#181d36; --ink:#e8eaf6; --dim:#9aa3c7; --faint:#5a6390;
+    --line:#252b4d; --good:#4ade80; --mid:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; overflow:hidden;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    font-size:15px; line-height:1.55;
+  }
+  #stage{position:fixed; inset:0; cursor:grab;}
+  #stage.dragging{cursor:grabbing;}
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:5; pointer-events:none;
+    padding:18px 24px; display:flex; justify-content:space-between; align-items:flex-start;
+    background:linear-gradient(180deg, rgba(11,14,26,.92), rgba(11,14,26,0));
+  }
+  header h1{font-size:20px; font-weight:600; letter-spacing:.5px;}
+  header h1 .glyph{opacity:.85;}
+  header p{color:var(--dim); font-size:12.5px; max-width:520px;}
+  #progress{pointer-events:auto; text-align:right; font-size:12.5px; color:var(--dim);}
+  #progress b{color:var(--ink); font-size:15px;}
+  #progbar{width:150px; height:4px; background:var(--line); border-radius:2px; margin-top:6px; overflow:hidden;}
+  #progbar div{height:100%; border-radius:2px; background:linear-gradient(90deg,#7c6cf4,#4ade80); width:0%; transition:width .5s;}
+  #legend{
+    position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:5;
+    display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:0 12px; max-width:100%;
+  }
+  .chip{
+    display:flex; align-items:center; gap:6px; padding:5px 12px; border-radius:20px;
+    background:rgba(18,22,41,.85); border:1px solid var(--line); font-size:12px; color:var(--dim);
+    cursor:pointer; user-select:none; backdrop-filter:blur(4px); transition:all .2s; white-space:nowrap;
+  }
+  .chip .dot{width:8px; height:8px; border-radius:50%;}
+  .chip.off{opacity:.35;}
+  .chip:hover{border-color:var(--faint); color:var(--ink);}
+  #hint{
+    position:fixed; bottom:60px; left:50%; transform:translateX(-50%); z-index:4;
+    color:var(--faint); font-size:12px; pointer-events:none; transition:opacity 1s;
+  }
+  footer{
+    position:fixed; bottom:16px; left:16px; z-index:5;
+    color:var(--faint); font-size:12px;
+  }
+  footer a{color:#7c6cf4}
+  /* ---------- drill-in panel ---------- */
+  #panel{
+    position:fixed; top:0; right:0; bottom:0; width:460px; max-width:100vw; z-index:10;
+    background:var(--panel); border-left:1px solid var(--line);
+    transform:translateX(105%); transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    display:flex; flex-direction:column; box-shadow:-20px 0 60px rgba(0,0,0,.5);
+  }
+  #panel.open{transform:translateX(0);}
+  #panel-head{padding:20px 24px 14px; border-bottom:1px solid var(--line);}
+  #panel-head .dom-chip{display:inline-flex; align-items:center; gap:6px; font-size:11px; letter-spacing:1.2px; text-transform:uppercase; color:var(--dim); margin-bottom:8px;}
+  #panel-head .dom-chip .dot{width:8px;height:8px;border-radius:50%;}
+  #panel-head h2{font-size:22px; font-weight:600; line-height:1.25;}
+  #panel-head .tag{color:var(--dim); font-size:13.5px; margin-top:4px; font-style:italic;}
+  #panel-close{
+    position:absolute; top:14px; right:14px; width:32px; height:32px; border-radius:8px;
+    background:none; border:1px solid var(--line); color:var(--dim); font-size:16px; cursor:pointer;
+  }
+  #panel-close:hover{color:var(--ink); border-color:var(--faint);}
+  #panel-body{flex:1; overflow-y:auto; padding:20px 24px 40px;}
+  #panel-body::-webkit-scrollbar{width:8px;} #panel-body::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+  .why{color:var(--dim); font-size:14px; margin-bottom:20px;}
+  .why b{color:var(--ink); font-weight:600;}
+  .lab{font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--faint); margin:22px 0 10px;}
+  /* engine widgets */
+  .ex{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:18px;}
+  .ex .intro{font-size:13.5px; color:var(--dim); margin-bottom:14px;}
+  .ex .q{font-size:14.5px; font-weight:600; margin-bottom:12px;}
+  .opt{
+    display:block; width:100%; text-align:left; margin:7px 0; padding:10px 14px; border-radius:9px;
+    background:rgba(255,255,255,.03); border:1px solid var(--line); color:var(--ink);
+    font-size:13.5px; cursor:pointer; font-family:inherit; line-height:1.45; transition:all .15s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--faint); background:rgba(255,255,255,.06);}
+  .opt:disabled{cursor:default; opacity:.55;}
+  .opt.picked-good{border-color:var(--good); background:rgba(74,222,128,.08); opacity:1;}
+  .opt.picked-mid{border-color:var(--mid); background:rgba(251,191,36,.08); opacity:1;}
+  .opt.picked-bad{border-color:var(--bad); background:rgba(248,113,113,.08); opacity:1;}
+  .fb{margin:10px 0 4px; padding:11px 14px; border-radius:9px; font-size:13px; background:rgba(255,255,255,.04); border-left:3px solid var(--faint); color:var(--dim); animation:fadein .3s;}
+  .fb.good{border-left-color:var(--good);} .fb.mid{border-left-color:var(--mid);} .fb.bad{border-left-color:var(--bad);}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1;}}
+  .nextbtn,.checkbtn{
+    margin-top:12px; padding:9px 20px; border-radius:8px; border:none; cursor:pointer;
+    background:#7c6cf4; color:#fff; font-size:13.5px; font-weight:600; font-family:inherit;
+  }
+  .nextbtn:hover,.checkbtn:hover{background:#8d7ef7;}
+  .stepdots{display:flex; gap:5px; margin-bottom:14px;}
+  .stepdots span{width:22px; height:3px; border-radius:2px; background:var(--line);}
+  .stepdots span.on{background:#7c6cf4;}
+  .outro{padding:14px; border-radius:10px; background:rgba(124,108,244,.08); border:1px solid rgba(124,108,244,.3); font-size:13.5px; animation:fadein .4s;}
+  .outro .score{font-size:20px; font-weight:700; margin-bottom:6px;}
+  .buckets{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+  .bucket{
+    flex:1; min-width:100px; padding:10px 8px; border-radius:9px; border:1px dashed var(--faint);
+    background:rgba(255,255,255,.02); color:var(--ink); font-size:12.5px; font-weight:600; cursor:pointer;
+    text-align:center; font-family:inherit; transition:all .15s;
+  }
+  .bucket:hover:not(:disabled){border-color:#7c6cf4; background:rgba(124,108,244,.1);}
+  .bucket:disabled{cursor:default; opacity:.5;}
+  .sortitem{padding:12px 14px; border-radius:9px; background:rgba(255,255,255,.04); border:1px solid var(--line); font-size:14px; animation:fadein .3s;}
+  .slider-row{margin:14px 0;}
+  .slider-row label{display:flex; justify-content:space-between; font-size:13px; color:var(--dim); margin-bottom:5px;}
+  .slider-row label b{color:var(--ink);}
+  input[type=range]{width:100%; accent-color:#7c6cf4;}
+  .gauge{margin-top:16px; padding:14px; border-radius:10px; background:rgba(255,255,255,.03); border:1px solid var(--line); text-align:center;}
+  .gauge .val{font-size:30px; font-weight:700;}
+  .gauge .interp{font-size:13px; color:var(--dim); margin-top:4px;}
+  .slot{margin:12px 0;}
+  .slot .slot-label{font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--faint); margin-bottom:6px;}
+  .assembled{margin-top:14px; padding:13px; border-radius:10px; background:rgba(255,255,255,.03); border:1px solid var(--line); font-size:14px; font-style:italic; color:var(--dim); min-height:44px;}
+  .related{display:flex; flex-wrap:wrap; gap:8px;}
+  .rel-link{
+    padding:6px 12px; border-radius:16px; font-size:12.5px; cursor:pointer;
+    background:rgba(255,255,255,.04); border:1px solid var(--line); color:var(--dim); font-family:inherit;
+  }
+  .rel-link:hover{color:var(--ink); border-color:var(--faint);}
+  .done-badge{display:inline-flex; align-items:center; gap:6px; margin-top:14px; padding:6px 14px; border-radius:16px; background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); color:var(--good); font-size:12.5px; animation:fadein .4s;}
+  #veil{position:fixed; inset:0; z-index:9; background:rgba(5,7,15,.4); opacity:0; pointer-events:none; transition:opacity .3s;}
+  #veil.on{opacity:1; pointer-events:auto;}
+  #kin{
+    position:fixed; top:114px; right:16px; z-index:6; max-width:230px;
+    background:rgba(18,22,41,.82); border:1px solid rgba(124,108,244,.25); border-radius:12px;
+    padding:12px 14px; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+  #kin .kin-label{font-family:'Segoe UI',system-ui,sans-serif; font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:#7c6cf4; margin-bottom:7px;}
+  #kin a{display:block; text-decoration:none; color:inherit; font-size:12px; line-height:1.5; padding:3px 0;}
+  #kin a b{font-weight:600;}
+  #kin a span{opacity:.6; color:var(--dim);}
+  #kin .kin-map{margin-top:6px; padding-top:7px; border-top:1px solid rgba(124,108,244,.2); font-size:11px; opacity:.6;}
+  #kin .kin-map a{display:inline; color:#7c6cf4; opacity:1; padding:0;}
+  @media (max-width:600px){
+    #panel{width:100vw;}
+    header p{display:none;}
+    #kin{top:76px; right:8px; max-width:150px; padding:8px 10px;}
+    #kin .kin-label{font-size:9px; margin-bottom:4px;}
+    #kin a{font-size:10.5px; padding:2px 0;}
+    #kin .kin-map{font-size:9.5px; margin-top:4px; padding-top:5px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<header>
+  <div>
+    <h1><span class="glyph">✦</span> Inner Atlas</h1>
+    <p>A living map of mental models for how you think, connect, and lead. Click any node to step inside it.</p>
+  </div>
+  <div id="progress"><b id="prog-n">0</b> of <span id="prog-t">0</span> explored<div id="progbar"><div></div></div></div>
+</header>
+
+<div id="hint">drag to pan · scroll to zoom · click a node to explore</div>
+<div id="legend"></div>
+<nav id="kin" aria-label="Related courses">
+  <div class="kin-label">Kinships</div>
+  <a href="../strange-loop/"><b style="color:#5FD4C4">Strange Loop</b><br><span>minds emerge from parts</span></a>
+  <a href="../descent/"><b style="color:#7C6CF4">Descent</b><br><span>the mind watching itself</span></a>
+  <a href="../delta-map/"><b style="color:#E15A93">Delta Map</b><br><span>minds and their value</span></a>
+  <a href="../bedrock/"><b style="color:#4FC3E8">Bedrock</b><br><span>hardware for a mind</span></a>
+  <div class="kin-map">See all 22 as a map in <a href="../constellation/">The Constellation</a>.</div>
+</nav>
+<footer><a href="../">&larr; back to the collection</a></footer>
+<div id="veil"></div>
+
+<aside id="panel">
+  <div id="panel-head">
+    <button id="panel-close" title="close">✕</button>
+    <div class="dom-chip"><span class="dot"></span><span class="dom-name"></span></div>
+    <h2></h2>
+    <div class="tag"></div>
+  </div>
+  <div id="panel-body"></div>
+</aside>
+
+<script>
+'use strict';
+/* ============================================================
+   INNER ATLAS — data
+   ============================================================ */
+const DOMAINS = {
+  self: {name:'Self-Awareness',        hue:265},
+  think:{name:'Thinking & Judgment',   hue:195},
+  comm: {name:'Communication',         hue:150},
+  infl: {name:'Influence',             hue:25},
+  lead: {name:'Leadership',            hue:340},
+  emo:  {name:'Emotional Intelligence',hue:55},
+};
+
+/* Engine types: quiz | sort | sliders | build */
+const NODES = [
+/* ---------------- SELF-AWARENESS ---------------- */
+{ id:'johari', dom:'self', title:'The Johari Window',
+  tag:'You are four people: the one everyone sees, the one only you see, the one only others see, and the one no one has met yet.',
+  why:'The Johari Window splits self-knowledge into four panes: <b>Open</b> (known to you and others), <b>Hidden</b> (known only to you), <b>Blind</b> (known only to others), and <b>Unknown</b> (known to no one). Growth is mostly about shrinking the Blind pane — and the only tool that shrinks it is feedback you didn\'t ask to hear.',
+  links:['feedback-sbi','dunning-kruger','trust-eq'],
+  engine:{type:'sort', intro:'Sort each piece of information into the Johari pane where it lives.',
+    buckets:['Open','Hidden','Blind','Unknown'],
+    items:[
+      {t:'You interrupt people in meetings. Colleagues have noticed; you genuinely haven\'t.', b:2, fb:'Blind pane. This is exactly the kind of thing only feedback can reveal — you can\'t introspect your way to it.'},
+      {t:'You\'re anxious about the reorg but keep it to yourself at work.', b:1, fb:'Hidden. Known to you, invisible to others. Selectively disclosing things like this is how trust deepens.'},
+      {t:'Everyone, including you, knows you\'re the go-to person for gnarly debugging.', b:0, fb:'Open. Shared knowledge — the pane where collaboration is easiest.'},
+      {t:'How you\'d actually respond in a genuine crisis you\'ve never faced.', b:3, fb:'Unknown. Neither you nor anyone else knows. New challenges are how this pane shrinks.'},
+      {t:'Your written updates read as curt, even though you feel warm when writing them.', b:2, fb:'Blind. Intent lives in you; impact lives in others. Only they can report the gap.'},
+      {t:'You\'re quietly job hunting.', b:1, fb:'Hidden — and notice how much energy hiding costs. That\'s a real tax the model makes visible.'},
+    ],
+    outro:[{min:80,t:'Sharp. Now the uncomfortable move: ask one person this week, "What\'s one thing I do that I probably don\'t see?" That single question is a Blind-pane crowbar.'},
+           {min:0,t:'The panes take practice. Key idea: you cannot shrink your Blind pane alone — introspection only reaches the Hidden one. Feedback is the only door.'}]}},
+
+{ id:'dunning-kruger', dom:'self', title:'The Dunning–Kruger Effect',
+  tag:'The skill you need to judge your competence is the same skill you\'re missing.',
+  why:'Beginners overestimate themselves not because they\'re arrogant but because evaluating skill <b>requires</b> the skill. Meanwhile experts, seeing the full landscape, underestimate themselves. The practical upshot: confidence is a terrible proxy for competence — in yourself and in others.',
+  links:['johari','growth-mindset','steelman'],
+  engine:{type:'quiz', intro:'Calibration check: three situations, three judgment calls.',
+    steps:[
+      {q:'After a weekend course on machine learning, a colleague says "honestly, most of it is pretty simple." What\'s the most likely explanation?',
+       opts:[
+        {t:'They\'re a natural — some people just get it fast', s:0, fb:'Possible but rare. "It seems simple" after brief exposure usually means the hard parts aren\'t visible yet. Simplicity felt early is often a map with the mountains missing.'},
+        {t:'They can\'t yet see the parts they don\'t understand', s:2, fb:'Exactly. The peak of "Mount Stupid" is real: knowing a little hides how much there is to know. The cure is contact with harder problems.'},
+        {t:'They\'re bluffing to look smart', s:1, fb:'Sometimes — but Dunning–Kruger\'s point is that no bluffing is needed. The overconfidence is sincere, which is what makes it dangerous.'}]},
+      {q:'A senior engineer says "I\'m probably not the right person to speak on this" — about their own specialty. What\'s going on?',
+       opts:[
+        {t:'False modesty — they want to be persuaded', s:0, fb:'Cynical read. More often: expertise reveals the field\'s true size, so experts feel smaller inside it. Their hedged answer may still be the best one in the room.'},
+        {t:'Experts often underrate themselves because they see the full terrain', s:2, fb:'Right — the flip side of the curve. Experts also wrongly assume "if I know it, everyone does." Weigh hedged expert opinions up, not down.'},
+        {t:'They genuinely aren\'t competent', s:0, fb:'Confidence and competence are weakly linked — that\'s the whole lesson. Judge the track record, not the hedge.'}]},
+      {q:'You want to know whether YOU are on the beginner\'s peak about something. What actually works?',
+       opts:[
+        {t:'Ask yourself honestly how confident you feel', s:0, fb:'That\'s the broken instrument measuring itself. Your confidence is the thing in question.'},
+        {t:'Try to teach it, predict outcomes, or test against someone skilled', s:2, fb:'Yes — external contact. Teaching exposes gaps, predictions get scored, experts push back. Reality is the only reliable mirror.'},
+        {t:'Assume you\'re wrong about everything to be safe', s:1, fb:'Overcorrection — chronic self-doubt is the other failure mode. You want calibration, not humility theater.'}]},
+    ],
+    outro:[{min:80,t:'Well calibrated. Rule of thumb: seek tests, not vibes. Every skill you actually stress-test is one you can trust your judgment on.'},
+           {min:0,t:'Core insight: metacognition is a skill built from external feedback — teaching, predicting, being reviewed. Confidence alone can\'t audit itself.'}]}},
+
+{ id:'growth-mindset', dom:'self', title:'Growth vs. Fixed Mindset',
+  tag:'"I\'m bad at this" and "I\'m bad at this so far" build two different lives.',
+  why:'Carol Dweck\'s research: people who treat ability as <b>developable</b> seek challenge and survive failure; people who treat it as <b>fixed</b> avoid anything that might expose them. The mindset hides in tiny sentences — and the sentences can be rewritten.',
+  links:['dunning-kruger','deliberate-practice','feedback-sbi'],
+  engine:{type:'sort', intro:'Fixed or growth? Classify the inner monologue.',
+    buckets:['Fixed','Growth'],
+    items:[
+      {t:'"I won\'t volunteer to present — I\'m just not a public speaking person."', b:0, fb:'Fixed — notice the identity claim: "not a ___ person." It converts a skill gap into a permanent trait, which makes practice feel pointless.'},
+      {t:'"That review stung. Which of those points can I actually use?"', b:1, fb:'Growth. Feeling stung is human; the mindset shows in the very next move — mining criticism for usable material.'},
+      {t:'"She\'s a natural. No point competing with talent like that."', b:0, fb:'Fixed — about someone else. "Natural" erases the invisible hours. It also quietly excuses you from trying.'},
+      {t:'"I failed the cert exam. Now I know exactly which two areas to drill."', b:1, fb:'Growth. Failure got converted into information. Same event, completely different fuel.'},
+      {t:'"If I have to work this hard at it, it must not be my thing."', b:0, fb:'Fixed — the sneakiest one. It treats effort as evidence of inability, when effort is literally the mechanism of ability.'},
+      {t:'"I\'m terrible at negotiation... so far."', b:1, fb:'Growth. "Yet" and "so far" are tiny words that keep the door open. Dweck calls this the power of yet.'},
+    ],
+    outro:[{min:80,t:'You hear the tell. One caution: growth mindset isn\'t "everyone can be anything" — it\'s that your current ceiling is unknown, so treating it as known is a self-inflicted wound.'},
+           {min:0,t:'Listen for identity claims ("I\'m not a ___ person") and effort-shame ("if it\'s hard, it\'s not for me"). Both are rewritable sentences.'}]}},
+
+{ id:'circles', dom:'self', title:'Circles of Control',
+  tag:'Peace of mind is an allocation problem: your attention goes where your power isn\'t.',
+  why:'Stephen Covey (via the Stoics): everything you worry about sits in one of three rings — things you <b>control</b>, things you can <b>influence</b>, and things that merely <b>concern</b> you. Effective people spend attention from the inside out. Anxious people spend it from the outside in.',
+  links:['locus','second-order','name-it'],
+  engine:{type:'sort', intro:'A stressful launch week. Sort each worry into its ring.',
+    buckets:['Control','Influence','Concern only'],
+    items:[
+      {t:'Whether a competitor ships their version first', b:2, fb:'Concern only. You can\'t move their roadmap. Attention here is pure leak — acknowledge it, then reinvest the energy inward.'},
+      {t:'How thoroughly you test your own module tonight', b:0, fb:'Control. Fully yours. This is where invested effort converts to outcome at a 1:1 rate.'},
+      {t:'Whether the exec sponsor stays excited about the project', b:1, fb:'Influence. You can\'t control their mood, but a crisp demo and honest status updates move the odds. Act, then release.'},
+      {t:'The macro economy\'s effect on next year\'s budget', b:2, fb:'Concern only. Worth knowing, not worth ruminating. The Stoics called this "indifferents."'},
+      {t:'Your own sleep, and the tone you bring to standup', b:0, fb:'Control. Under-rated: your state is upstream of everything else you\'ll do this week.'},
+      {t:'Whether a teammate finishes their piece on time', b:1, fb:'Influence. You can offer help, clarify blockers, escalate early — then their execution is theirs. Doing those things IS your part.'},
+    ],
+    outro:[{min:80,t:'Clean sorting. The kicker from Covey: attention spent in the inner rings makes them grow — competence and trust expand your influence. Attention spent on the outer ring shrinks you.'},
+           {min:0,t:'The test for each worry: "what action of mine changes this?" Full action → control. Partial → influence. None → concern; note it and let it go.'}]}},
+
+{ id:'locus', dom:'self', title:'Locus of Control',
+  tag:'"Why did that happen?" — your default answer quietly runs your life.',
+  why:'People with an <b>internal</b> locus explain events through their own choices; an <b>external</b> locus points to luck, others, the system. Internals act more and recover faster — but pure internality turns into self-blame for genuinely external events. The skill is choosing the frame that gives you a next move.',
+  links:['circles','fae','growth-mindset'],
+  engine:{type:'quiz', intro:'Three events. Pick the most useful explanation — not the most comforting one.',
+    steps:[
+      {q:'Your project got cancelled in a company-wide budget cut. The useful frame?',
+       opts:[
+        {t:'"I should have somehow prevented this."', s:0, fb:'Over-internalizing. A company-wide cut wasn\'t about your project. Blaming yourself for genuinely external events isn\'t accountability, it\'s noise.'},
+        {t:'"Cut was external. What\'s in my control now — my skills, my network, my next pitch?"', s:2, fb:'Yes. Accurate attribution AND an internal next move. You don\'t have to own the cause to own the response.'},
+        {t:'"This company just doesn\'t value good work."', s:0, fb:'Fully external — and it produces zero next moves. Even if partly true, it leaves you a passenger.'}]},
+      {q:'You bombed an interview for a role you wanted. Most useful frame?',
+       opts:[
+        {t:'"Interviewers are a lottery. Nothing to learn."', s:0, fb:'There IS luck in interviews — but "nothing to learn" is almost never true, and it guarantees the same performance next time.'},
+        {t:'"I\'m clearly not cut out for roles at that level."', s:0, fb:'Internal but fixed — one data point promoted to identity. That\'s self-blame, not analysis.'},
+        {t:'"Two questions wrecked me. I can drill those. Some of it was fit — that part I release."', s:2, fb:'Precisely. Split the event: extract the controllable slice, drill it, and consciously release the rest.'}]},
+      {q:'Your team hit a huge milestone. How you explain wins matters too. Best frame?',
+       opts:[
+        {t:'"We got lucky with timing."', s:0, fb:'Externalizing wins while internalizing losses is a recipe for burnout. If your choices contributed, say so — you\'ll need that evidence on hard days.'},
+        {t:'"Our preparation created the surface luck could stick to. Here\'s what to repeat."', s:2, fb:'Right. Mine wins for repeatable causes just like losses. Internal locus applies to success too.'},
+        {t:'"It was all me, honestly."', s:1, fb:'Internal, but it erases the team and the real role of timing. Calibration cuts both ways.'}]},
+    ],
+    outro:[{min:80,t:'You\'re splitting events well. Habit to keep: after anything significant, ask "what slice of this was mine?" — own exactly that slice, no more, no less.'},
+           {min:0,t:'The move isn\'t "blame yourself for everything." It\'s: find the controllable slice of every event, own it fully, and consciously release the rest.'}]}},
+
+/* ---------------- THINKING & JUDGMENT ---------------- */
+{ id:'ladder', dom:'think', title:'The Ladder of Inference',
+  tag:'You never react to what happened. You react to the story you built about what happened — in about 200 milliseconds.',
+  why:'Chris Argyris\'s ladder: from raw <b>data</b> we select details, add meaning, make assumptions, draw conclusions, and act — and each round-trip reinforces which data we notice next time. Conflict usually isn\'t people disagreeing about facts; it\'s people standing on different ladders, each certain they\'re on the ground.',
+  links:['fae','confirm-bias','nvc'],
+  engine:{type:'quiz', intro:'Live scenario. Watch yourself climb.',
+    steps:[
+      {q:'Fact: your colleague Sam looked at their phone twice during your presentation. What did you actually observe?',
+       opts:[
+        {t:'Sam was distracted and bored', s:0, fb:'You\'re already three rungs up. "Distracted" and "bored" are interpretations. The observable data: eyes on phone, twice.'},
+        {t:'Sam looked at their phone two times', s:2, fb:'That\'s the ground floor — pure observable data. Everything else you\'re about to feel is construction.'},
+        {t:'Sam doesn\'t respect my work', s:0, fb:'Top of the ladder in one leap! Notice how real it feels. That certainty is the danger — it arrived without evidence.'}]},
+      {q:'Later, Sam sends only "fine" when you ask how it went. Your brain immediately connects it to the phone thing. What\'s happening?',
+       opts:[
+        {t:'Confirmation of what I suspected — Sam has a problem with me', s:0, fb:'This is the reflexive loop: your conclusion is now selecting your data. A one-word reply has a hundred explanations; you noticed the one that fits your story.'},
+        {t:'My earlier story is now filtering what I notice — I should flag that', s:2, fb:'Exactly. The ladder\'s cruelest feature: conclusions climb down and edit your perception. Naming the loop is the only brake.'},
+        {t:'Sam is just busy, no story here', s:1, fb:'Charitable — but that\'s also a story. The skill isn\'t picking a nicer fiction; it\'s knowing you don\'t know yet.'}]},
+      {q:'You have 30 seconds with Sam at the coffee machine. The ladder-aware move?',
+       opts:[
+        {t:'"Hey, you seemed checked out during my presentation. What\'s going on?"', s:1, fb:'Points for directness — but "checked out" delivers your conclusion as if it were fact. Sam now has to defend against your story.'},
+        {t:'Say nothing; you don\'t have enough data to bring it up', s:0, fb:'Avoiding it doesn\'t stop the climb — the story keeps compounding privately. Silence is where ladders calcify.'},
+        {t:'"I noticed you on your phone during my talk and I caught myself writing a story about it. What was going on for you?"', s:2, fb:'That\'s the full technique: state the data, own your inference as yours, ask for their rungs. It converts an accusation into a joint investigation. (Sam\'s kid was home sick. It was the school calling.)'}]},
+    ],
+    outro:[{min:80,t:'You can climb down. The portable phrase: "What did I actually observe?" — ask it any time certainty arrives faster than evidence.'},
+           {min:0,t:'Remember the rungs: data → selected data → meaning → assumptions → conclusions → action. You can\'t stop climbing; you can learn to notice the altitude.'}]}},
+
+{ id:'first-principles', dom:'think', title:'First-Principles Thinking',
+  tag:'Reasoning by analogy copies answers. Reasoning from first principles re-derives them.',
+  why:'Break a problem down to its <b>physics</b> — the constraints that are actually true — and rebuild from there, instead of reasoning from "how it\'s usually done." It\'s expensive, so you don\'t use it everywhere; you use it where the conventional answer is suspiciously load-bearing.',
+  links:['inversion','map-territory','second-order'],
+  engine:{type:'quiz', intro:'Practice separating actual constraints from inherited assumptions.',
+    steps:[
+      {q:'"We can\'t offer a faster support SLA — industry standard response time is 24 hours." What kind of statement is that?',
+       opts:[
+        {t:'A real constraint — standards exist for reasons', s:0, fb:'"Industry standard" is a description of what others do, not a law of nature. It might encode wisdom — or just everyone copying everyone.'},
+        {t:'An analogy masquerading as a constraint', s:2, fb:'Right. First-principles move: what actually limits response time? Staffing, timezone coverage, triage tooling. Each of those is negotiable in a way "the standard" pretends not to be.'},
+        {t:'A budget problem', s:1, fb:'Maybe downstream — but you haven\'t decomposed it yet. First find the real constraints, then price them.'}]},
+      {q:'You\'re decomposing "meetings waste time" from first principles. Which is the strongest base fact to build from?',
+       opts:[
+        {t:'"Meetings are bad" — everyone knows this', s:0, fb:'That\'s a conclusion wearing a trench coat. First principles are things you\'d bet on being true, not vibes with consensus.'},
+        {t:'"A meeting is N people\'s synchronized attention; its cost is N × duration; its value is decisions made or context transferred that couldn\'t move async"', s:2, fb:'Yes — now you can actually engineer: cut N, cut duration, move context async, reserve sync time for genuine decision-making. The reframe creates the options.'},
+        {t:'"Amazon does memos instead, so we should too"', s:0, fb:'Pure analogy. Amazon\'s solution came FROM their first-principles analysis. Copy the reasoning, not the artifact.'}]},
+      {q:'When is first-principles thinking the WRONG tool?',
+       opts:[
+        {t:'Never — always reason from scratch', s:0, fb:'Re-deriving everything is paralysis. Convention is compressed experience; most of the time it\'s cheap and fine.'},
+        {t:'For routine decisions where convention is cheap and the stakes are low', s:2, fb:'Exactly. Reserve it for decisions where the conventional answer is expensive, load-bearing, or suspiciously unexamined. Analogy for breadth, first principles for depth.'},
+        {t:'Whenever experts disagree', s:1, fb:'Sometimes useful there — but expert disagreement often means genuine uncertainty, where decomposition helps less than experiments do.'}]},
+    ],
+    outro:[{min:80,t:'Sharp decomposer. The trigger question to keep: "Is this a law of physics or a habit of the industry?"'},
+           {min:0,t:'The method: list what\'s claimed to be impossible, ask "what would have to be true?", keep only constraints you\'d bet on, rebuild from those.'}]}},
+
+{ id:'inversion', dom:'think', title:'Inversion',
+  tag:'"How do I succeed?" is hard. "How would I guarantee failure?" is easy — and it\'s the same question.',
+  why:'Charlie Munger, via the algebraist Jacobi: <b>"Invert, always invert."</b> Many problems are clearer backwards. Instead of designing a great offsite, list everything that would ruin one — then don\'t do those things. Avoiding stupidity is more tractable than achieving brilliance, and compounds just as well.',
+  links:['first-principles','second-order','confirm-bias'],
+  engine:{type:'quiz', intro:'Practice running problems in reverse.',
+    steps:[
+      {q:'You\'re asked to make the new-hire onboarding great. The inversion move?',
+       opts:[
+        {t:'Research what world-class onboarding looks like', s:1, fb:'Reasonable — but forwards. Inversion first: it\'s faster and it\'s YOUR failure modes, not a generic best-practice list.'},
+        {t:'List how you\'d guarantee a new hire feels lost and quits — no buddy, no clear first task, laptop arrives late — then systematically prevent each', s:2, fb:'That\'s it. Failure modes are concrete and checkable; "greatness" is fuzzy. Eliminating the ways it goes wrong often IS the great version.'},
+        {t:'Survey recent hires about what they liked', s:1, fb:'Useful data — but survivors\' opinions miss the people who quietly disengaged. Inverting ("what made people check out?") digs at the sharper truth.'}]},
+      {q:'A team wants to "improve trust." Inverted, the most productive question is:',
+       opts:[
+        {t:'"What would we do if we wanted to destroy trust here in 30 days?"', s:2, fb:'Yes — and watch how fast the list comes: cancel 1:1s, punish honest bad news, take credit, gossip about absentees. Now audit: which are we already doing accidentally?'},
+        {t:'"Which team member is least trustworthy?"', s:0, fb:'That\'s not inversion, that\'s a witch hunt — and ironically item #1 on the trust-destruction list.'},
+        {t:'"What does high trust look like?"', s:1, fb:'Fine question, but abstract. The destruction list is vivid and immediately actionable because our brains are excellent at imagining damage.'}]},
+      {q:'Why does inversion work so well on human problems in particular?',
+       opts:[
+        {t:'People are fundamentally negative', s:0, fb:'Not quite — it\'s about asymmetric clarity, not pessimism.'},
+        {t:'Failure modes are concrete and enumerable; success is emergent and fuzzy. And in most systems, removing the destroyers matters more than adding delighters', s:2, fb:'Exactly. Trust, health, reputation — all are lost faster than gained. When downside is steeper than upside, defense IS strategy.'},
+        {t:'It\'s easier to criticize than create', s:1, fb:'That\'s the mechanism, but the deeper point is the asymmetry: in domains like trust, one destructive act outweighs ten constructive ones.'}]},
+    ],
+    outro:[{min:80,t:'You think in reverse well. Standing habit: before any plan ships, run a pre-mortem — "it\'s six months later and this failed. What happened?"'},
+           {min:0,t:'The template: define the anti-goal, list the guaranteed paths to it, check which you\'re already on, block the rest.'}]}},
+
+{ id:'second-order', dom:'think', title:'Second-Order Thinking',
+  tag:'Every choice has a consequence. Every consequence has consequences. Most people price only the first.',
+  why:'First-order thinking asks "what happens?" Second-order asks <b>"and then what?"</b> — including how people adapt to your change. Almost every backfiring policy, incentive, and life decision failed at the second order, not the first.',
+  links:['inversion','circles','trust-eq'],
+  engine:{type:'quiz', intro:'Play each decision forward one more step than feels natural.',
+    steps:[
+      {q:'A city pays a bounty per dead rat to fight infestation. First order: fewer rats. And then what?',
+       opts:[
+        {t:'The rat problem is solved faster', s:0, fb:'That\'s staying at order one. Ask: what does a rational person do when rats become income?'},
+        {t:'People start breeding rats to collect bounties', s:2, fb:'Correct — this literally happened (Hanoi, 1902). The Cobra Effect: reward the proxy and people manufacture the proxy. Second-order rule: every incentive is a product people will farm.'},
+        {t:'Rat catchers unionize', s:0, fb:'Creative, but the killer effect is simpler: the bounty makes rats valuable, so supply rises to meet it.'}]},
+      {q:'A manager starts answering emails at 11pm to "take pressure off the team." And then what?',
+       opts:[
+        {t:'The team feels supported and relaxed', s:0, fb:'First-order and wrong. What does the team infer from the timestamp, regardless of what the manager says?'},
+        {t:'The team reads the timestamps as the real expectation, and quiet 11pm work becomes the norm', s:2, fb:'Yes. Second-order thinking about leadership: people respond to what you DO, and adapt to what your behavior signals — your stated intent is a rounding error.'},
+        {t:'Email volume goes down', s:0, fb:'Opposite, usually — answered email breeds email. But the norm-setting effect is the deeper miss.'}]},
+      {q:'You\'re offered a big promotion into management, away from the craft you love. The second-order questions that matter most?',
+       opts:[
+        {t:'"Is the raise good?"', s:0, fb:'Pure first order. Real, but the smallest part of the decision.'},
+        {t:'"Who do I become after two years of this calendar? What compounds — and what atrophies? Is the door back still open?"', s:2, fb:'That\'s it. Big decisions are trajectory changes, not events. Second-order framing: judge the person the choice manufactures, not the choice itself.'},
+        {t:'"What will people think if I decline?"', s:1, fb:'A real second-order effect — but a small, fading one. Others\' reactions decay in weeks; your daily calendar compounds for years.'}]},
+    ],
+    outro:[{min:80,t:'You play the tape forward. The habit: for any decision, write the first-order effect, then force yourself to write "and then people adapt by..." That clause is where reality lives.'},
+           {min:0,t:'Three magic words: "and then what?" Ask them twice per decision — especially about how humans will adapt to the new rules.'}]}},
+
+{ id:'confirm-bias', dom:'think', title:'Confirmation Bias',
+  tag:'You don\'t see evidence and form beliefs. You hold beliefs and farm evidence.',
+  why:'In Peter Wason\'s famous 2-4-6 experiment, people guessing a number rule almost only proposed sequences that <b>fit</b> their hypothesis — nearly nobody tried to break it. The bias isn\'t believing wrong things; it\'s <b>testing in a way that can\'t produce wrongness</b>. Smart people are worse: better at generating confirming arguments.',
+  links:['ladder','steelman','inversion'],
+  engine:{type:'quiz', intro:'Can you catch yourself farming agreement?',
+    steps:[
+      {q:'Wason\'s test: the rule generates 2-4-6. You suspect "even numbers ascending by 2." Which test is most VALUABLE?',
+       opts:[
+        {t:'Try 8-10-12', s:0, fb:'If it passes (it will), you learn almost nothing — many rules accept it. You picked the test designed to feel good. That\'s the bias in its purest form.'},
+        {t:'Try 1-2-3', s:2, fb:'Yes — a test your hypothesis says should FAIL. It passes! The real rule was just "ascending numbers." Only disconfirming probes could reveal that. Most subjects never tried one.'},
+        {t:'Try 6-4-2', s:1, fb:'A breaking test — decent instinct! Though 1-2-3 is sharper: it splits your hypothesis from the neighboring simpler one.'}]},
+      {q:'You believe a rival team\'s architecture choice is a mistake. Which behavior is confirmation bias in the wild?',
+       opts:[
+        {t:'Reading their design doc looking for the flaws you expect to find', s:2, fb:'That\'s the one — "reading to reload" instead of reading to update. The tell: you already know your conclusion before you open the doc.'},
+        {t:'Asking their tech lead to walk you through the strongest reasons for the choice', s:0, fb:'That\'s the antidote, not the bias — deliberately seeking the best case against your position.'},
+        {t:'Writing down in advance what evidence would change your mind', s:0, fb:'Also an antidote — pre-committing to falsifiability. If nothing could change your mind, you don\'t have a belief, you have an allegiance.'}]},
+      {q:'Why does more intelligence often make confirmation bias WORSE?',
+       opts:[
+        {t:'Smart people are more arrogant', s:1, fb:'Sometimes, but the mechanism is more specific than personality.'},
+        {t:'Intelligence is horsepower for generating supporting arguments — a better lawyer for whatever the client-belief already is', s:2, fb:'Exactly — "motivated reasoning." Skill in arguing serves the belief you already hold unless deliberately pointed at it. That\'s why process (pre-commitments, red teams, steelmanning) beats raw IQ here.'},
+        {t:'Smart people read more, so they see more confirming evidence', s:1, fb:'A real effect — curated feeds amplify it — but the core engine is internal: reasoning that works for the belief instead of on it.'}]},
+    ],
+    outro:[{min:80,t:'You hunt disconfirmation. Keep the Wason question forever: "What test would my belief FAIL if it\'s wrong — and have I run it?"'},
+           {min:0,t:'The practical kit: state what would change your mind BEFORE looking at evidence; seek the strongest opposing case, not the weakest; treat "all my evidence agrees" as a red flag about your search, not proof of your belief.'}]}},
+
+{ id:'fae', dom:'think', title:'Fundamental Attribution Error',
+  tag:'When you mess up, it\'s the traffic. When they mess up, it\'s their character.',
+  why:'We explain <b>others\'</b> behavior by disposition ("he\'s careless") and <b>our own</b> by situation ("I was slammed"). It\'s the asymmetry of information — we feel our own context and only see others\' behavior. Most interpersonal resentment is this error, compounding.',
+  links:['ladder','empathy-map','nvc'],
+  engine:{type:'sort', intro:'Dispositional or situational? Classify each explanation — then notice whose behavior gets which.',
+    buckets:['Disposition','Situation'],
+    items:[
+      {t:'"My report was late because three fires landed on me at once."', b:1, fb:'Situational — and it\'s about YOUR OWN behavior. Notice how automatically we grant ourselves context.'},
+      {t:'"Her report was late — she\'s just not that organized."', b:0, fb:'Dispositional — about someone else. Identical behavior as the previous card, opposite explanation. That asymmetry IS the error.'},
+      {t:'"The new guy didn\'t say a word in the meeting. Not a team player."', b:0, fb:'Dispositional leap. Situational candidates: first week, unclear norms, senior people dominating airtime. All invisible from where you sit.'},
+      {t:'"I snapped at the meeting because I\'d slept four hours."', b:1, fb:'Situational, self-serving — probably true! The fix isn\'t to blame yourself more; it\'s to extend the same context-generosity outward.'},
+      {t:'"Support was rude to me — that company doesn\'t care about customers."', b:0, fb:'Dispositional, scaled to a whole org. Situational view: metrics that punish call length, twelfth angry customer that hour. Systems produce behavior.'},
+      {t:'"He\'s pushing back on my plan because his team bears the migration cost."', b:1, fb:'Situational read of someone else — the rare, skilled move. Incentives explain behavior better than character, almost always.'},
+    ],
+    outro:[{min:80,t:'You see the asymmetry. The repair phrase: "What situation would make a reasonable person do this?" Run it before every character verdict.'},
+           {min:0,t:'The rule of thumb: you are not the exception — the context you grant yourself exists for everyone else too, you just can\'t see it.'}]}},
+
+{ id:'map-territory', dom:'think', title:'The Map Is Not the Territory',
+  tag:'All models are wrong. The dangerous ones are the ones you forgot were models.',
+  why:'Korzybski\'s warning: every representation — metrics, org charts, stereotypes, your self-image — is a <b>compression</b> of reality, useful precisely because it omits things. Trouble starts when you optimize the map (the metric, the credential, the plan) and the territory quietly diverges.',
+  links:['first-principles','confirm-bias','johari'],
+  engine:{type:'quiz', intro:'Spot where the map has replaced the territory.',
+    steps:[
+      {q:'A team\'s test coverage is 95%, and the dashboard is green. Production breaks weekly. What happened?',
+       opts:[
+        {t:'They need to get coverage to 100%', s:0, fb:'More map! Coverage measures lines executed, not behaviors verified. Optimizing the number further optimizes the divergence.'},
+        {t:'The metric (map) got optimized directly, so it decoupled from the quality (territory) it once indicated', s:2, fb:'Goodhart\'s Law: when a measure becomes a target, it ceases to be a good measure. Tests written to raise coverage aren\'t tests written to catch bugs.'},
+        {t:'Testing doesn\'t work', s:0, fb:'The territory didn\'t fail — the confusion of map for territory did.'}]},
+      {q:'"I know exactly what my manager thinks of me." Map/territory translation?',
+       opts:[
+        {t:'A high-confidence claim about another mind — i.e., a map drawn from limited data, feeling like direct perception', s:2, fb:'Yes. You have a model of their view, built from fragments and filtered by your fears. Models of other minds are the lowest-resolution maps we own and the ones we trust most.'},
+        {t:'Probably accurate — we read people well', s:0, fb:'We read people confidently, which is different. Test it: predictions about others\' opinions of us are wrong at startling rates.'},
+        {t:'Irrelevant — only behavior matters', s:1, fb:'Behaviorist dodge. Your map of their view drives YOUR behavior, so its accuracy matters enormously.'}]},
+      {q:'What\'s the healthy relationship with maps, given they\'re all wrong?',
+       opts:[
+        {t:'Discard models; experience reality directly', s:0, fb:'Impossible — cognition IS mapping. A brain without compression is a brain without thought.'},
+        {t:'Hold them as tools with version numbers: use confidently, date-stamp them, and schedule contact with the territory', s:2, fb:'Right. The skill isn\'t map-avoidance, it\'s map-maintenance: ask "when did I last verify this against reality?" — about your metrics, your beliefs about people, and your self-image.'},
+        {t:'Only trust maps made from data', s:1, fb:'Data-maps are still maps — the choice of what to measure is itself a compression. Quantified isn\'t the same as true.'}]},
+    ],
+    outro:[{min:80,t:'You keep your maps humble. The maintenance question: "What\'s my oldest load-bearing belief that I\'ve never re-verified?"'},
+           {min:0,t:'Three habits: name your models AS models, ask what each one omits, and periodically touch the territory — talk to the customer, read the raw ticket, ask the person.'}]}},
+
+/* ---------------- COMMUNICATION ---------------- */
+{ id:'listening', dom:'comm', title:'Levels of Listening',
+  tag:'Most listening is just waiting, with eye contact.',
+  why:'There\'s a ladder: <b>waiting to talk</b> → listening to respond → listening to understand → listening for what\'s <b>unsaid</b>. People can feel which level you\'re on within seconds, and it — more than your advice — determines whether they open up or shut down.',
+  links:['nvc','empathy-map','psych-safety'],
+  engine:{type:'quiz', intro:'A teammate says: "Honestly, I\'m thinking about quitting. This month has been brutal." Choose your replies.',
+    steps:[
+      {q:'Your first response:',
+       opts:[
+        {t:'"Oh man, I almost quit last year too — let me tell you what happened..."', s:0, fb:'Conversational narcissism (Charles Derber\'s term): the shift-response. You grabbed the spotlight in one move. It feels like relating; it lands like dismissal.'},
+        {t:'"Brutal how? What\'s been the worst part of it?"', s:2, fb:'A support-response: the spotlight stays on them, and the open question invites the real story. Notice you gave zero advice — and it\'s still the strongest move.'},
+        {t:'"Don\'t quit! The market is terrible right now."', s:0, fb:'Advice at level one. You answered the surface sentence and steamrolled the actual message, which was "I\'m hurting."'}]},
+      {q:'They continue: "It\'s not the workload exactly... I just feel like nothing I do here matters." Now what?',
+       opts:[
+        {t:'"That feeling of pointlessness sounds heavier than any workload. When did it start?"', s:2, fb:'You reflected the emotional core AND followed the thread they opened. This is listening for the unsaid: they corrected "workload" to "meaning" — you honored the correction.'},
+        {t:'"Your work definitely matters! The Q3 launch was huge."', s:1, fb:'Kind, but it argues with their feeling instead of exploring it. Reassurance often reads as "please stop feeling that, it makes me uncomfortable."'},
+        {t:'"Have you talked to your manager about getting more impactful projects?"', s:0, fb:'Solution mode, two sentences in. Premature advice says: "I\'ve heard enough." They\'ll conclude the real conversation isn\'t safe here.'}]},
+      {q:'Twenty minutes in, they\'ve talked it out and pause. The strong close?',
+       opts:[
+        {t:'"So here\'s what I think you should do."', s:1, fb:'MAYBE — if they want it. But you skipped the checkpoint. Unsolicited advice at the end can undo twenty minutes of being heard.'},
+        {t:'"Do you want my read on this, or did you mostly need to think out loud?"', s:2, fb:'The checkpoint question. It respects that venting and problem-solving are different requests — and lets them tell you which conversation this was. People remember being given that choice.'},
+        {t:'"Anyway — did you see the playoff game?"', s:0, fb:'Whiplash. Closing a vulnerable conversation with a channel change teaches them not to open one with you again.'}]},
+    ],
+    outro:[{min:80,t:'You listen at depth. The two tools to keep: the support-response (spotlight stays on them) and the checkpoint ("advice or ears?").'},
+           {min:0,t:'The ladder again: waiting → responding → understanding → hearing the unsaid. One level deeper than your habit is where relationships change.'}]}},
+
+{ id:'nvc', dom:'comm', title:'Nonviolent Communication',
+  tag:'Behind every criticism is an unmet need, wearing armor.',
+  why:'Marshall Rosenberg\'s four steps: <b>observation</b> (camera-visible fact), <b>feeling</b> (yours, not a disguised accusation), <b>need</b> (the universal thing at stake), <b>request</b> (specific, doable, refusable). It works because it removes the thing people defend against — the verdict.',
+  links:['ladder','listening','feedback-sbi'],
+  engine:{type:'build', intro:'Your teammate has rescheduled your last three 1:1s. Raw feeling: disrespected. Build the NVC version — pick one piece for each step.',
+    slots:[
+      {label:'Observation', opts:[
+        {t:'"You\'ve rescheduled our last three 1:1s"', good:true, fb:''},
+        {t:'"You keep blowing off our meetings"', good:false, fb:'"Blowing off" is a verdict, not an observation — a camera can\'t film disrespect. It invites a debate about your characterization instead of the pattern.'},
+        {t:'"You clearly don\'t value my time"', good:false, fb:'That\'s a mind-read at the top of the ladder. Observations are things both of you would agree happened.'}]},
+      {label:'Feeling', opts:[
+        {t:'"I feel like you don\'t take this seriously"', good:false, fb:'"I feel like you..." is a thought about THEM in a feeling costume. Real feelings are one word: frustrated, hurt, uneasy.'},
+        {t:'"and I\'m starting to feel discouraged"', good:true, fb:''},
+        {t:'"and everyone agrees it\'s unprofessional"', good:false, fb:'Recruiting an invisible jury ("everyone agrees") escalates it into a tribunal. Speak only for yourself.'}]},
+      {label:'Need', opts:[
+        {t:'"because I need you to be a better teammate"', good:false, fb:'That\'s a demand about their character, not a need of yours. Needs are universal: reliability, connection, support.'},
+        {t:'"because that time is how I stay unblocked and connected to where we\'re going"', good:true, fb:''},
+        {t:'"because that\'s what 1:1s are for"', good:false, fb:'An appeal to rules rather than to what\'s actually at stake for you. Rules invite lawyering; needs invite empathy.'}]},
+      {label:'Request', opts:[
+        {t:'"Could we find a slot this week you\'re confident holding — or a backup way for me to get unblocked when it can\'t?"', good:true, fb:''},
+        {t:'"So stop cancelling on me."', good:false, fb:'A demand phrased as a period. No room to say no means it\'s coercion, and NVC\'s power comes from requests being genuinely refusable.'},
+        {t:'"Just... try to care more?"', good:false, fb:'Not doable or specific — how would they even comply? Requests should name a concrete next action.'}]},
+    ],
+    outro:'Read your full sentence above. Notice what\'s absent: no verdict, no jury, no mind-reading — nothing to defend against. That absence is what makes the other person able to actually hear you.'}},
+
+{ id:'feedback-sbi', dom:'comm', title:'SBI Feedback',
+  tag:'"Be more professional" is a horoscope. Situation–Behavior–Impact is a map.',
+  why:'The Center for Creative Leadership\'s model: anchor to a specific <b>Situation</b>, describe observable <b>Behavior</b>, state the <b>Impact</b> you experienced. It works for praise too — vague praise ("great job!") teaches nothing, while SBI praise tells people exactly what to repeat.',
+  links:['nvc','johari','radical-candor'],
+  engine:{type:'build', intro:'A teammate dominated yesterday\'s design review — the two junior engineers never got a word in. Build feedback that lands. Pick one per layer.',
+    slots:[
+      {label:'Situation', opts:[
+        {t:'"In yesterday\'s design review,"', good:true, fb:''},
+        {t:'"You always do this thing where"', good:false, fb:'"Always" turns one event into a character trial — and one counterexample lets them dismiss everything. Anchor to a single reviewable moment.'},
+        {t:'"Lately, in general,"', good:false, fb:'Vague timeframe means nothing concrete to recall or review. Feedback without a scene attached is just an opinion about their personality.'}]},
+      {label:'Behavior', opts:[
+        {t:'"you were kind of steamrolling people"', good:false, fb:'"Steamrolling" is an interpretation — your ladder-of-inference conclusion. Describe what a camera would record.'},
+        {t:'"you spoke for about 20 of the 30 minutes, and twice continued over Priya when she started to speak"', good:true, fb:''},
+        {t:'"you were being dismissive of the junior folks"', good:false, fb:'"Dismissive" assigns intent. They\'ll argue about the word instead of hearing the pattern. Observable behavior is undebatable.'}]},
+      {label:'Impact', opts:[
+        {t:'"and honestly it made you look bad"', good:false, fb:'Vague social threat. Whose judgment? What consequence? It reads as a jab, not information.'},
+        {t:'"and we lost the review\'s whole purpose — Priya had found a real flaw in the design that only surfaced afterward, in DMs"', good:true, fb:''},
+        {t:'"and that\'s just not how we do things here"', good:false, fb:'An appeal to unwritten rules — impact-free and slightly menacing. State the actual cost you observed.'}]},
+    ],
+    outro:'Note what your assembled version doesn\'t contain: no verdict on their character, no mind-reading of intent, no "always." Just a scene, a behavior, a cost — which leaves them nothing to fight and something to fix. Now try building the praise version for someone this week: same structure, positive impact.'}},
+
+{ id:'steelman', dom:'comm', title:'Steelmanning',
+  tag:'Defeat the best version of their argument, or you\'ve defeated nothing.',
+  why:'The opposite of strawmanning: before disagreeing, reconstruct the other side\'s position so well <b>they\'d endorse your summary</b>. It\'s not politeness — it\'s epistemics. If you can only beat the weak version, your belief is untested; and people who feel understood become capable of hearing you.',
+  links:['confirm-bias','listening','batna'],
+  engine:{type:'quiz', intro:'A colleague argues: "We should rewrite the legacy service in Rust." You think it\'s a bad idea. Steelman first.',
+    steps:[
+      {q:'Which restatement is a steelman (not a strawman)?',
+       opts:[
+        {t:'"So you want to spend six months on a rewrite because Rust is trendy."', s:0, fb:'Classic strawman — you replaced their reasons with a caricature ("trendy") that\'s easy to mock. You\'re now debating a person who doesn\'t exist.'},
+        {t:'"Your case is: the service is our top source of memory-safety bugs, on-call load proves it, and the module boundary makes an incremental rewrite unusually low-risk. Is that fair?"', s:2, fb:'A real steelman: their strongest reasons, organized, plus the checkpoint "is that fair?" — which gives them authorship over the summary. Whatever happens next, you\'re debating the actual position.'},
+        {t:'"You\'re saying Rust is better than our current language."', s:1, fb:'Not hostile, but flattened — it drops their actual evidence (bug patterns, on-call cost) and reduces the argument to a language war. Weak summaries lose the details where the truth lives.'}]},
+      {q:'You steelmanned it, and doing so surfaced a point you can\'t actually rebut (the on-call data is real). What now?',
+       opts:[
+        {t:'Rebut the parts you can and stay quiet about that one', s:0, fb:'Motivated reasoning in real time. If the strongest point stands, your position needs to move — that\'s the entire reason to steelman.'},
+        {t:'Concede it explicitly: "The on-call data is real and I don\'t have an answer to it. My concern is narrower — timeline risk. Can we solve YOUR problem with a smaller blast radius?"', s:2, fb:'This is the payoff. Explicit concession earns you enormous credibility, narrows the actual disagreement, and turns a debate into joint problem-solving. Arguments end faster when someone names what\'s true.'},
+        {t:'Change the subject to hiring difficulty for Rust', s:1, fb:'A legitimate consideration — but deployed as an escape hatch from a point you couldn\'t answer. People notice, and it reads as bad faith.'}]},
+      {q:'What\'s the deeper reason steelmanning works on PEOPLE, beyond logic?',
+       opts:[
+        {t:'It flatters them into agreeing', s:0, fb:'It\'s not flattery — a steelman can precede total disagreement. The mechanism is different.'},
+        {t:'People defend hardest when they feel misrepresented; feeling accurately understood releases the defensive grip and frees attention for actual thinking', s:2, fb:'Yes. Most "stubbornness" in arguments is people fighting for their position to be SEEN correctly, not for it to win. Grant the seeing, and the fight often dissolves into a real conversation.'},
+        {t:'It signals you\'re smart, which wins deference', s:0, fb:'If it reads as a performance, it backfires. The power is in the other person feeling genuinely understood — which can\'t be faked well.'}]},
+    ],
+    outro:[{min:80,t:'You argue in good faith. The ritual: never rebut until the other person confirms "yes, that\'s my position." It changes almost every disagreement you\'ll have.'},
+           {min:0,t:'The sequence: restate their strongest case → get their sign-off ("is that fair?") → concede what stands → then, and only then, disagree with what remains.'}]}},
+
+{ id:'framing', dom:'comm', title:'Framing',
+  tag:'"90% survival rate" and "10% mortality rate" are the same number and different decisions.',
+  why:'A frame is the packaging a fact arrives in — and it changes choices even when the content is identical (Kahneman & Tversky proved it with surgeons). You can\'t opt out: every sentence frames. The skill is noticing the frame you\'ve been handed, and choosing the one you hand others.',
+  links:['first-principles','story','cialdini'],
+  engine:{type:'quiz', intro:'Spot the frame. Then wield it.',
+    steps:[
+      {q:'Your VP calls the plan "a gamble." Your colleague calls the same plan "an investment." What\'s actually being contested?',
+       opts:[
+        {t:'The facts of the plan', s:0, fb:'Neither speaker disputed a single fact. The battle is entirely over packaging.'},
+        {t:'The frame — "gamble" imports recklessness and loss; "investment" imports patience and return. Whoever\'s frame sticks wins the debate before it starts', s:2, fb:'Right. Frames smuggle in evaluations wearing a descriptive costume. The counter-move is naming it: "before we accept \'gamble\' — what would make this an investment instead?"'},
+        {t:'Vocabulary preference, nothing more', s:0, fb:'Words carry freight. Studies show metaphor choice ("crime is a beast" vs "crime is a virus") measurably changes what policies people support — without them noticing the metaphor did it.'}]},
+      {q:'You need the team to adopt a code-freeze before launch. Which framing most respects your audience while being most effective?',
+       opts:[
+        {t:'"Management requires a freeze starting Monday."', s:0, fb:'The compliance frame. It works exactly once per goodwill reserve, and it converts colleagues into subjects.'},
+        {t:'"We\'ve all lived a launch-week fire drill. The freeze is how we buy ourselves a boring launch — two weeks of patience for zero 2am pages."', s:2, fb:'Strong: it frames the cost as a trade with a payoff they viscerally want, anchored in shared memory. Honest framing isn\'t manipulation — it\'s choosing which TRUE aspect to make vivid.'},
+        {t:'"Only 14 days of freeze — that\'s barely anything."', s:1, fb:'Minimization framing. It can work, but it argues with their experience of the cost, which invites pushback. Better to honor the cost and frame the return.'}]},
+      {q:'Where\'s the ethical line between framing and manipulation?',
+       opts:[
+        {t:'There isn\'t one — all framing is manipulation', s:0, fb:'Then all speech is manipulation, and the word means nothing. You cannot utter an unframed sentence; the choice is only WHICH frame.'},
+        {t:'Framing is choosing which true things to make salient; manipulation begins when the frame requires the audience NOT to notice something — an omission or distortion that informed consent would reject', s:2, fb:'A workable line. Test: would your framing survive the audience seeing your reasoning? If yes, it\'s advocacy. If it depends on them not looking closely, you\'ve crossed over.'},
+        {t:'It\'s manipulation only if it works', s:0, fb:'That makes ethics a function of your success rate — backwards.'}]},
+    ],
+    outro:[{min:80,t:'Frame-fluent. Twin habits: when receiving — "what frame arrived with this fact?"; when sending — "which true frame serves both of us?"'},
+           {min:0,t:'Remember: there is no neutral sentence. Losses loom ~2x larger than gains, "beast" and "virus" pick different policies, and the frame you don\'t notice is the one steering you.'}]}},
+
+/* ---------------- INFLUENCE ---------------- */
+{ id:'cialdini', dom:'infl', title:'Cialdini\'s Principles',
+  tag:'Six levers move human behavior. You\'re pulled by all of them daily — mostly without noticing.',
+  why:'Robert Cialdini catalogued the six: <b>Reciprocity</b>, <b>Commitment & Consistency</b>, <b>Social Proof</b>, <b>Authority</b>, <b>Liking</b>, <b>Scarcity</b>. They\'re shortcuts that are usually right — that\'s why they work — and knowing them is both a toolkit and an immune system.',
+  links:['framing','trust-eq','batna'],
+  engine:{type:'sort', intro:'Name the lever being pulled in each message.',
+    buckets:['Reciprocity','Consistency','Social Proof','Authority','Liking','Scarcity'],
+    items:[
+      {t:'"Only 2 seats left at this price."', b:5, fb:'Scarcity — and note it works via loss aversion: you\'re not buying a seat, you\'re avoiding losing one. Countdown timers, "limited edition," closing windows: same lever.'},
+      {t:'"Join 40,000 developers who\'ve already switched."', b:2, fb:'Social proof. Under uncertainty we outsource judgment to the crowd. Usually adaptive! Which is exactly why fake reviews and inflated user counts exist.'},
+      {t:'A vendor sends you a genuinely useful free audit before ever mentioning their product.', b:0, fb:'Reciprocity. Unsolicited gifts create real psychological debt — the free sample is one of commerce\'s oldest levers. Defense: you may accept gifts without accepting obligations.'},
+      {t:'"You said scaling was your top priority this year — this is the scaling solution."', b:1, fb:'Commitment & consistency. Your own past statement is quoted back as leverage; inconsistency feels like a self-betrayal. It\'s also how tiny "yeses" escalate into big ones.'},
+      {t:'"9 out of 10 dentists recommend..."', b:3, fb:'Authority (with a social-proof garnish). Credentials, uniforms, and titles short-circuit evaluation. Reasonable when the authority is real AND relevant — the con is borrowed or off-domain authority.'},
+      {t:'The salesperson spends ten minutes discovering you both grew up sailing, before any pitch.', b:4, fb:'Liking. We say yes to people we like, and we like people similar to us. Sometimes genuine! The tell: did the similarity-discovery precede the ask by design?'},
+    ],
+    outro:[{min:80,t:'You can name the levers. Cialdini\'s own defense rule: the levers are fine when the scarcity is real, the authority is relevant, the proof is honest — detect the counterfeit, not the influence.'},
+           {min:0,t:'Recap: Reciprocity (gifts oblige), Consistency (past words bind), Social Proof (crowds guide), Authority (credentials command), Liking (similarity persuades), Scarcity (loss looms). Watch one day of ads with this list.'}]}},
+
+{ id:'batna', dom:'infl', title:'BATNA',
+  tag:'Your power in any negotiation is exactly the quality of your plan B.',
+  why:'From <i>Getting to Yes</i>: your <b>B</b>est <b>A</b>lternative <b>T</b>o a <b>N</b>egotiated <b>A</b>greement is what you\'ll do if talks fail. It — not eloquence, not aggression — sets your walk-away point and therefore your leverage. Negotiation prep is mostly BATNA engineering.',
+  links:['steelman','framing','trust-eq'],
+  engine:{type:'quiz', intro:'Salary negotiation. Three moments where BATNA thinking changes everything.',
+    steps:[
+      {q:'You want to negotiate a raise. What\'s the single highest-leverage preparation?',
+       opts:[
+        {t:'Rehearse your accomplishments speech until it\'s airtight', s:1, fb:'Helps — but a great speech with no alternative is a request. The same speech with an alternative is a negotiation.'},
+        {t:'Develop your actual alternatives: interview elsewhere, price your market value, know what happens if they say no', s:2, fb:'Yes. A real outside offer (or genuine willingness to walk toward one) changes the conversation more than any phrasing. Power in negotiation is held OUTSIDE the room.'},
+        {t:'Find out what your peers make', s:1, fb:'Useful anchor data — but information about the market isn\'t the same as an alternative IN the market. It tells you what to ask for, not what happens if they refuse.'}]},
+      {q:'They offer less than you hoped. You have a solid competing offer you\'d genuinely accept. What does BATNA discipline say?',
+       opts:[
+        {t:'Threaten to leave, loudly — leverage is for using', s:0, fb:'Threats convert leverage into damage. A BATNA works best as quiet gravity, not a brandished weapon — brandishing invites them to call it.'},
+        {t:'Compare the full offers against each other and your walk-away point, decide by the numbers and the trajectory — not by the emotion of the moment', s:2, fb:'Right. The BATNA\'s job is to replace "how badly do I want this?" with "which option is actually better?" It converts an emotional cliff into a comparison.'},
+        {t:'Accept — negotiating further seems greedy', s:0, fb:'"Seeming greedy" is the exact anxiety a BATNA exists to dissolve. With a real alternative, asking is just... comparing. Companies negotiate without guilt; that\'s symmetric.'}]},
+      {q:'Deeper cut: what does BATNA thinking say about the OTHER side?',
+       opts:[
+        {t:'Their BATNA is their problem', s:0, fb:'Their BATNA is your ceiling. If they have great alternatives, your leverage shrinks no matter how good yours is.'},
+        {t:'Estimate their alternatives too — a deal happens only in the space between both walk-away points, and the best moves either improve your BATNA or (ethically) inform your read of theirs', s:2, fb:'That\'s the full picture: the ZOPA (zone of possible agreement). Also the ethical insight: making a counterpart\'s BATNA artificially worse (trapping them) wins deals and destroys relationships — see the Trust Equation.'},
+        {t:'Hide your BATNA at all costs', s:1, fb:'Usually keep specifics private, yes — but signaling that you HAVE options is often exactly what moves them. Concealment isn\'t the strategy; the alternative itself is.'}]},
+    ],
+    outro:[{min:80,t:'You negotiate from the outside in. The prep checklist forever: my BATNA (improve it), their BATNA (estimate it), my walk-away number (write it down BEFORE the meeting).'},
+           {min:0,t:'Core lesson: never negotiate anything important without knowing exactly what you\'ll do if it falls through — and doing the work to make that fallback real.'}]}},
+
+{ id:'story', dom:'infl', title:'Storytelling',
+  tag:'Facts inform. Stories install.',
+  why:'Data changes minds that were already open; stories open them. A narrative smuggles your point past the audience\'s defenses because they simulate it instead of evaluating it. Structure matters less than people fear: <b>someone we care about + obstacle + change</b> covers most working stories.',
+  links:['framing','cialdini','psych-safety'],
+  engine:{type:'quiz', intro:'You\'re pitching leadership to fund fixing tech debt. Three narrative choices.',
+    steps:[
+      {q:'Open with:',
+       opts:[
+        {t:'"Our deploy failure rate is up 34% quarter over quarter."', s:1, fb:'True and relevant — but a number without a person attached gets filed, not felt. Data belongs in the story as evidence, not as the hook.'},
+        {t:'"Last Tuesday, Elena — our best new hire — spent her entire day trying to ship a one-line fix. She finally got it out at 9pm. Her Slack message that night said: \'is it always like this?\'"', s:2, fb:'A person, a concrete day, a quote that stings. Leadership now feels the problem in a way "34%" cannot achieve. THEN the number lands as confirmation of what they already feel.'},
+        {t:'"Tech debt is a critical strategic risk facing this organization."', s:0, fb:'Abstraction stacked on abstraction — no scene, no person, no motion. The corporate voice is where attention goes to die.'}]},
+      {q:'Mid-pitch, a skeptical VP says "we survived fine so far." The narrative counter?',
+       opts:[
+        {t:'Recite more failure-rate statistics', s:0, fb:'You\'re re-sending the same packet that already got dropped. Their objection is a story ("we\'re survivors") — meet it at the story layer.'},
+        {t:'"That\'s what made it invisible — everyone\'s heroics. The question is what Elena does after her tenth 9pm day. We\'re not paying the debt in outages yet; we\'re paying it in people."', s:2, fb:'You accepted their frame ("we survive") and extended it to its hidden cost — continuing THEIR story one chapter further, with a character they\'ve already invested in. That\'s narrative judo.'},
+        {t:'"With respect, that\'s complacency talking."', s:0, fb:'Now the story in the room is "you vs. the VP," and everyone watches that instead of your point. Never let the meta-story eat your story.'}]},
+      {q:'What separates ethical storytelling from manipulation?',
+       opts:[
+        {t:'Stories are inherently manipulative; serious people use only data', s:0, fb:'Data selection and chart design are equally narrative choices — just with better camouflage. There is no story-free communication.'},
+        {t:'The story must be true, representative (not a cherry-picked outlier), and survive the audience later checking the numbers behind it', s:2, fb:'Yes: true, representative, and auditable. Elena works because she\'s the pattern, not the exception — the 34% is her story at scale. When the anecdote and the data point the same direction, story is honest compression.'},
+        {t:'It\'s fine as long as the cause is good', s:0, fb:'That license has an atrocious track record. Good causes are precisely where people forgive themselves for misleading stories.'}]},
+    ],
+    outro:[{min:80,t:'You already speak narrative. The rule: never present a number that matters without the person inside it — and never tell a story your data would contradict.'},
+           {min:0,t:'The working recipe: one named person, one concrete scene, one moment of change — then the data as confirmation. Abstract claims are stories you forgot to write.'}]}},
+
+/* ---------------- LEADERSHIP ---------------- */
+{ id:'sit-lead', dom:'lead', title:'Situational Leadership',
+  tag:'There is no best leadership style — only fit or misfit with the person in front of you.',
+  why:'Hersey & Blanchard\'s matrix: match your style to the person\'s <b>competence and confidence</b> on the specific task — <b>Direct</b> beginners, <b>Coach</b> the struggling, <b>Support</b> the capable-but-unsure, <b>Delegate</b> to the proven. Most management failure is a style-stage mismatch: micromanaging masters, abandoning beginners.',
+  links:['delegation','psych-safety','trust-eq'],
+  engine:{type:'quiz', intro:'Same you, four different people. Choose the fitting style.',
+    steps:[
+      {q:'A new grad, week two, first-ever production task. Eager, no clue where to start. Your move?',
+       opts:[
+        {t:'"You\'ve got this — figure it out, I trust you." (Delegate)', s:0, fb:'Delegating to a beginner isn\'t empowerment, it\'s abandonment with a compliment attached. High enthusiasm + low competence needs structure to protect both the work and the enthusiasm.'},
+        {t:'Clear task, concrete steps, named checkpoints — plus "interrupt me anytime." (Direct)', s:2, fb:'Right. Beginners experience structure as safety, not control. The trap to avoid: staying in this mode after they\'ve grown out of it.'},
+        {t:'Long open-ended chats about how they feel about the task (Support)', s:1, fb:'Kind, but they don\'t need emotional support yet — they need to know what to do. Support without direction leaves a beginner anxious AND lost.'}]},
+      {q:'A strong senior engineer who\'s shipped this kind of project five times. You keep reviewing her plans in detail. She\'s gone quiet lately. Diagnosis?',
+       opts:[
+        {t:'She\'s disengaging — needs closer management', s:0, fb:'Closer management is the disease being prescribed as the cure. Proven experts experience oversight as distrust.'},
+        {t:'Style mismatch: she\'s at the Delegate stage and you\'re Directing. The review ritual is telling her you don\'t trust five projects of evidence', s:2, fb:'Exactly. The fix costs you nothing: outcomes and constraints, then get out of the way — visibly. "You own this; loop me in when it\'s useful to you." Watch the energy return.'},
+        {t:'She should speak up if she wants more autonomy', s:1, fb:'Ideally — but reading the stage is YOUR job, and quiet withdrawal IS the feedback. Waiting for reports to demand autonomy selects for the loudest, not the readiest.'}]},
+      {q:'A capable engineer just got badly burned — his last launch failed publicly. Skills intact, confidence shattered. He\'s avoiding the next assignment. Style?',
+       opts:[
+        {t:'Direct: detailed instructions so he can\'t fail', s:0, fb:'He KNOWS how — instructions insult the skill and confirm the fear ("even my manager thinks I can\'t"). Competence isn\'t the broken part.'},
+        {t:'Support: high encouragement, low instruction — "your call on the approach; I\'m confident in it, and I\'ve got your back either way"', s:2, fb:'Yes. Capable-but-shaken needs belief and air cover, not steps. Explicitly absorbing the downside risk ("if it goes sideways, that\'s on me") is what lets confidence rebuild.'},
+        {t:'Delegate: give him space to work through it alone', s:1, fb:'Space without support reads as indifference right when he\'s watching hardest for signals. Delegation works on confidence he doesn\'t currently have.'}]},
+    ],
+    outro:[{min:80,t:'You read stages well. The discipline: re-diagnose per person per TASK — the same senior who gets delegation on backend work might need direction on their first public talk.'},
+           {min:0,t:'The two-question diagnostic: Can they do it? (competence) Do they believe it? (confidence). Direct the new, coach the struggling, support the shaken, delegate to the proven.'}]}},
+
+{ id:'psych-safety', dom:'lead', title:'Psychological Safety',
+  tag:'The best predictor of team performance isn\'t talent. It\'s whether people can say "I think we\'re wrong" out loud.',
+  why:'Amy Edmondson\'s research (and Google\'s Project Aristotle, which confirmed it at scale): teams where interpersonal risk-taking feels safe — questions, dissent, admitted mistakes — outperform, because errors surface while they\'re still cheap. It is <b>not</b> niceness or comfort: it\'s permission for candor, high standards included.',
+  links:['listening','radical-candor','sit-lead'],
+  engine:{type:'quiz', intro:'You lead this team. Three moments that build or spend safety.',
+    steps:[
+      {q:'In review, a junior engineer asks: "sorry if this is dumb, but why do we even use this queue?" It\'s a basic question. The room is watching you.',
+       opts:[
+        {t:'"That\'s covered in the onboarding docs — let\'s stay on track."', s:0, fb:'Efficient, and expensive: everyone just learned that basic questions cost status here. The NEXT basic question — the one that would have caught the outage — now stays unasked.'},
+        {t:'"Not dumb — honestly, half of us inherited that decision without questioning it. Short version is X. And keep asking those."', s:2, fb:'You answered, de-shamed, and REWARDED the asking in public. Safety is built almost entirely in these ten-second moments when someone takes a small risk and the room finds out what happens.'},
+        {t:'Answer kindly, but privately after the meeting', s:1, fb:'The private kindness helps them; the public silence teaches the room nothing. Safety is a property of the group, so the visible response is the one that counts.'}]},
+      {q:'Your own call botched the release — wrong config, your mistake. Monday standup. What builds the most safety?',
+       opts:[
+        {t:'Move forward positively; dwelling on blame helps no one', s:0, fb:'The team KNOWS it was your call. Skipping it teaches the real rule: here, we don\'t admit mistakes. Every future error just got quieter.'},
+        {t:'"Friday\'s outage was my call — I skipped the config review to hit the date. Here\'s what I\'m changing. What did I miss?"', s:2, fb:'A leader\'s public, specific, non-defensive ownership is the single highest-leverage safety act that exists. You just repriced error-admission for the whole team — downward.'},
+        {t:'Own it, but frame it as "we all could have caught this"', s:1, fb:'The "we" dilutes it into fog. Diffused ownership reads as deflection wearing humility. Take YOUR slice precisely — that\'s what gives others permission to take theirs.'}]},
+      {q:'A leader worries: "if people feel too safe, won\'t standards slip?" What\'s the real relationship?',
+       opts:[
+        {t:'Yes — safety and standards trade off; you must pick a point between them', s:0, fb:'This is THE misconception. Edmondson plots them as independent axes. Low safety + high standards doesn\'t produce excellence — it produces anxiety and hidden errors.'},
+        {t:'They\'re independent axes: safety WITHOUT standards is a comfort zone, standards WITHOUT safety is fear, and both together is where learning and performance live', s:2, fb:'Exactly — the 2x2 matters. Psychological safety isn\'t lowering the bar; it\'s making it survivable to be honest about where you are relative to a high bar.'},
+        {t:'Safety matters for juniors; seniors don\'t need it', s:0, fb:'Inverted, if anything — seniors have more status to lose and their unsaid doubts are costlier. Silence at the senior level is how companies drive off cliffs in slow motion.'}]},
+    ],
+    outro:[{min:80,t:'You get it: safety is built in public micro-moments and spent in silence. Weekly audit: "what happened the last time someone brought me bad news?"'},
+           {min:0,t:'The three levers: reward questions visibly, own your own errors specifically, and hold standards high WHILE making honesty about gaps survivable.'}]}},
+
+{ id:'radical-candor', dom:'lead', title:'Radical Candor',
+  tag:'Caring without challenging is coddling. Challenging without caring is combat. You need both at once.',
+  why:'Kim Scott\'s 2x2: <b>Care Personally</b> × <b>Challenge Directly</b>. High-high is Radical Candor. Care without challenge is <b>Ruinous Empathy</b> (the most common failure — "nice" managers letting people fail slowly). Challenge without care is <b>Obnoxious Aggression</b>. Neither is <b>Manipulative Insincerity</b>, the passive politics quadrant.',
+  links:['feedback-sbi','psych-safety','trust-eq'],
+  engine:{type:'sort', intro:'Place each manager response on Scott\'s 2x2.',
+    buckets:['Radical Candor','Ruinous Empathy','Obnoxious Aggression','Manipulative Insincerity'],
+    items:[
+      {t:'Alex\'s presentations ramble badly. His manager says nothing — Alex is sensitive, and it feels unkind to hurt him.', b:1, fb:'Ruinous Empathy — the quadrant most failures live in. The "kindness" protects the manager from discomfort while Alex\'s reputation quietly erodes in every meeting. Scott: "it\'s not mean, it\'s clear."'},
+      {t:'"That presentation rambled and you lost the room at slide three. You\'re too good at the technical work for it to die in the telling — can we fix this together this week?"', b:0, fb:'Radical Candor: brutal clarity about the problem, unmistakable investment in the person, and shared ownership of the fix. Notice it\'s MORE caring than silence, not less.'},
+      {t:'"That deck was a disaster. Honestly embarrassing. Tighten it up."', b:2, fb:'Obnoxious Aggression: the challenge is real but there\'s no care attached — no evidence he matters, no path forward. Sometimes it even "works," which is why bad managers keep it. It works like acid works.'},
+      {t:'"Great presentation!" — then, to a peer afterward: "Alex is going to tank the client review if someone doesn\'t fix that."', b:3, fb:'Manipulative Insincerity: false praise to his face, real assessment behind his back. The most corrosive quadrant — it poisons the target, the listener, and the speaker\'s credibility simultaneously.'},
+      {t:'A manager keeps rewriting a report\'s work at midnight rather than telling her the drafts miss the mark.', b:1, fb:'Ruinous Empathy in disguise as diligence. She never learns why her drafts get replaced, the manager burns out, and everyone calls it kindness. Silent rework is unspoken criticism — the person just never gets to hear it.'},
+      {t:'"I\'m telling you this because I\'d want to know: your Slack tone is reading as hostile to the new folks. Walk through a few messages with me?"', b:0, fb:'Radical Candor again — note the anatomy: motive made explicit ("I\'d want to know"), specific observable issue, invitation rather than verdict. Hard message, zero cruelty.'},
+    ],
+    outro:[{min:80,t:'You can place the quadrants. The self-test before hard feedback: "Am I saying this to help them, and am I saying it clearly enough to actually help?" Both yeses, or revise.'},
+           {min:0,t:'Remember the axes: Care Personally × Challenge Directly. And the big trap isn\'t cruelty — it\'s Ruinous Empathy, silence dressed as kindness.'}]}},
+
+{ id:'delegation', dom:'lead', title:'The Delegation Ladder',
+  tag:'"I\'ll just do it myself" is how leaders become bottlenecks with titles.',
+  why:'Delegation isn\'t binary — it\'s a ladder of autonomy: <b>do as I say</b> → research for me → recommend → decide, then tell me → <b>own it fully</b>. Naming the rung out loud prevents both micromanagement and abandonment. The deeper shift: your output becomes what your people can do without you.',
+  links:['sit-lead','trust-eq','second-order'],
+  engine:{type:'quiz', intro:'You lead a team of five and you\'re drowning. Three delegation calls.',
+    steps:[
+      {q:'A task lands that you can do in 1 hour. Teaching Maya would take 3 hours, and she\'d be slower for weeks. It recurs monthly, forever. What\'s the real math?',
+       opts:[
+        {t:'Do it yourself — 1 hour beats 3, obviously', s:0, fb:'That math has no time axis. You\'ve chosen 1 hour × every month × forever, plus Maya never grows, plus you stay the single point of failure. The convenient choice compounds against you.'},
+        {t:'Invest the 3 hours: the payback period is ~3 months and then it\'s free forever — and Maya\'s growth compounds on top', s:2, fb:'Right. Delegation is an investment with an amortization schedule, and "I\'m faster" is almost always true AND almost always irrelevant. The question is never this month; it\'s the next twenty.'},
+        {t:'Split it — do half yourself so it goes faster', s:1, fb:'The classic half-delegation: Maya gets the work without the ownership, you keep the cognitive load, and nobody\'s learning completes. Hand over whole problems, not fragments.'}]},
+      {q:'You delegate the vendor evaluation to Maya but you\'re nervous. Which handoff actually works?',
+       opts:[
+        {t:'"Own the vendor decision" — then quietly redo the analysis yourself as a backup', s:0, fb:'Shadow-work delegation: she has the title of ownership and none of the reality. She\'ll sense it (they always do), and you\'ve doubled the work while halving the trust.'},
+        {t:'"You own the recommendation. Constraints: under $50k, must integrate with our stack, decision by the 15th. I\'ll pressure-test your final pick — one round, then it\'s your call."', s:2, fb:'A real contract: explicit rung ("recommend, I pressure-test once"), hard constraints, deadline, and a defined endpoint to your involvement. Autonomy with guardrails beats autonomy as a vibe.'},
+        {t:'"Own it, but run everything by me before you act on anything."', s:1, fb:'Listen to the sentence contradict itself. "Own it but ask permission" is Directing wearing a Delegating costume — the worst of both rungs.'}]},
+      {q:'Maya\'s vendor choice turns out mediocre — you\'d have picked better. Next quarter\'s equivalent decision comes up. You:',
+       opts:[
+        {t:'Take this one back — the evidence says she\'s not ready', s:0, fb:'One mediocre outcome from a first attempt isn\'t evidence; it\'s tuition. Yank the work back now and you\'ve taught the whole team that delegated authority is a trap with a timer.'},
+        {t:'Debrief the decision (process, not just outcome), share what you\'d have weighed differently, and hand her the next one — same rung or higher', s:2, fb:'Yes. The debrief converts the tuition into skill, and re-delegating converts it into trust. People become excellent at deciding by deciding — there is no other path, including the one you took.'},
+        {t:'Let her keep it but narrow the constraints until mistakes are impossible', s:1, fb:'Constraints tight enough to prevent all error also prevent all judgment. You\'ve rebuilt micromanagement out of guardrails.'}]},
+    ],
+    outro:[{min:80,t:'You delegate like an investor. The ladder to name out loud: Tell → Research → Recommend → Decide-and-inform → Own. Most delegation failures are two people assuming different rungs.'},
+           {min:0,t:'Three principles: do the compounding math (never the one-off math), make the rung explicit, and treat early mediocre outcomes as tuition — paid only once if you debrief.'}]}},
+
+/* ---------------- EMOTIONAL INTELLIGENCE ---------------- */
+{ id:'name-it', dom:'emo', title:'Name It to Tame It',
+  tag:'An emotion you can name precisely is an emotion that has already loosened its grip.',
+  why:'Affect labeling (Lieberman\'s lab, UCLA): putting feelings into <b>specific words</b> measurably dampens amygdala response. And granularity matters — people who can distinguish "irritated / disappointed / anxious / depleted" regulate better than people stuck with "stressed." A bigger emotional vocabulary is literally a regulation tool.',
+  links:['circles','listening','empathy-map'],
+  engine:{type:'quiz', intro:'Precision practice: find the more exact word, then use it.',
+    steps:[
+      {q:'It\'s 4pm before the deadline. You notice you keep snapping at people and calling it "stressed." Which relabeling is most likely accurate AND useful?',
+       opts:[
+        {t:'Keep "stressed" — it covers it', s:0, fb:'"Stressed" is a junk drawer. It gives you nothing to act on because it points at everything. Precision is the whole intervention.'},
+        {t:'Get specific: is this OVERWHELMED (too much volume), ANXIOUS (fear of the outcome), or RESENTFUL (carrying an unfair share)? Each has a different fix', s:2, fb:'Exactly — the label routes the response. Overwhelmed → triage and drop something. Anxious → reality-check the feared outcome. Resentful → a conversation about load. Same "stress," three different correct moves.'},
+        {t:'Suppress it — feelings at work are noise', s:0, fb:'Suppression measurably backfires: the amygdala stays hot and the leakage (snapping) continues. Labeling is what cools it. This is physiology, not sentiment.'}]},
+      {q:'A teammate says "I\'m FINE" in a tone that could cut glass. What does the granularity lens suggest?',
+       opts:[
+        {t:'Take it at face value — respect the words', s:0, fb:'The word and the channel disagree, and the channel usually wins. But the real insight is the next option...'},
+        {t:'They may genuinely lack access to a finer label right now — "fine" can be the only word available mid-flood. Gentle specificity helps: "fine like actually-fine, or fine like done-with-today?"', s:2, fb:'Yes — and notice the technique: OFFERING candidate labels lightly. When someone\'s flooded, your calm vocabulary becomes borrowable. That\'s co-regulation through language.'},
+        {t:'Diagnose them out loud: "you\'re clearly furious"', s:0, fb:'Forced labeling from outside triggers defense, not relief. The label only tames when it\'s adopted, not imposed. Offer, don\'t stamp.'}]},
+      {q:'Why does naming an emotion reduce its intensity, mechanically?',
+       opts:[
+        {t:'It doesn\'t really — it just feels polite', s:0, fb:'fMRI says otherwise: affect labeling shows reduced amygdala activity and increased prefrontal engagement. It\'s among the better-replicated findings in emotion research.'},
+        {t:'Labeling recruits prefrontal (verbal, analytical) circuitry, which reciprocally dampens the amygdala — turning an experience you\'re INSIDE of into an object you\'re looking AT', s:2, fb:'That\'s the mechanism. The shift from "I am furious" to "I notice fury" sounds like word games and is actually a change of vantage point — from immersed to observing. Distance is regulation.'},
+        {t:'Talking distracts you from feeling', s:1, fb:'Distraction also works short-term, but labeling is different: the emotion is processed, not postponed. Distracted emotions come back; labeled ones metabolize.'}]},
+    ],
+    outro:[{min:80,t:'You\'ve got the tool. The daily rep: once a day, upgrade one "stressed/fine/annoyed" to its precise name. Vocabulary is the gym here.'},
+           {min:0,t:'The practice: notice → name precisely (not "bad" — disappointed? depleted? embarrassed?) → notice what the specific name suggests doing. The name is the handle.'}]}},
+
+{ id:'empathy-map', dom:'emo', title:'The Empathy Map',
+  tag:'You can\'t read minds. But you can stop assuming yours is the only one in the room.',
+  why:'A structured tour of another person\'s world: what do they <b>see</b> from their seat, <b>hear</b> from their sources, <b>say</b> publicly vs. <b>think</b> privately, <b>feel</b>, and what are their <b>pains and gains</b>? It won\'t make you psychic — it makes you systematically less wrong than your defaults.',
+  links:['fae','listening','steelman'],
+  engine:{type:'quiz', intro:'Your counterpart: a product manager who keeps rejecting your team\'s technical proposals. Walk her map.',
+    steps:[
+      {q:'Start with SEES and HEARS. From her seat, what\'s the most likely landscape?',
+       opts:[
+        {t:'The same landscape I see, so her rejections must be stubbornness', s:0, fb:'The default assumption — and the Fundamental Attribution Error with a badge. Same-view-different-conclusion almost never happens; different conclusions usually mean different views.'},
+        {t:'She sees a roadmap she\'s publicly committed to, hears daily pressure from sales about dates, and hears "the engineers want to rewrite things again" from somewhere', s:2, fb:'Now her rejections have a physics. Notice nothing here requires her to be wrong or bad — different inputs produce different outputs from identical reasoning.'},
+        {t:'Unknowable — skip to negotiating harder', s:0, fb:'It\'s estimable, and the estimate changes your whole approach. Skipping the map means negotiating with a fictional character you invented.'}]},
+      {q:'SAYS vs. THINKS: she says "the timeline doesn\'t support this." What\'s worth considering about the gap?',
+       opts:[
+        {t:'People say what they mean; the timeline is the reason', s:1, fb:'Sometimes! But stated reasons are often the most SAYABLE reason, not the deepest one. The gap between says and thinks is where negotiations actually live.'},
+        {t:'She may privately think "the last technical initiative I approved slipped six weeks and I wore the blame" — a risk calculus she can\'t say out loud', s:2, fb:'That\'s the empathy-map payoff: her unsayable sentence changes your correct move entirely — from arguing the timeline to de-risking her exposure ("phased rollout, kill-switch at each gate, you get the demo before sales does").'},
+        {t:'She\'s lying, which is the real problem', s:0, fb:'"Has thoughts she can\'t say in a meeting" describes every professional alive, including you. The gap isn\'t deceit — it\'s the normal privacy of minds. Design for it rather than resenting it.'}]},
+      {q:'You\'ve mapped her PAINS (blamed for slips, squeezed by sales) and GAINS (predictability, launch wins). How does the map change your next proposal?',
+       opts:[
+        {t:'It doesn\'t — the technical merits are the merits', s:0, fb:'Merits that don\'t touch her pains and gains are merits addressed to nobody. You\'ll be right, alone, again.'},
+        {t:'Reframe the same proposal in her currency: "this cuts the class of outage that blew up your March launch — and it ships in slices, so no date bets"', s:2, fb:'Same engineering, translated into her pains and gains. This is the honest version of persuasion: not changing the facts, changing which of THEIR problems the facts visibly solve.'},
+        {t:'Use her pains as leverage — hint the outages will be her fault', s:0, fb:'Weaponized empathy is just sophisticated cruelty, and it burns the relationship the map was built to serve. The map is for finding shared ground, not artillery coordinates.'}]},
+    ],
+    outro:[{min:80,t:'You walk in other shoes systematically. Before your next hard conversation, fill the six boxes for the other person: sees, hears, says, thinks, pains, gains. Ten minutes; changes everything.'},
+           {min:0,t:'The discipline: different conclusions usually mean different inputs, stated reasons are the sayable subset, and proposals land when denominated in the other person\'s currency.'}]}},
+
+{ id:'trust-eq', dom:'emo', title:'The Trust Equation',
+  tag:'Trust = (Credibility + Reliability + Intimacy) ÷ Self-Orientation. The denominator eats everything.',
+  why:'From <i>The Trusted Advisor</i> (Maister, Green, Galford): people trust you by your expertise (<b>credibility</b>), your track record of kept promises (<b>reliability</b>), how safe it feels to be candid with you (<b>intimacy</b>) — all divided by how much you seem to be in it <b>for yourself</b>. The division is the insight: brilliance can\'t outrun visible self-interest.',
+  links:['radical-candor','batna','johari'],
+  engine:{type:'sliders', intro:'Model someone — a colleague, a leader, yourself as others might score you. Move the sliders and watch the math.',
+    sliders:[
+      {key:'c', label:'Credibility — do they know their stuff, and say true things?', val:6},
+      {key:'r', label:'Reliability — do their promises get kept, consistently?', val:6},
+      {key:'i', label:'Intimacy — is it safe to tell them the unpolished truth?', val:5},
+      {key:'s', label:'Self-Orientation — how much does it seem to be about THEM?', val:4},
+    ],
+    compute:(v)=>{
+      const t = (v.c+v.r+v.i)/Math.max(v.s,0.5);
+      let interp;
+      if(v.s>=7 && v.c+v.r>=14) interp='The brilliant-but-self-serving profile: high competence divided into rubble by visible self-interest. People use this person\'s expertise and guard themselves around it. No amount of added credibility fixes a denominator problem.';
+      else if(t>=12) interp='Deep trust. Notice what likely drives it: the LOW self-orientation. The trusted-advisor secret is that the denominator, not the numerator, is where most trust is won or lost.';
+      else if(t>=6) interp='Solid working trust. To deepen it, the highest-leverage moves are usually raising intimacy (be tellable-to: react well to bad news) and lowering self-orientation (visibly take a loss for the relationship once).';
+      else if(v.i<=3) interp='See the intimacy drag: competent and consistent, but people polish the truth before bringing it here. Intimacy is the forgotten variable — it\'s built by how you receive vulnerability, not by demanding it.';
+      else interp='Thin trust. The cheapest first repair is reliability: make fewer promises and keep every single one. Small kept promises compound faster than big credentials.';
+      return {score:t.toFixed(1), text:interp};
+    },
+    outro:'Now the uncomfortable exercise: score yourself as your most skeptical colleague would. The gap between your self-score and theirs is your Johari blind pane, quantified.'}},
+
+{ id:'deliberate-practice', dom:'emo', title:'Deliberate Practice',
+  tag:'Ten years of experience can be one year of learning, repeated ten times.',
+  why:'Ericsson\'s research on expertise: improvement comes not from hours but from a specific loop — practice at the <b>edge of ability</b>, with <b>immediate feedback</b>, on <b>isolated sub-skills</b>, with full attention. Most professionals plateau early because daily work is performance, not practice. This applies to soft skills more than anyone admits.',
+  links:['growth-mindset','feedback-sbi','dunning-kruger'],
+  engine:{type:'quiz', intro:'Apply the practice loop to a soft skill: getting better at difficult conversations.',
+    steps:[
+      {q:'"I have difficult conversations all the time — why am I not getting better at them?" What\'s the most likely answer?',
+       opts:[
+        {t:'Some people just aren\'t naturals at it', s:0, fb:'The fixed-mindset dodge. Ericsson\'s core finding: at high repetition counts, practice STRUCTURE beats talent for almost everything short of the extreme elite.'},
+        {t:'Repetition without feedback and reflection is just rehearsing your current habits — including the bad ones. Experience makes patterns permanent, not better', s:2, fb:'Exactly. "Ten years of experience vs. one year ten times" is this. Without a feedback loop, each difficult conversation just deepens the groove you\'re already in.'},
+        {t:'Difficult conversations can\'t be practiced — every one is unique', s:0, fb:'Surgeons say the same before simulation training humbles them. Unique surface, repeating sub-skills: openings, de-escalation, naming the issue, holding silence. All drillable.'}]},
+      {q:'Design actual deliberate practice for difficult conversations. Which plan matches Ericsson\'s criteria?',
+       opts:[
+        {t:'Have more difficult conversations and try harder in each', s:0, fb:'Volume + effort, but no isolation, no feedback, no edge-targeting. That\'s just more performance. Trying harder at an unexamined habit strengthens the habit.'},
+        {t:'Isolate ONE sub-skill (say: opening without softening into vagueness). Script it, rehearse aloud, run it in a low-stakes real case this week, then debrief against the script with someone who\'ll be honest', s:2, fb:'All four criteria: isolated sub-skill, edge of ability, real attempt, immediate honest feedback. This feels weirdly effortful compared to "just have the conversation" — that effort is the signature of actual practice.'},
+        {t:'Read three books on difficult conversations', s:1, fb:'Knowledge helps aim the practice, but reading is to skill what watching game film is to fitness. Necessary-ish; nowhere near sufficient.'}]},
+      {q:'Why do most people stall at "good enough" in almost every skill they use daily?',
+       opts:[
+        {t:'Natural limits — everyone has a ceiling', s:0, fb:'Ceilings exist but almost nobody is near theirs. The plateau has a more mundane cause.'},
+        {t:'Once a skill is automatic, it leaves conscious attention — and automatic execution generates zero learning signal. Comfort is the enemy: improvement requires deliberately de-automating and working at the failure edge', s:2, fb:'That\'s the mechanism (Ericsson called it "arrested development"). Typing, driving, running meetings — all frozen at "automatic." The uncomfortable corollary: if practice feels smooth, it isn\'t practice.'},
+        {t:'People are lazy', s:0, fb:'People routinely work brutal hours while not improving — effort isn\'t the missing ingredient. STRUCTURE is: edge, isolation, feedback, repetition.'}]},
+    ],
+    outro:[{min:80,t:'You know the loop. Pick one soft-skill sub-skill this month — one — and run edge/feedback/repeat on it. A month of that beats a year of accidental experience.'},
+           {min:0,t:'The four ingredients, forever: edge of ability, isolated sub-skill, immediate feedback, full attention. Anything missing one of these is performance, not practice.'}]}},
+];
+
+/* ============================================================
+   state / progress
+   ============================================================ */
+const STORE_KEY='inner-atlas-v1';
+let progress={done:{}};
+try{ progress=JSON.parse(localStorage.getItem(STORE_KEY))||{done:{}}; }catch(e){}
+function saveProgress(){ try{localStorage.setItem(STORE_KEY,JSON.stringify(progress));}catch(e){} }
+function markDone(id){ if(!progress.done[id]){ progress.done[id]=true; saveProgress(); updateProgressUI(); } }
+function updateProgressUI(){
+  const n=Object.keys(progress.done).filter(id=>NODES.some(nd=>nd.id===id)).length;
+  document.getElementById('prog-n').textContent=n;
+  document.getElementById('prog-t').textContent=NODES.length;
+  document.querySelector('#progbar div').style.width=(100*n/NODES.length)+'%';
+}
+
+/* ============================================================
+   graph — force layout on canvas
+   ============================================================ */
+const canvas=document.getElementById('stage');
+const ctx=canvas.getContext('2d');
+let W=0,H=0,DPR=Math.min(window.devicePixelRatio||1,2);
+function resize(){ W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px'; }
+resize(); addEventListener('resize',resize);
+
+const domKeys=Object.keys(DOMAINS);
+const hidden={}; // domain filter
+// anchors arranged in a ring
+function domAnchor(k){
+  const i=domKeys.indexOf(k), a=(i/domKeys.length)*Math.PI*2 - Math.PI/2;
+  const r=Math.min(W,H)*0.26;
+  return {x:Math.cos(a)*r, y:Math.sin(a)*r - Math.min(W,H)*0.03};
+}
+// sim nodes
+const sim=NODES.map(n=>{
+  const a=domAnchor(n.dom);
+  return {n, x:a.x+(Math.random()-0.5)*120, y:a.y+(Math.random()-0.5)*120, vx:0, vy:0, r:16};
+});
+const byId={}; sim.forEach(s=>byId[s.n.id]=s);
+const edges=[];
+const seen=new Set();
+NODES.forEach(n=>n.links.forEach(l=>{
+  const k=[n.id,l].sort().join('|');
+  if(!seen.has(k) && byId[l]){ seen.add(k); edges.push([byId[n.id],byId[l]]); }
+}));
+
+// camera
+let cam={x:0,y:0,z:1};
+function toScreen(p){ return {x:(p.x-cam.x)*cam.z + W/2, y:(p.y-cam.y)*cam.z + H/2}; }
+function toWorld(sx,sy){ return {x:(sx-W/2)/cam.z + cam.x, y:(sy-H/2)/cam.z + cam.y}; }
+
+let hoverNode=null, dragNode=null, panning=false, lastMouse={x:0,y:0}, alpha=1;
+
+function tick(){
+  const visible=sim.filter(s=>!hidden[s.n.dom]);
+  // repulsion
+  for(let i=0;i<visible.length;i++) for(let j=i+1;j<visible.length;j++){
+    const a=visible[i], b=visible[j];
+    let dx=b.x-a.x, dy=b.y-a.y; let d2=dx*dx+dy*dy; if(d2<1)d2=1;
+    const d=Math.sqrt(d2);
+    const f=2600/d2;
+    dx/=d; dy/=d;
+    a.vx-=dx*f; a.vy-=dy*f; b.vx+=dx*f; b.vy+=dy*f;
+  }
+  // springs
+  edges.forEach(([a,b])=>{
+    if(hidden[a.n.dom]||hidden[b.n.dom])return;
+    let dx=b.x-a.x, dy=b.y-a.y; const d=Math.sqrt(dx*dx+dy*dy)||1;
+    const target= a.n.dom===b.n.dom ? 110 : 190;
+    const f=(d-target)*0.004;
+    dx/=d; dy/=d;
+    a.vx+=dx*f*d*0.02+dx*f; a.vy+=dy*f*d*0.02+dy*f;
+    b.vx-=dx*f*d*0.02+dx*f; b.vy-=dy*f*d*0.02+dy*f;
+  });
+  // domain anchor pull + weak center gravity
+  visible.forEach(s=>{
+    const a=domAnchor(s.n.dom);
+    s.vx+=(a.x-s.x)*0.004; s.vy+=(a.y-s.y)*0.004;
+    s.vx+=(0-s.x)*0.0004; s.vy+=(0-s.y)*0.0004;
+  });
+  visible.forEach(s=>{
+    if(s===dragNode)return;
+    s.vx*=0.82; s.vy*=0.82;
+    s.x+=s.vx; s.y+=s.vy;
+  });
+}
+
+// starfield
+const stars=Array.from({length:110},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.3+0.3,tw:Math.random()*Math.PI*2}));
+
+function draw(t){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  // bg vignette
+  const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.75);
+  g.addColorStop(0,'#101430'); g.addColorStop(1,'#0b0e1a');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // stars
+  stars.forEach(s=>{
+    const a=0.25+0.35*Math.abs(Math.sin(t*0.0006+s.tw));
+    ctx.fillStyle=`rgba(200,210,255,${a})`;
+    ctx.beginPath(); ctx.arc(s.x*W,s.y*H,s.r,0,7); ctx.fill();
+  });
+  // edges
+  edges.forEach(([a,b])=>{
+    if(hidden[a.n.dom]||hidden[b.n.dom])return;
+    const p1=toScreen(a), p2=toScreen(b);
+    const hl = hoverNode && (a===hoverNode||b===hoverNode);
+    ctx.strokeStyle= hl ? 'rgba(160,170,255,.55)' : 'rgba(120,130,200,.14)';
+    ctx.lineWidth= hl?1.6:1;
+    ctx.beginPath(); ctx.moveTo(p1.x,p1.y); ctx.lineTo(p2.x,p2.y); ctx.stroke();
+  });
+  // nodes
+  sim.forEach(s=>{
+    if(hidden[s.n.dom])return;
+    const p=toScreen(s);
+    const hue=DOMAINS[s.n.dom].hue;
+    const done=!!progress.done[s.n.id];
+    const isHover=s===hoverNode;
+    const r=s.r*cam.z*(isHover?1.25:1);
+    // glow
+    const glow=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*3.2);
+    glow.addColorStop(0,`hsla(${hue},85%,65%,${isHover?0.45:0.28})`);
+    glow.addColorStop(1,'transparent');
+    ctx.fillStyle=glow;
+    ctx.beginPath(); ctx.arc(p.x,p.y,r*3.2,0,7); ctx.fill();
+    // core
+    ctx.fillStyle=`hsl(${hue},80%,${done?68:56}%)`;
+    ctx.beginPath(); ctx.arc(p.x,p.y,r*0.55,0,7); ctx.fill();
+    // ring
+    ctx.strokeStyle=done?`hsla(${hue},90%,80%,.95)`:`hsla(${hue},70%,65%,.4)`;
+    ctx.lineWidth=done?2.2:1.2;
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,7); ctx.stroke();
+    if(done){ // little check tick
+      ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(p.x-3,p.y); ctx.lineTo(p.x-1,p.y+2.5); ctx.lineTo(p.x+3.5,p.y-2.5); ctx.stroke();
+    }
+    // label
+    if(cam.z>0.55 || isHover){
+      ctx.font=`${isHover?'600 ':''}${Math.max(11,12*cam.z)}px Segoe UI, sans-serif`;
+      ctx.textAlign='center';
+      ctx.fillStyle=isHover?'rgba(240,242,255,.98)':'rgba(200,207,240,.78)';
+      ctx.fillText(s.n.title, p.x, p.y+r+15);
+    }
+  });
+}
+
+let last=0;
+function loop(t){
+  tick();
+  draw(t);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* interactions */
+function nodeAt(sx,sy){
+  const w=toWorld(sx,sy);
+  let best=null,bd=1e9;
+  sim.forEach(s=>{
+    if(hidden[s.n.dom])return;
+    const dx=s.x-w.x, dy=s.y-w.y, d=Math.sqrt(dx*dx+dy*dy);
+    if(d< (s.r+10)/Math.min(cam.z,1) && d<bd){best=s;bd=d;}
+  });
+  return best;
+}
+let downPos=null, moved=false;
+canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);
+  downPos={x:e.clientX,y:e.clientY}; moved=false;
+  const n=nodeAt(e.clientX,e.clientY);
+  if(n){ dragNode=n; } else { panning=true; canvas.classList.add('dragging'); }
+  lastMouse={x:e.clientX,y:e.clientY};
+});
+canvas.addEventListener('pointermove',e=>{
+  const dx=e.clientX-lastMouse.x, dy=e.clientY-lastMouse.y;
+  if(downPos && (Math.abs(e.clientX-downPos.x)>4||Math.abs(e.clientY-downPos.y)>4)) moved=true;
+  if(dragNode){ dragNode.x+=dx/cam.z; dragNode.y+=dy/cam.z; dragNode.vx=0; dragNode.vy=0; }
+  else if(panning){ cam.x-=dx/cam.z; cam.y-=dy/cam.z; }
+  else { hoverNode=nodeAt(e.clientX,e.clientY); canvas.style.cursor=hoverNode?'pointer':'grab'; }
+  lastMouse={x:e.clientX,y:e.clientY};
+});
+canvas.addEventListener('pointerup',e=>{
+  if(dragNode && !moved){ openPanel(dragNode.n.id); }
+  dragNode=null; panning=false; downPos=null;
+  canvas.classList.remove('dragging');
+});
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const f=e.deltaY<0?1.1:0.9;
+  const before=toWorld(e.clientX,e.clientY);
+  cam.z=Math.min(2.5,Math.max(0.35,cam.z*f));
+  const after=toWorld(e.clientX,e.clientY);
+  cam.x+=before.x-after.x; cam.y+=before.y-after.y;
+},{passive:false});
+
+setTimeout(()=>{ const h=document.getElementById('hint'); if(h)h.style.opacity=0; },7000);
+
+/* legend */
+const legend=document.getElementById('legend');
+domKeys.forEach(k=>{
+  const d=DOMAINS[k];
+  const el=document.createElement('div');
+  el.className='chip';
+  el.innerHTML=`<span class="dot" style="background:hsl(${d.hue},80%,60%)"></span>${d.name}`;
+  el.onclick=()=>{ hidden[k]=!hidden[k]; el.classList.toggle('off',!!hidden[k]); };
+  legend.appendChild(el);
+});
+
+/* ============================================================
+   drill-in panel + engines
+   ============================================================ */
+const panel=document.getElementById('panel');
+const veil=document.getElementById('veil');
+const body=document.getElementById('panel-body');
+document.getElementById('panel-close').onclick=closePanel;
+veil.onclick=closePanel;
+addEventListener('keydown',e=>{ if(e.key==='Escape')closePanel(); });
+function closePanel(){ panel.classList.remove('open'); veil.classList.remove('on'); }
+
+function el(tag,cls,html){ const e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+
+function openPanel(id){
+  const node=NODES.find(n=>n.id===id); if(!node)return;
+  const d=DOMAINS[node.dom];
+  panel.querySelector('.dom-chip .dot').style.background=`hsl(${d.hue},80%,60%)`;
+  panel.querySelector('.dom-chip .dom-name').textContent=d.name;
+  panel.querySelector('#panel-head h2').textContent=node.title;
+  panel.querySelector('#panel-head .tag').textContent=node.tag;
+  body.innerHTML='';
+  body.appendChild(el('div','why',node.why));
+  body.appendChild(el('div','lab','Try it'));
+  const ex=el('div','ex');
+  body.appendChild(ex);
+  renderEngine(node,ex);
+  if(node.links.length){
+    body.appendChild(el('div','lab','Connected ideas'));
+    const rel=el('div','related');
+    node.links.forEach(l=>{
+      const t=NODES.find(n=>n.id===l); if(!t)return;
+      const b=el('button','rel-link',(progress.done[l]?'✓ ':'')+t.title);
+      b.onclick=()=>openPanel(l);
+      rel.appendChild(b);
+    });
+    body.appendChild(rel);
+  }
+  body.scrollTop=0;
+  panel.classList.add('open'); veil.classList.add('on');
+}
+
+function completionBadge(container,node){
+  markDone(node.id);
+  container.appendChild(el('div','done-badge','✓ Explored — this node now glows on your map'));
+}
+
+/* ---- quiz engine ---- */
+function renderEngine(node,root){
+  const e=node.engine;
+  if(e.type==='quiz')return quizEngine(node,root,e);
+  if(e.type==='sort')return sortEngine(node,root,e);
+  if(e.type==='build')return buildEngine(node,root,e);
+  if(e.type==='sliders')return slidersEngine(node,root,e);
+}
+
+function quizEngine(node,root,e){
+  let step=0, score=0, max=e.steps.length*2;
+  root.appendChild(el('div','intro',e.intro));
+  const dots=el('div','stepdots'); e.steps.forEach(()=>dots.appendChild(el('span')));
+  root.appendChild(dots);
+  const zone=el('div'); root.appendChild(zone);
+  function showStep(){
+    [...dots.children].forEach((d,i)=>d.classList.toggle('on',i<=step));
+    zone.innerHTML='';
+    const st=e.steps[step];
+    zone.appendChild(el('div','q',st.q));
+    let answered=false;
+    st.opts.forEach(o=>{
+      const b=el('button','opt',o.t);
+      b.onclick=()=>{
+        if(answered)return; answered=true; score+=o.s;
+        [...zone.querySelectorAll('.opt')].forEach(x=>x.disabled=true);
+        const cls=o.s===2?'good':o.s===1?'mid':'bad';
+        b.classList.add('picked-'+cls);
+        zone.appendChild(el('div','fb '+cls,o.fb));
+        const nb=el('button','nextbtn', step<e.steps.length-1?'Next →':'Finish');
+        nb.onclick=()=>{ step++; step<e.steps.length?showStep():finish(); };
+        zone.appendChild(nb);
+      };
+      zone.appendChild(b);
+    });
+  }
+  function finish(){
+    zone.innerHTML='';
+    const pct=Math.round(100*score/max);
+    const o=e.outro.find(x=>pct>=x.min)||e.outro[e.outro.length-1];
+    const box=el('div','outro',`<div class="score">${pct}%</div>${o.t}`);
+    zone.appendChild(box);
+    completionBadge(zone,node);
+  }
+  showStep();
+}
+
+/* ---- sort engine ---- */
+function sortEngine(node,root,e){
+  let idx=0, correct=0;
+  root.appendChild(el('div','intro',e.intro));
+  const dots=el('div','stepdots'); e.items.forEach(()=>dots.appendChild(el('span')));
+  root.appendChild(dots);
+  const zone=el('div'); root.appendChild(zone);
+  function show(){
+    [...dots.children].forEach((d,i)=>d.classList.toggle('on',i<=idx));
+    zone.innerHTML='';
+    const it=e.items[idx];
+    zone.appendChild(el('div','sortitem',it.t));
+    const bk=el('div','buckets');
+    e.buckets.forEach((bname,bi)=>{
+      const b=el('button','bucket',bname);
+      b.onclick=()=>{
+        [...bk.children].forEach(x=>x.disabled=true);
+        const right=bi===it.b;
+        if(right)correct++;
+        b.style.borderColor= right?'var(--good)':'var(--bad)';
+        b.style.borderStyle='solid';
+        if(!right){ bk.children[it.b].style.borderColor='var(--good)'; bk.children[it.b].style.borderStyle='solid'; }
+        zone.appendChild(el('div','fb '+(right?'good':'bad'), (right?'':`<b>${e.buckets[it.b]}.</b> `)+it.fb));
+        const nb=el('button','nextbtn', idx<e.items.length-1?'Next →':'Finish');
+        nb.onclick=()=>{ idx++; idx<e.items.length?show():finish(); };
+        zone.appendChild(nb);
+      };
+      bk.appendChild(b);
+    });
+    zone.appendChild(bk);
+  }
+  function finish(){
+    zone.innerHTML='';
+    const pct=Math.round(100*correct/e.items.length);
+    const o=e.outro.find(x=>pct>=x.min)||e.outro[e.outro.length-1];
+    zone.appendChild(el('div','outro',`<div class="score">${correct}/${e.items.length}</div>${o.t}`));
+    completionBadge(zone,node);
+  }
+  show();
+}
+
+/* ---- build engine ---- */
+function buildEngine(node,root,e){
+  root.appendChild(el('div','intro',e.intro));
+  const picks=new Array(e.slots.length).fill(null);
+  const assembled=el('div','assembled','Your sentence assembles here...');
+  e.slots.forEach((slot,si)=>{
+    const s=el('div','slot');
+    s.appendChild(el('div','slot-label',slot.label));
+    slot.opts.forEach((o,oi)=>{
+      const b=el('button','opt',o.t);
+      b.onclick=()=>{
+        picks[si]={o,b};
+        [...s.querySelectorAll('.opt')].forEach(x=>x.classList.remove('picked-good','picked-mid'));
+        b.classList.add('picked-mid');
+        updateAssembled();
+      };
+      s.appendChild(b);
+    });
+    root.appendChild(s);
+  });
+  root.appendChild(assembled);
+  const check=el('button','checkbtn','Check my version');
+  const zone=el('div');
+  root.appendChild(check); root.appendChild(zone);
+  function updateAssembled(){
+    assembled.innerHTML=picks.every(p=>p)? '“'+picks.map(p=>p.o.t.replace(/^"|"$/g,'')).join(' ')+'”' : 'Your sentence assembles here...';
+  }
+  check.onclick=()=>{
+    if(!picks.every(p=>p)){ zone.innerHTML=''; zone.appendChild(el('div','fb mid','Pick one option in every layer first.')); return; }
+    zone.innerHTML='';
+    let allGood=true;
+    picks.forEach((p,i)=>{
+      p.b.classList.remove('picked-mid');
+      p.b.classList.add(p.o.good?'picked-good':'picked-bad');
+      if(!p.o.good){ allGood=false; zone.appendChild(el('div','fb bad',`<b>${e.slots[i].label}:</b> ${p.o.fb}`)); }
+    });
+    if(allGood){
+      zone.appendChild(el('div','outro',e.outro));
+      completionBadge(zone,node);
+    } else {
+      zone.appendChild(el('div','fb mid','Adjust the flagged layers and check again — the best version uses no verdicts, no mind-reads, no demands.'));
+    }
+  };
+}
+
+/* ---- sliders engine ---- */
+function slidersEngine(node,root,e){
+  root.appendChild(el('div','intro',e.intro));
+  const vals={};
+  const gauge=el('div','gauge');
+  e.sliders.forEach(s=>{
+    vals[s.key]=s.val;
+    const row=el('div','slider-row');
+    const lab=el('label',null,`<span>${s.label}</span><b>${s.val}</b>`);
+    const inp=document.createElement('input');
+    inp.type='range'; inp.min=1; inp.max=10; inp.value=s.val;
+    inp.oninput=()=>{ vals[s.key]=+inp.value; lab.querySelector('b').textContent=inp.value; update(); };
+    row.appendChild(lab); row.appendChild(inp);
+    root.appendChild(row);
+  });
+  root.appendChild(gauge);
+  let interacted=0;
+  function update(){
+    const r=e.compute(vals);
+    gauge.innerHTML=`<div class="val">${r.score}</div><div class="interp">${r.text}</div>`;
+    interacted++;
+    if(interacted===4){ // after some real exploration
+      root.appendChild(el('div','outro',e.outro));
+      completionBadge(root,node);
+    }
+  }
+  update(); interacted=0;
+}
+
+updateProgressUI();
+
+/* deep-link: ?n=nodeId */
+const qp=new URLSearchParams(location.search).get('n');
+if(qp && NODES.some(n=>n.id===qp)) setTimeout(()=>openPanel(qp),400);
+</script>
+</body>
+</html>

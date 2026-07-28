@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strange Loop — four movements from ants to awareness</title>
+<meta name="description" content="A descent through four levels of the same trick, every level playable. Movement I: three dumb rules make a flock with moods no bird has. Movement II: rabbits and foxes, each knowing only its own square, produce a population wave nobody is running. Movement III: the machine you think with — a Hopfield network that recalls a memory as a rolling ball finds a valley, a predictor whose upward traffic is nothing but its own error, and the Stroop test to catch your own automaticity in the act. Movement IV: the loop closes — a self-model you can shove away from its own body, a cellular automaton whose tape encodes the very rule that is rewriting the tape, and a calibration test for the watcher that watches. Every sim is computed live; nothing is a recording.">
+<style>
+  :root{ --bg:#0E1218; --bg2:#131A22; --text:#E8E4DA; --dim:#8B94A0; --grid:#232B33;
+    --teal:#5FD4C4; --violet:#8B7BD8; --amberish:#D4B15F; --red:#E06565; --line:#2A343E; }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{ margin:0; background:var(--bg); color:var(--text); line-height:1.65;
+    font-family:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif; }
+  .disp{ font-family:"Avenir Next Condensed","Arial Narrow","Helvetica Neue",sans-serif; }
+  .mono{ font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-variant-numeric:tabular-nums; }
+  main{ max-width:860px; margin:0 auto; padding:0 24px 120px; }
+
+  header{ min-height:82vh; display:flex; flex-direction:column; justify-content:center; padding:64px 0; }
+  .kicker{ text-transform:uppercase; letter-spacing:.3em; font-size:12px; color:var(--teal);
+    font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; }
+  h1{ font-size:clamp(52px,9vw,104px); line-height:.92; margin:.2em 0; font-weight:400;
+    font-style:italic; letter-spacing:-.01em; text-wrap:balance; }
+  h1 b{ font-style:normal; color:var(--teal); font-weight:400; }
+  .lede{ max-width:58ch; font-size:18px; color:var(--dim); }
+  .lede em{ color:var(--text); }
+  .toc{ margin-top:36px; display:flex; flex-wrap:wrap; gap:8px 22px; font-size:12.5px;
+    font-family:ui-monospace,monospace; }
+  .toc a{ color:var(--dim); text-decoration:none; border-bottom:1px dotted var(--line); }
+  .toc a:hover{ color:var(--teal); }
+
+  .mvt{ margin-top:140px; border-top:1px solid var(--line); padding-top:20px; }
+  .mvt-no{ font-family:ui-monospace,monospace; font-size:12px; color:var(--dim); letter-spacing:.2em; }
+  h2{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; text-transform:uppercase;
+    font-size:clamp(30px,5vw,44px); letter-spacing:.04em; margin:.3em 0 .2em; font-weight:700;}
+  .thesis{ max-width:60ch; color:var(--dim); font-size:17px; margin:0 0 32px; }
+  .thesis em{ color:var(--text); }
+  p.body{ max-width:62ch; color:var(--dim); font-size:16.5px; }
+  p.body em, p.body b{ color:var(--text); }
+  .m1 h2{color:var(--teal)} .m2 h2{color:var(--teal)} .m3 h2{color:var(--violet)} .m4 h2{color:var(--violet)}
+
+  .inst{ background:var(--bg2); border:1px solid var(--line); padding:20px; margin:26px 0; }
+  .inst .lbl{ font-size:11.5px; color:var(--dim); letter-spacing:.14em; text-transform:uppercase;
+    font-family:ui-monospace,monospace; margin:0 0 12px; }
+  canvas.sim{ width:100%; display:block; background:var(--bg); border:1px solid var(--grid); }
+  .ctrls{ display:grid; gap:14px 28px; margin-top:18px; }
+  @media(min-width:640px){ .ctrls{ grid-template-columns:1fr 1fr 1fr; } }
+  .ctrl label{ display:flex; justify-content:space-between; font-size:12px; text-transform:uppercase;
+    letter-spacing:.12em; color:var(--dim); font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;}
+  .ctrl label output{ color:var(--teal); font-family:ui-monospace,monospace; }
+  .m3 .ctrl label output,.m4 .ctrl label output{ color:var(--violet); }
+  input[type=range]{ width:100%; appearance:none; height:2px; background:var(--line); margin:10px 0 0; }
+  input[type=range]::-webkit-slider-thumb{ appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--teal); cursor:pointer; }
+  input[type=range]::-moz-range-thumb{ width:16px; height:16px; border-radius:50%;
+    background:var(--teal); cursor:pointer; border:none; }
+  .m3 input[type=range]::-webkit-slider-thumb,.m4 input[type=range]::-webkit-slider-thumb{ background:var(--violet); }
+  .m3 input[type=range]::-moz-range-thumb,.m4 input[type=range]::-moz-range-thumb{ background:var(--violet); }
+  input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 3px var(--teal); }
+  .hint{ font-size:13px; color:var(--dim); margin-top:14px; }
+  .hint b{ color:var(--text); }
+  .readout{ font-family:ui-monospace,monospace; font-size:12.5px; color:var(--dim); margin-top:12px; line-height:1.9; }
+  .readout b{ color:var(--text); font-weight:400; }
+  .readout .tl{ color:var(--teal); } .readout .vi{ color:var(--violet); }
+  .readout .am{ color:var(--amberish); } .readout .rd{ color:var(--red); }
+  button{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; text-transform:uppercase;
+    letter-spacing:.1em; font-size:14px; background:none; border:1px solid var(--teal); color:var(--teal);
+    padding:10px 22px; cursor:pointer; }
+  button:hover{ background:var(--teal); color:var(--bg); }
+  button:focus-visible{ outline:2px solid var(--text); }
+  button.on{ background:var(--teal); color:var(--bg); }
+  .m3 button,.m4 button{ border-color:var(--violet); color:var(--violet); }
+  .m3 button:hover,.m4 button:hover,.m3 button.on,.m4 button.on{ background:var(--violet); color:var(--bg); }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; align-items:center; }
+
+  .rule{ border-left:3px solid var(--teal); padding:4px 0 4px 18px; margin:30px 0; max-width:60ch; }
+  .m3 .rule,.m4 .rule{ border-color:var(--violet); }
+  .rule b{ font-weight:700; }
+  .rule .why{ color:var(--dim); font-size:15px; display:block; margin-top:4px; }
+
+  /* stroop */
+  #stroopword{ font-size:clamp(48px,10vw,88px); text-align:center; font-weight:700; min-height:1.3em;
+    font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; text-transform:uppercase; margin:24px 0;}
+  .swatches{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .swatches button{ min-width:110px; }
+  #stroopstats{ margin-top:20px; font-size:15px; }
+  #stroopstats table{ border-collapse:collapse; width:100%; }
+  #stroopstats td,#stroopstats th{ border-bottom:1px solid var(--line); padding:8px 6px; text-align:left;
+    font-size:14px;}
+  #stroopstats th{ color:var(--dim); text-transform:uppercase; letter-spacing:.1em; font-size:11px;
+    font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;}
+
+  /* calibration */
+  .cal-q{ border-bottom:1px solid var(--line); padding:18px 0; }
+  .cal-q p{ margin:0 0 10px; font-size:16px; }
+  .cal-in{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .cal-in input{ background:var(--bg); border:1px solid var(--line); color:var(--text); padding:9px 12px;
+    width:130px; font-family:ui-monospace,monospace; font-size:15px; }
+  .cal-in input:focus-visible{ outline:2px solid var(--violet); }
+  .cal-in span{ color:var(--dim); font-size:13px; }
+  .cal-res{ font-family:ui-monospace,monospace; font-size:14px; margin-left:auto; }
+  #calverdict{ margin-top:24px; font-size:17px; }
+  #calverdict b{ color:var(--violet); }
+
+  .coda{ margin-top:140px; border-top:1px solid var(--line); padding-top:32px; max-width:60ch; }
+  .coda p{ color:var(--dim); font-size:17px; } .coda em{ color:var(--text); }
+  footer{ margin-top:80px; font-size:12px; color:var(--dim); font-family:ui-monospace,monospace; line-height:2; }
+  footer a{ color:var(--teal); }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important; transition:none!important;} }
+</style>
+</head>
+<body>
+
+<main>
+<header>
+  <div class="kicker">An interactive descent in four movements</div>
+  <h1>Strange <b>Loop</b></h1>
+  <p class="lede">No ant knows the colony's plan. No neuron knows your name. Yet colonies farm,
+  and you — a swarm of a hundred billion cells — are reading this sentence and <em>noticing yourself reading it</em>.
+  This is a descent through the stack: rules that flock, loops that breathe,
+  the machine you think with, and the strange loop that watches the machine.
+  Every instrument below runs live. The last movements are the strangest,
+  so the deepest machines wait for you there.</p>
+  <nav class="toc">
+    <a href="#m1">I · Emergence</a>
+    <a href="#m2">II · Systems</a>
+    <a href="#m3">III · Cognition</a>
+    <a href="#m4">IV · Metacognition</a>
+    <a href="#coda">Coda</a>
+  </nav>
+</header>
+
+<!-- I · EMERGENCE -->
+<section class="mvt m1" id="m1">
+  <div class="mvt-no">MOVEMENT I · MANY BECOME ONE</div>
+  <h2>Emergence</h2>
+  <p class="thesis">Each mark below follows three dumb rules: <em>don't crowd your neighbors, steer with them,
+  stay near them.</em> Nothing coordinates. Nothing leads. Yet a flock appears — an entity with moods and
+  intentions that exists in no individual, only <em>between</em> them. Slide the rules and watch a society
+  form, dissolve, and re-form. Click the field to strike it with a predator.</p>
+  <div class="inst">
+    <canvas id="boids" class="sim" aria-label="Flocking simulation"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Separation <output id="o-sep">1.0</output></label>
+        <input type="range" id="c-sep" min="0" max="2" step="0.1" value="1"></div>
+      <div class="ctrl"><label>Alignment <output id="o-ali">1.0</output></label>
+        <input type="range" id="c-ali" min="0" max="2" step="0.1" value="1"></div>
+      <div class="ctrl"><label>Cohesion <output id="o-coh">1.0</output></label>
+        <input type="range" id="c-coh" min="0" max="2" step="0.1" value="1"></div>
+    </div>
+    <p class="hint"><b>Try:</b> alignment to 0 — a gas. Cohesion to 2, separation to 0 — a cult.
+    All three balanced — a mind of the middle scale. The flock is real, and it is nowhere.</p>
+  </div>
+  <p class="body">Notice what the predator strike reveals: the flock <em>reacts as a whole</em> —
+  it splits, flows around the threat, and reseals — yet no bird received an evacuation order.
+  Each one only fled its own patch of danger. The coordinated dodge is stitched together out of
+  selfish reflexes by nothing but geometry. This is the first and cheapest miracle in the stack,
+  and every later movement is this same miracle performed on richer material.</p>
+  <div class="rule"><b>Where does the flock live? In no bird — in the rules between birds.</b>
+    <span class="why">Delete any single bird and the flock persists; change the three rules slightly and
+    the flock's whole personality changes. The entity is stored in the interaction, not the parts —
+    which is why you cannot find it by dissecting a bird, and why you will not find a self by
+    dissecting a neuron.</span></div>
+</section>
+
+<!-- II · SYSTEMS -->
+<section class="mvt m2" id="m2">
+  <div class="mvt-no">MOVEMENT II · LOOPS THAT BREATHE</div>
+  <h2>Systems</h2>
+  <p class="thesis">Two populations, bound by a loop: rabbits feed foxes, foxes eat rabbits. Neither controls
+  the other; the <em>loop</em> controls both. Below, nobody is running that loop from above — every dot is a
+  single animal that only knows a local rule (breed into empty grass, chase whatever's next to you, starve if
+  nothing is). The rise-and-fall wave is not programmed anywhere; it <em>emerges</em> from thousands of those
+  small events, the same way Movement I's flock emerged from three rules with no leader. Turn the dials and
+  try to hold the field steady.</p>
+  <div class="inst">
+    <canvas id="eco" class="sim" aria-label="Predator prey agent field"></canvas>
+    <canvas id="ecohist" class="sim" aria-label="Population history of rabbits and foxes" style="margin-top:10px;"></canvas>
+    <div id="ecocounts" class="mono" style="margin-top:10px;font-size:13px;color:var(--dim);"></div>
+    <div class="ctrls">
+      <div class="ctrl"><label>Rabbit birth rate <output id="o-pbirth">0.25</output></label>
+        <input type="range" id="c-pbirth" min="0.05" max="0.6" step="0.05" value="0.25"></div>
+      <div class="ctrl"><label>Fox appetite <output id="o-peff">0.40</output></label>
+        <input type="range" id="c-peff" min="0.10" max="1.0" step="0.05" value="0.4"></div>
+      <div class="ctrl"><label>Starvation time <output id="o-pstarve">12</output></label>
+        <input type="range" id="c-pstarve" min="3" max="30" step="1" value="12"></div>
+    </div>
+    <div style="text-align:center;margin-top:16px;"><button id="eco-reset">Reseed the field</button></div>
+    <p class="hint"><b>Notice:</b> no rabbit knows the rabbit population, no fox knows the fox population —
+    each one is reacting to its own empty neighbor cell or its own empty stomach. Watch the counts anyway:
+    they still rise and fall in a lagged wave, because the wave was never in a leader — it was always in the
+    coupling. Push fox appetite to the top and watch the crash: foxes that eat everything starve right after,
+    for the same purely local reason.</p>
+  </div>
+  <p class="body">Movement I gave us a <em>shape</em> with no author. This movement gives us
+  something more unsettling: a <em>rhythm</em> with no clock. The wave has a period, an amplitude,
+  a memory — push the field off balance and it swings back, overshoots, and rings like a struck
+  bell. Systems theorists call the pair a <em>stock-and-flow loop with delay</em>, and the ringing
+  is what any loop with delay does. Markets do it. Fevers do it. Your moods do it. Once you can see
+  the loop, the question "who is doing this?" quietly retires, and the better question takes its
+  seat: <em>what is the delay, and what is the gain?</em></p>
+  <div class="rule"><b>When a system oscillates, stop hunting the villain and start hunting the delay.</b>
+    <span class="why">The fox boom that follows the rabbit boom is not fox greed; it is yesterday's
+    abundance arriving as today's births. Every feedback loop with lag turns steady pressure into
+    waves — which is why fixing an oscillating system by pushing harder at the peaks makes it worse,
+    and why the real levers are the lag and the gain, not the agents.</span></div>
+</section>
+
+<!-- III · COGNITION -->
+<section class="mvt m3" id="m3">
+  <div class="mvt-no">MOVEMENT III · THE MACHINE YOU THINK WITH</div>
+  <h2>Cognition</h2>
+  <p class="thesis">Now put the two tricks together. Take a crowd of dumb units, as in Movement I —
+  but wire them in loops, as in Movement II, so the crowd feeds back on itself. What you get is a new
+  kind of object: a system with <em>attractors</em> — states it falls into, holds, and returns to when
+  disturbed. That is not yet a mind. But it is the first machine that can honestly be said to
+  <em>remember</em>, to <em>predict</em>, and to <em>run on habit</em> — the three mechanical parts that
+  minds are made of. All three are below, and the third one is running inside you right now.</p>
+
+  <p class="body"><b>First, memory.</b> The grid below is a Hopfield network: one hundred neurons, every
+  pair joined by a wire whose strength was set by a single dumb rule — <em>neurons that fired together in
+  a stored picture get a positive wire; neurons that disagreed get a negative one.</em> Three pictures were
+  pressed into the wires this way. Nothing else was stored: there is no picture file anywhere, only 4,950
+  wire strengths. Now corrupt a picture — flip a third of its cells — and let each neuron do the only thing
+  it knows: look at its inputs and flip to agree with the majority of its wires. Cell by cell, the damage
+  heals. The memory is an <em>attractor</em> — a valley in the network's landscape — and recall is nothing
+  but rolling downhill.</p>
+  <div class="inst">
+    <p class="lbl">Left: the three stored pictures. Center: the live network. Bars: overlap with each memory.</p>
+    <canvas id="hop" class="sim" aria-label="Hopfield associative memory network"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Corruption <output id="o-hcor">30%</output></label>
+        <input type="range" id="c-hcor" min="0" max="50" step="5" value="30"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:8px;">
+        <button id="h-p0" class="on">Ring</button><button id="h-p1">Cross</button><button id="h-p2">Bars</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:8px;">
+        <button id="h-go">Corrupt &amp; recall</button><button id="h-noise">Pure noise</button></div>
+    </div>
+    <div class="readout" id="hop-read">pick a picture, corrupt it, and watch the wires pull it back.</div>
+    <p class="hint"><b>Try:</b> click cells in the center grid to do the damage by hand. Then push
+    corruption to 50% — half the picture gone — and watch it still come back, or tip over into the
+    <i>wrong</i> valley. That failure is instructive: it is a false memory, produced by exactly the same
+    honest mechanism as a true one.</p>
+  </div>
+  <div class="rule"><b>A memory is not a recording. It is a valley — and recalling is falling.</b>
+    <span class="why">Nothing in the network stores the ring; the ring is simply where the dynamics
+    settle from anywhere nearby. This is why your memories are reconstructions that improve with
+    plausibility rather than accuracy, why a fragment of a song pulls in the whole song, and why two
+    similar memories can merge into one confident falsehood. Recall that feels like retrieval is
+    re-convergence.</span></div>
+
+  <p class="body"><b>Second, prediction.</b> The dominant modern theory of perception says your cortex
+  is not a camera but a <em>forecast engine</em>: higher layers constantly predict what the senses will
+  say next, and what travels up is mostly the <em>error</em> — the part the forecast got wrong. Below is
+  that idea reduced to its skeleton. A signal arrives (pale line). A tiny predictor — four adjustable
+  weights, nothing more — guesses each next value from the last three (violet line). It learns from
+  nothing but its own mistakes: each error nudges the weights. Watch the amber error band: loud at first,
+  then starved to silence as the model locks on. Then press <em>jolt the world</em> and change the
+  signal's rhythm — the error roars back, and the machine begins eating it again.</p>
+  <div class="inst">
+    <p class="lbl">Top: world (pale) vs prediction (violet). Bottom: what actually travels upward — the error.</p>
+    <canvas id="pp" class="sim" aria-label="Predictive processing simulation"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Learning rate <output id="o-plr">0.06</output></label>
+        <input type="range" id="c-plr" min="0.005" max="0.20" step="0.005" value="0.06"></div>
+      <div class="ctrl"><label>World noise <output id="o-pnz">0.00</output></label>
+        <input type="range" id="c-pnz" min="0" max="0.30" step="0.02" value="0"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;"><button id="pp-jolt">Jolt the world</button></div>
+    </div>
+    <div class="readout" id="pp-read">warming up&hellip;</div>
+    <p class="hint"><b>Notice:</b> once locked, the upward channel goes nearly dark — the world is still
+    fully there, but it is <i>unsurprising</i>, so almost nothing needs to be sent. Add world noise and
+    the error floor rises: noise is the one thing no model can learn away. Your brain runs this loop over
+    every sense, every waking second — which is why you stop hearing the fan, and why the fan
+    <i>stopping</i> is deafening.</p>
+  </div>
+  <div class="rule"><b>Perception is controlled hallucination, corrected by error.</b>
+    <span class="why">What reaches the higher floors of your brain is not the world; it is the residue the
+    forecast failed to absorb. This is why attention snaps to the unexpected and glides over the routine,
+    why an absent hum wakes you, and why what you experience as "seeing" is mostly your model, lightly
+    audited. The machine's currency is surprise — and a perfectly predicted world costs nothing and
+    contains no news.</span></div>
+
+  <p class="body"><b>Third, habit — measured on you.</b> The two machines above run on silicon; this one
+  runs on you. Decades of reading practice have built an automatic process in your head that converts
+  letter-shapes to meaning without asking permission. You cannot switch it off. The experiment below makes
+  it collide head-on with a deliberate process — naming ink color — and the collision shows up as
+  milliseconds you can count.</p>
+  <div class="inst">
+    <div id="stroopword" class="disp">·</div>
+    <div class="swatches" id="swatches"></div>
+    <div style="text-align:center; margin-top:18px;"><button id="stroopgo">Begin the experiment</button></div>
+    <div id="stroopstats"></div>
+  </div>
+  <div class="rule"><b>Most of what you call thinking is processes you neither started nor can stop.</b>
+    <span class="why">The interference you just measured is a rare visible seam between an automatic
+    circuit and a deliberate one. Nearly everything else — parsing this sentence, recognizing faces,
+    flinching, liking — runs below the waterline, silent and unchosen. Cognition is mostly attractors
+    and forecasts doing their work in the dark; the spotlight of deliberate thought is small, slow,
+    expensive, and late.</span></div>
+</section>
+
+<!-- IV · METACOGNITION -->
+<section class="mvt m4" id="m4">
+  <div class="mvt-no">MOVEMENT IV · THE WATCHER WATCHING</div>
+  <h2>Metacognition</h2>
+  <p class="thesis">One ingredient remains between the machinery of Movement III and a self: the loop has
+  to close over <em>itself</em>. A system that models the world is a forecaster; a system whose model
+  <em>includes the system doing the modeling</em> is something new — a map that contains the mapmaker.
+  This movement builds the closure twice, small enough to watch: first an agent carrying a model of its
+  own body, which you can shove into being wrong; then the loop at its purest — a world whose written law
+  is part of the world, so that running the law rewrites the law. Then the last instrument turns the
+  question on you.</p>
+
+  <p class="body"><b>The self-model.</b> The solid dot below is a body, buffeted across the field by
+  turbulence it cannot foresee. The hollow ring is that body's <em>model of itself</em> — its only answer
+  to the question "where am I?". The model is built exactly like Movement III's predictor: predict, then
+  correct by a noisy glance at proprioception. The line between dot and ring is something remarkable:
+  <em>the gap between what a system is and what it believes it is</em>, drawn as geometry. Click anywhere
+  to teleport the body — an event its model never predicted — and watch belief hunt down reality. Then cut
+  introspection to zero and watch belief drift into pure fiction while the body carries on without it.</p>
+  <div class="inst">
+    <p class="lbl">Solid dot: the body (territory). Hollow ring: its self-model (map). Bottom strip: the gap, over time.</p>
+    <canvas id="sm" class="sim" aria-label="Self-model simulation"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Introspection gain <output id="o-sk">0.20</output></label>
+        <input type="range" id="c-sk" min="0" max="0.5" step="0.05" value="0.2"></div>
+      <div class="ctrl"><label>Sense noise <output id="o-sn">10</output></label>
+        <input type="range" id="c-sn" min="0" max="60" step="5" value="10"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;"><button id="sm-shove">Shove the body</button></div>
+    </div>
+    <div class="readout" id="sm-read">measuring&hellip;</div>
+    <p class="hint"><b>Try:</b> gain 0 — the model free-runs on memory and the gap random-walks without
+    limit: a self-image with no reality check. Now max the sense noise instead — the model tracks, but
+    jitters around the truth; crank the gain and it tracks the <i>noise</i>, not the body. The honest
+    setting is humble: moderate gain, so the model trusts its senses and its predictions about equally.
+    Your self-model faces exactly this dial.</p>
+  </div>
+  <div class="rule"><b>The self is a model, and the model is not the thing — the gap is always nonzero.</b>
+    <span class="why">Everything you know about your own state arrives through the same kind of noisy,
+    delayed, correctable channel as this ring's. The feeling of transparent self-knowledge is the feeling
+    of a well-tuned tracker, not of zero gap. Fatigue you haven't noticed, motives you've misread, skills
+    you've overestimated — all are the line between dot and ring, experienced from the inside.</span></div>
+
+  <p class="body"><b>The tangled hierarchy.</b> Normally a simulation has two levels that never touch:
+  the <em>rule</em>, written outside the world, and the <em>state</em>, evolving inside it. The machine
+  below welds them together. It is a one-dimensional cellular automaton — each cell computes its next
+  value from itself and its two neighbors, using an 8-bit rule. But the amber-tinted first eight cells of
+  the tape <em>are</em> the rule: to advance the world, the machine reads its own first eight cells,
+  interprets them as law, and applies that law to every cell — <em>including the eight that encode it</em>.
+  The state rewrites the rule that rewrites the state. Hofstadter's tangled hierarchy, small enough to
+  step by hand.</p>
+  <div class="inst">
+    <p class="lbl">Time flows downward; newest row at bottom. Amber columns: the eight cells the world reads as its own law.</p>
+    <canvas id="ca" class="sim" aria-label="Self-modifying cellular automaton"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Starting rule <output id="o-crule">90</output></label>
+        <input type="range" id="c-crule" min="0" max="255" step="1" value="90"></div>
+      <div class="ctrl"><label>Seed density <output id="o-cden">0.35</output></label>
+        <input type="range" id="c-cden" min="0.05" max="0.95" step="0.05" value="0.35"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:8px;">
+        <button id="ca-seed">Reseed</button><button id="ca-step">Step</button><button id="ca-run">Run</button></div>
+    </div>
+    <div class="readout" id="ca-read"></div>
+    <p class="hint"><b>Try:</b> start at rule 204 — the rule that says <i>every cell copies itself</i>.
+    Applied to its own encoding, it reproduces its own encoding: a perfect self-consistent loop, frozen on
+    the first step. Rule 0 reaches the same peace by dying — a blank tape encodes rule 0, which keeps the
+    tape blank. Between those two fixed points lies the interesting country: rules like 90 or 110 churn
+    their own law for a while, then often fall into an orbit — a <i>cycle of laws</i>, each legislating the
+    next. Step it by hand and read the rule number change under your own keystrokes.</span></p>
+  </div>
+  <div class="rule"><b>A strange loop is when climbing the hierarchy delivers you back to the bottom.</b>
+    <span class="why">Rule above, state below — until the rule is stored in the state, and the levels
+    close into a circle. Genes build brains whose choices steer which genes persist. Your habits write
+    your character, which chooses your habits. And a brain's self-model is the tightest winding of all:
+    the model changes the brain that is the thing being modeled. Hofstadter's wager is that "I" is
+    exactly this — not a thing that has the loop, but the loop itself, seen from inside.</span></div>
+
+  <p class="body"><b>The watcher, audited.</b> If the self is a model, it can be wrong — and it is wrong
+  in a systematic direction. The instrument below measures the watcher's favorite lie: for each question,
+  give a range you are <em>90% sure</em> contains the truth. An honest watcher hits about nine in ten.
+  Almost everyone hits far fewer, because the ranges we produce are portraits of our confidence, not of
+  our knowledge.</p>
+  <div class="inst">
+    <div id="calqs"></div>
+    <div style="margin-top:20px;"><button id="calgo">Score my calibration</button></div>
+    <div id="calverdict"></div>
+    <p class="hint" id="calhint"><b>The skill:</b> calibration is trainable. The trained move is to widen the
+    range until it genuinely feels 90% — which will feel embarrassingly wide. That discomfort is miscalibration
+    leaving the body.</p>
+  </div>
+  <div class="rule"><b>The watcher lies — measurably, and in a fixable direction.</b>
+    <span class="why">Overconfidence is not a character flaw; it is the self-model reporting its own
+    tidiness instead of the world's mess — the ring mistaken for the dot. The repair is mechanical, not
+    moral: score your predictions, feel the misses, widen the ranges. A watcher that audits itself with
+    numbers is the one loop in this whole page that provably improves with use.</span></div>
+</section>
+
+<section class="coda" id="coda">
+  <div class="mvt-no">CODA</div>
+  <p>Four movements, one shape, wound tighter each time. Dumb parts in interaction made a flock;
+  interaction closed into feedback made a rhythm; feedback made to settle and predict made memory and
+  perception; and prediction turned on the predictor made a self-model — a map that contains the
+  mapmaker, rewriting the very thing it maps. That's you. <em>You are what it feels like
+  when the stack looks down.</em></p>
+  <p>The practical residue: think in populations, not individuals. Look for the loop, not the villain.
+  Expect your memories to be re-convergence and your perception to be forecast. Distrust your first
+  answer — it was automatic. And measure your confidence, because the watcher lies,
+  but it can be trained to lie less.</p>
+</section>
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #5FD4C43D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#5FD4C4;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../descent/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5FD4C41F"><span style="color:#7C6CF4">Descent</span><span style="opacity:.62"> &mdash; recursion noticing itself</span></a>
+    <a href="../inner-atlas/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5FD4C41F"><span style="color:#5B8DEF">Inner Atlas</span><span style="opacity:.62"> &mdash; minds emerge from parts</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5FD4C41F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; design without a designer</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5FD4C41F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; local rules, global shape</span></a>
+    <a href="../weave/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5FD4C41F"><span style="color:#E8B24A">Weave</span><span style="opacity:.62"> &mdash; structure without a plan</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#5FD4C4">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->STRANGE LOOP · FOUR MOVEMENTS · TEN INSTRUMENTS LIVE<br>
+Further wonder: D. Hofstadter, <i>Gödel, Escher, Bach</i> and <i>I Am a Strange Loop</i> ·
+J. Hopfield, &ldquo;Neural networks and physical systems with emergent collective computational abilities&rdquo; (1982) ·
+R. Rao &amp; D. Ballard on predictive coding (1999) · D. Meadows, <i>Thinking in Systems</i> ·
+J. R. Stroop (1935).<br>
+<a href="../">&larr; back to the collection</a></footer>
+</main>
+
+<script>
+"use strict";
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TESTS = (typeof globalThis!=='undefined' && globalThis.__fableTest) ? globalThis.__fableTest : null;
+function fit(cv,h){ const w=cv.clientWidth||820; if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } return cv.getContext('2d'); }
+function R(id){ return document.getElementById(id); }
+
+/* ===== I. BOIDS ===== */
+(function(){
+const bc=R('boids');
+let bx=fit(bc,440);
+const N=90, boids=[];
+function W(){ return bc.width||820; }
+function H(){ return bc.height||440; }
+for(let i=0;i<N;i++) boids.push({x:Math.random()*W(),y:Math.random()*H(),
+  vx:Math.random()*2-1,vy:Math.random()*2-1});
+let predator=null;
+const P={sep:1,ali:1,coh:1};
+[['sep','o-sep'],['ali','o-ali'],['coh','o-coh']].forEach(([k,o])=>{
+  R('c-'+k).addEventListener('input',e=>{
+    P[k]=+e.target.value; R(o).textContent=(+e.target.value).toFixed(1);});
+});
+bc.addEventListener('click',e=>{
+  const r=bc.getBoundingClientRect();
+  predator={x:(e.clientX-r.left)*(W()/r.width), y:(e.clientY-r.top)*(H()/r.height), t:90};
+  if(reduced){ for(let i=0;i<40;i++)stepBoids(); drawBoids(); }
+});
+function stepBoids(){
+  const Rr=52, w=W(),h=H();
+  for(const b of boids){
+    let cx=0,cy=0,ax=0,ay=0,sx=0,sy=0,n=0;
+    for(const o of boids){ if(o===b)continue;
+      const dx=o.x-b.x, dy=o.y-b.y, d2=dx*dx+dy*dy;
+      if(d2<Rr*Rr){ n++; cx+=o.x; cy+=o.y; ax+=o.vx; ay+=o.vy;
+        if(d2<400){ sx-=dx; sy-=dy; } } }
+    if(n){ b.vx+=((cx/n-b.x)*0.004)*P.coh + (ax/n-b.vx)*0.06*P.ali + sx*0.015*P.sep;
+           b.vy+=((cy/n-b.y)*0.004)*P.coh + (ay/n-b.vy)*0.06*P.ali + sy*0.015*P.sep; }
+    if(predator){ const dx=b.x-predator.x, dy=b.y-predator.y, d=Math.hypot(dx,dy);
+      if(d<130){ b.vx+=dx/d*0.8; b.vy+=dy/d*0.8; } }
+    const sp=Math.hypot(b.vx,b.vy)||1, max=2.6, min=1.2;
+    if(sp>max){b.vx*=max/sp;b.vy*=max/sp;} if(sp<min){b.vx*=min/sp;b.vy*=min/sp;}
+    b.x=(b.x+b.vx+w)%w; b.y=(b.y+b.vy+h)%h;
+  }
+  if(predator&&--predator.t<=0) predator=null;
+}
+function drawBoids(){
+  bx=fit(bc,440);
+  const w=W(),h=H();
+  bx.fillStyle='#0E1218'; bx.fillRect(0,0,w,h);
+  bx.strokeStyle='#232B33';
+  for(let x=0;x<w;x+=82){bx.beginPath();bx.moveTo(x,0);bx.lineTo(x,h);bx.stroke();}
+  bx.fillStyle='#5FD4C4';
+  for(const b of boids){
+    const a=Math.atan2(b.vy,b.vx);
+    bx.save(); bx.translate(b.x,b.y); bx.rotate(a);
+    bx.beginPath(); bx.moveTo(7,0); bx.lineTo(-5,4); bx.lineTo(-5,-4); bx.closePath(); bx.fill();
+    bx.restore();
+  }
+  if(predator){ bx.strokeStyle='#D4B15F'; bx.beginPath(); bx.arc(predator.x,predator.y,10+(90-predator.t)*0.5,0,7); bx.stroke(); }
+}
+if(reduced){ for(let i=0;i<600;i++)stepBoids(); drawBoids(); }
+else setInterval(()=>{ stepBoids(); drawBoids(); },30);
+window.addEventListener('resize',drawBoids);
+if(TESTS) TESTS.boids={step:stepBoids,boids};
+})();
+
+/* ===== II. AGENT-BASED PREDATOR-PREY (Wa-Tor style, bottom-up, no ODEs) ===== */
+(function(){
+const ec=R('eco'), eh=R('ecohist'), ecoCounts=R('ecocounts');
+let ex=fit(ec,360), ehx=fit(eh,90);
+const ECOLS=82, EROWS=36;
+const EP={birth:0.25, eff:0.4, starve:12};
+[['pbirth','o-pbirth','birth'],['peff','o-peff','eff'],['pstarve','o-pstarve','starve']].forEach(([k,o,key])=>{
+  R('c-'+k).addEventListener('input',e=>{
+    EP[key]=+e.target.value;
+    R(o).textContent = key==='starve' ? Math.round(+e.target.value) : (+e.target.value).toFixed(2);
+  });
+});
+let egrid, ehunger, ecoHist=[];
+function idxE(x,y){ return y*ECOLS+x; }
+const NB=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+function neighborsOf(x,y){
+  const arr=NB.slice();
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr.map(([dx,dy])=>idxE((x+dx+ECOLS)%ECOLS,(y+dy+EROWS)%EROWS));
+}
+function seedEco(){
+  egrid=new Uint8Array(ECOLS*EROWS);
+  // ehunger holds each fox's ENERGY budget: it ticks down every step, a meal tops it up,
+  // it dies at zero and breeds once it has banked enough. Signed, because it can dip below 0.
+  ehunger=new Int16Array(ECOLS*EROWS);
+  for(let i=0;i<egrid.length;i++){
+    const r=Math.random();
+    if(r<0.16) egrid[i]=1;        // rabbit
+    else if(r<0.19){ egrid[i]=2; ehunger[i]=EP.starve; }   // fox, starting with a full tank
+  }
+  ecoHist=[];
+}
+function stepEco(){
+  const order=[];
+  for(let i=0;i<egrid.length;i++) if(egrid[i]) order.push(i);
+  for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  // An agent that moves or is born lands in a cell that may come later in `order`.
+  // Without this marker it would act a SECOND time in the same tick — which lets foxes
+  // eat and breed twice per step, explode, strip the grid, and starve to total collapse.
+  const acted=new Uint8Array(egrid.length);
+  for(const i of order){
+    const type=egrid[i];
+    if(!type || acted[i]) continue;
+    acted[i]=1;
+    const x=i%ECOLS, y=Math.floor(i/ECOLS);
+    const nbrs=neighborsOf(x,y);
+    // Each agent looks at ONE randomly chosen neighbouring cell per tick. This matters:
+    // a fox that scans all eight cells and eats with certainty is so lethal it wipes out
+    // the rabbits and then starves — one boom, one bust, dead world. Hunting one cell at a
+    // time leaves the prey enough refuge for the cycle to sustain itself indefinitely.
+    const tgt=nbrs[0];
+    if(type===1){
+      // RABBIT: breed into the chosen cell if it is empty. Rabbits die only by being eaten.
+      if(egrid[tgt]===0 && Math.random()<EP.birth){ egrid[tgt]=1; acted[tgt]=1; }
+    } else {
+      // FOX: burn a unit of energy; eat if the chosen cell holds a rabbit; starve at zero.
+      const gain=Math.round(4+EP.eff*12), thresh=EP.starve*2;
+      ehunger[i]-=1;
+      if(egrid[tgt]===1){
+        const en=ehunger[i]+gain;
+        egrid[i]=0; ehunger[i]=0; egrid[tgt]=2; ehunger[tgt]=en; acted[tgt]=1;
+        if(en>=thresh){ // well fed enough to split off a cub, sharing the banked energy
+          const empty=nbrs.find(n=>egrid[n]===0);
+          if(empty!==undefined){ egrid[empty]=2; ehunger[empty]=en>>1; ehunger[tgt]=en-(en>>1); acted[empty]=1; }
+        }
+      } else if(ehunger[i]<=0){ egrid[i]=0; ehunger[i]=0; }
+      else if(egrid[tgt]===0){ egrid[tgt]=2; ehunger[tgt]=ehunger[i]; egrid[i]=0; ehunger[i]=0; acted[tgt]=1; }
+    }
+  }
+  let pc=0,fc=0;
+  for(let i=0;i<egrid.length;i++){ if(egrid[i]===1)pc++; else if(egrid[i]===2)fc++; }
+  ecoHist.push([pc,fc]); if(ecoHist.length>400) ecoHist.shift();
+  ecoCounts.textContent=`RABBITS ${pc}    FOXES ${fc}`;
+  return [pc,fc];
+}
+function drawEco(){
+  ex=fit(ec,360);
+  const w=ec.width, cw=w/ECOLS, ch=360/EROWS;
+  ex.fillStyle='#0E1218'; ex.fillRect(0,0,w,360);
+  for(let y=0;y<EROWS;y++) for(let x=0;x<ECOLS;x++){
+    const v=egrid[idxE(x,y)];
+    if(!v) continue;
+    ex.fillStyle = v===1 ? '#5FD4C4' : '#D4B15F';
+    ex.beginPath(); ex.arc(x*cw+cw/2, y*ch+ch/2, v===1?2.4:3.4, 0, 7); ex.fill();
+  }
+}
+function drawEcoHist(){
+  ehx=fit(eh,90);
+  const W=eh.width,H=90; ehx.fillStyle='#0E1218'; ehx.fillRect(0,0,W,H);
+  ehx.strokeStyle='#232B33'; ehx.beginPath(); ehx.moveTo(0,H/2); ehx.lineTo(W,H/2); ehx.stroke();
+  if(!ecoHist.length) return;
+  let maxV=1; for(const p of ecoHist) maxV=Math.max(maxV,p[0],p[1]);
+  const yv=v=>H-6-(v/maxV)*(H-12);
+  const plot=(idx,col)=>{ ehx.strokeStyle=col; ehx.lineWidth=1.5; ehx.beginPath();
+    ecoHist.forEach((p,i)=>{ const x=i*(W/400); i?ehx.lineTo(x,yv(p[idx])):ehx.moveTo(x,yv(p[idx])); });
+    ehx.stroke(); ehx.lineWidth=1; };
+  plot(0,'#5FD4C4'); plot(1,'#D4B15F');
+  ehx.font='11px Consolas,monospace';
+  ehx.fillStyle='#5FD4C4'; ehx.fillText('RABBITS',10,14);
+  ehx.fillStyle='#D4B15F'; ehx.fillText('FOXES',80,14);
+}
+seedEco();
+setInterval(()=>{ stepEco(); drawEco(); drawEcoHist(); }, 90);
+R('eco-reset').addEventListener('click', seedEco);
+window.addEventListener('resize',()=>{ drawEco(); drawEcoHist(); });
+if(TESTS) TESTS.eco={step:stepEco,seed:seedEco,EP,grid:()=>egrid};
+})();
+
+/* ===== III-a. HOPFIELD ASSOCIATIVE MEMORY ===== */
+(function(){
+const cv=R('hop');
+let cx=fit(cv,330);
+const HS=10, HN=HS*HS;
+const PATS=[
+ ["..######..",".#......#.","#........#","#........#","#........#","#........#","#........#","#........#",".#......#.","..######.."],
+ ["#........#","##......##",".##....##.","..##..##..","...####...","...####...","..##..##..",".##....##.","##......##","#........#"],
+ ["##..##..##","##..##..##","##..##..##","##..##..##","##..##..##","##..##..##","##..##..##","##..##..##","##..##..##","##..##..##"]
+];
+const NAMES=['RING','CROSS','BARS'];
+const pats=PATS.map(rows=>{ const a=new Int8Array(HN);
+  for(let y=0;y<HS;y++) for(let x=0;x<HS;x++) a[y*HS+x]= rows[y][x]==='#'?1:-1;
+  return a; });
+// Hebbian storage: W[i][j] = sum over patterns of p_i * p_j / N, zero diagonal.
+const HW=new Float32Array(HN*HN);
+for(const p of pats) for(let i=0;i<HN;i++) for(let j=0;j<HN;j++)
+  if(i!==j) HW[i*HN+j]+=p[i]*p[j]/HN;
+let S=new Int8Array(HN); S.set(pats[0]);
+let target=0, timer=null, steps=0;
+function overlap(k){ let m=0; for(let i=0;i<HN;i++) m+=S[i]*pats[k][i]; return m/HN; }
+function stepAsync(n){
+  // asynchronous update: pick a random neuron, align it with the field of its wires.
+  let changed=0;
+  for(let t=0;t<n;t++){
+    const i=Math.floor(Math.random()*HN);
+    let h=0; for(let j=0;j<HN;j++) h+=HW[i*HN+j]*S[j];
+    const ns=h>=0?1:-1;
+    if(ns!==S[i]){ S[i]=ns; changed++; }
+  }
+  return changed;
+}
+function geom(){
+  const w=cv.width||820;
+  const cell=Math.min(24,Math.floor((w-260)/HS));
+  const gx=Math.floor((w-HS*cell)/2), gy=Math.floor((330-HS*cell)/2);
+  return {w,cell,gx,gy};
+}
+function draw(){
+  cx=fit(cv,330);
+  const {w,cell,gx,gy}=geom();
+  cx.fillStyle='#0E1218'; cx.fillRect(0,0,w,330);
+  // thumbnails, left
+  const tc=7;
+  for(let k=0;k<3;k++){
+    const ty=18+k*106, tx=18;
+    for(let y=0;y<HS;y++) for(let x=0;x<HS;x++){
+      cx.fillStyle = pats[k][y*HS+x]===1 ? (k===target?'#8B7BD8':'#4A5563') : '#161D26';
+      cx.fillRect(tx+x*tc,ty+y*tc,tc-1,tc-1);
+    }
+    cx.font='10px Consolas,monospace'; cx.fillStyle= k===target?'#8B7BD8':'#8B94A0';
+    cx.fillText(NAMES[k],tx+HS*tc+8,ty+38);
+  }
+  // main state
+  for(let y=0;y<HS;y++) for(let x=0;x<HS;x++){
+    cx.fillStyle = S[y*HS+x]===1 ? '#8B7BD8' : '#161D26';
+    cx.fillRect(gx+x*cell,gy+y*cell,cell-2,cell-2);
+  }
+  cx.strokeStyle='#2A343E'; cx.strokeRect(gx-4,gy-4,HS*cell+6,HS*cell+6);
+  // overlap bars, right
+  const bx0=w-150, bw=120;
+  cx.font='11px Consolas,monospace';
+  for(let k=0;k<3;k++){
+    const m=overlap(k), by=60+k*72;
+    cx.fillStyle='#8B94A0'; cx.fillText(NAMES[k],bx0,by-8);
+    cx.fillStyle='#161D26'; cx.fillRect(bx0,by,bw,14);
+    const mm=Math.abs(m);
+    cx.fillStyle = m>=0 ? '#8B7BD8' : '#E06565';
+    cx.fillRect(bx0,by,bw*mm,14);
+    cx.fillStyle='#E8E4DA'; cx.fillText((m*100).toFixed(0)+'%',bx0+bw-34,by+11);
+  }
+}
+function readout(){
+  const ms=[0,1,2].map(k=>overlap(k));
+  let best=0; for(let k=1;k<3;k++) if(Math.abs(ms[k])>Math.abs(ms[best])) best=k;
+  const bm=ms[best];
+  let verdict;
+  if(Math.abs(bm)>=0.999) verdict = (best===target?'<b class="vi">RECOVERED '+NAMES[best]+'</b> — pulled back to the exact stored picture':'<b class="rd">FALSE MEMORY</b> — settled confidently into '+NAMES[best]+(bm<0?' (inverted)':'')+', not the picture you damaged');
+  else if(Math.abs(bm)>=0.9) verdict='settling toward '+NAMES[best]+(bm<0?' (inverted)':'');
+  else verdict='rolling downhill&hellip;';
+  R('hop-read').innerHTML=
+    'overlap with ring <b>'+(ms[0]*100).toFixed(0)+'%</b> · cross <b>'+(ms[1]*100).toFixed(0)+'%</b> · bars <b>'+(ms[2]*100).toFixed(0)+'%</b> &nbsp;·&nbsp; '+verdict;
+}
+function startRecall(){
+  if(timer) clearInterval(timer);
+  steps=0;
+  timer=setInterval(()=>{
+    const ch=stepAsync(20); steps+=20;
+    draw(); readout();
+    if(steps>=900 && ch===0){ clearInterval(timer); timer=null; }
+    if(steps>=3000){ clearInterval(timer); timer=null; }
+  },50);
+}
+function corruptAndRecall(){
+  S.set(pats[target]);
+  const f=+R('c-hcor').value/100, flips=Math.round(HN*f);
+  const idx=[...Array(HN).keys()];
+  for(let i=idx.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]]; }
+  for(let k=0;k<flips;k++) S[idx[k]]*=-1;
+  draw(); readout();
+  setTimeout(startRecall,450);
+}
+R('c-hcor').addEventListener('input',e=>{ R('o-hcor').textContent=e.target.value+'%'; });
+[0,1,2].forEach(k=>{
+  R('h-p'+k).addEventListener('click',()=>{
+    target=k;
+    [0,1,2].forEach(j=>R('h-p'+j).classList.toggle('on',j===k));
+    S.set(pats[k]); if(timer){clearInterval(timer);timer=null;}
+    draw(); readout();
+  });
+});
+R('h-go').addEventListener('click',corruptAndRecall);
+R('h-noise').addEventListener('click',()=>{
+  for(let i=0;i<HN;i++) S[i]=Math.random()<0.5?1:-1;
+  draw(); readout(); setTimeout(startRecall,450);
+});
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(), {cell,gx,gy}=geom();
+  const px=(e.clientX-r.left)*(cv.width/r.width), py=(e.clientY-r.top)*(330/r.height);
+  const x=Math.floor((px-gx)/cell), y=Math.floor((py-gy)/cell);
+  if(x>=0&&x<HS&&y>=0&&y<HS){ S[y*HS+x]*=-1; draw(); readout(); }
+});
+draw(); readout();
+window.addEventListener('resize',draw);
+if(TESTS) TESTS.hop={pats,overlap,stepAsync,setState:a=>S.set(a),getState:()=>S};
+})();
+
+/* ===== III-b. PREDICTIVE PROCESSING ===== */
+(function(){
+const cv=R('pp');
+let cx=fit(cv,300);
+const MAXH=360;
+const sig=[], prd=[], err=[];
+let wgt=[0,0,0,0], last=[0,0,0], ph=0, om=0.11, t=0, joltAt=-999;
+const PP={lr:0.06,nz:0};
+R('c-plr').addEventListener('input',e=>{ PP.lr=+e.target.value; R('o-plr').textContent=(+e.target.value).toFixed(3).replace(/0$/,''); });
+R('c-pnz').addEventListener('input',e=>{ PP.nz=+e.target.value; R('o-pnz').textContent=(+e.target.value).toFixed(2); });
+function tick1(){
+  ph+=om; t++;
+  const s=Math.sin(ph)+PP.nz*(Math.random()*2-1);
+  const x=[last[0],last[1],last[2],1];
+  let p=0; for(let i=0;i<4;i++) p+=wgt[i]*x[i];
+  const e=s-p;
+  for(let i=0;i<4;i++) wgt[i]+=PP.lr*e*x[i];
+  sig.push(s); prd.push(p); err.push(Math.abs(e));
+  if(sig.length>MAXH){ sig.shift(); prd.shift(); err.shift(); }
+  last=[s,last[0],last[1]];
+}
+function jolt(){
+  let no; do{ no=0.05+Math.random()*0.22; }while(Math.abs(no-om)<0.05);
+  om=no; joltAt=t;
+}
+R('pp-jolt').addEventListener('click',jolt);
+function rms(a){ if(!a.length) return 0; let s=0; for(const v of a) s+=v*v; return Math.sqrt(s/a.length); }
+function draw(){
+  cx=fit(cv,300);
+  const w=cv.width, TH=195, BH=85, BY=TH+18;
+  cx.fillStyle='#0E1218'; cx.fillRect(0,0,w,300);
+  cx.strokeStyle='#232B33'; cx.beginPath(); cx.moveTo(0,TH/2); cx.lineTo(w,TH/2); cx.stroke();
+  const xw=w/MAXH;
+  const line=(arr,col,lw,ymap)=>{ cx.strokeStyle=col; cx.lineWidth=lw; cx.beginPath();
+    arr.forEach((v,i)=>{ const X=i*xw, Y=ymap(v); i?cx.lineTo(X,Y):cx.moveTo(X,Y); });
+    cx.stroke(); cx.lineWidth=1; };
+  const ys=v=>TH/2-v*(TH/2-14);
+  line(sig,'#5A6470',1.2,ys);
+  line(prd,'#8B7BD8',1.6,ys);
+  // error band
+  cx.fillStyle='#D4B15F';
+  err.forEach((v,i)=>{ const hh=Math.min(1,v)* (BH-6); cx.fillRect(i*xw, BY+BH-hh, Math.max(1,xw), hh); });
+  cx.strokeStyle='#232B33'; cx.strokeRect(0,BY,w,BH);
+  cx.font='11px Consolas,monospace';
+  cx.fillStyle='#5A6470'; cx.fillText('WORLD',10,16);
+  cx.fillStyle='#8B7BD8'; cx.fillText('PREDICTION',60,16);
+  cx.fillStyle='#D4B15F'; cx.fillText('ERROR — the only thing sent upward',10,BY+16);
+}
+setInterval(()=>{
+  for(let i=0;i<2;i++) tick1();
+  draw();
+  const recent=rms(err.slice(-80));
+  const locked=recent<0.05+PP.nz*0.8;
+  R('pp-read').innerHTML='upward traffic (rms error, last 80 samples) <b>'+recent.toFixed(3)+'</b>'+
+    ' &nbsp;·&nbsp; '+(locked?'<span class="vi">LOCKED — the world has become unsurprising</span>'
+    :(t-joltAt<160?'<span class="am">SURPRISE — re-learning the world</span>':'<span class="am">learning&hellip;</span>'));
+},40);
+window.addEventListener('resize',draw);
+if(TESTS) TESTS.pp={tick:tick1,jolt,errs:()=>err.slice(),state:()=>({om,wgt:wgt.slice(),t}),set:o=>{ if(o.lr!==undefined)PP.lr=o.lr; if(o.nz!==undefined)PP.nz=o.nz; }};
+})();
+
+/* ===== III-c. STROOP ===== */
+(function(){
+const COLORS=[['RED','#E06565'],['GREEN','#5FD48A'],['BLUE','#6FA8E8'],['YELLOW','#D4B15F']];
+const wordEl=R('stroopword'), sw=R('swatches'),
+      stats=R('stroopstats'), goBtn=R('stroopgo');
+COLORS.forEach(([n],i)=>{ const b=document.createElement('button'); b.textContent=n;
+  b.addEventListener('click',()=>answer(i)); sw.appendChild(b); });
+let trials=[],ti=0,t0=0,results=[],running=false;
+function makeTrials(){
+  trials=[];
+  for(let i=0;i<8;i++){ const c=Math.floor(Math.random()*4); trials.push({w:c,ink:c,cong:true}); }
+  for(let i=0;i<8;i++){ const w=Math.floor(Math.random()*4); let ink;
+    do{ink=Math.floor(Math.random()*4);}while(ink===w); trials.push({w,ink,cong:false}); }
+}
+function show(){
+  if(ti>=trials.length){ finishStroop(); return; }
+  const t=trials[ti];
+  wordEl.textContent=COLORS[t.w][0]; wordEl.style.color=COLORS[t.ink][1];
+  t0=performance.now();
+}
+function answer(i){
+  if(!running) return;
+  const t=trials[ti];
+  results.push({cong:t.cong, rt:performance.now()-t0, ok:i===t.ink});
+  ti++; wordEl.textContent='·'; wordEl.style.color='var(--dim)';
+  setTimeout(show, 350);
+}
+function finishStroop(){
+  running=false; goBtn.textContent='Run it again'; goBtn.style.display='';
+  const agg=c=>{ const r=results.filter(x=>x.cong===c&&x.ok);
+    return r.length? r.reduce((a,x)=>a+x.rt,0)/r.length : NaN; };
+  const mc=agg(true), mi=agg(false), errs=results.filter(x=>!x.ok).length,
+        d=Math.round(mi-mc);
+  wordEl.textContent='DONE'; wordEl.style.color='var(--violet)';
+  stats.innerHTML=`<table>
+   <tr><th>Condition</th><th>Mean reaction</th><th></th></tr>
+   <tr><td>Word and ink agree</td><td class="mono">${Math.round(mc)} ms</td><td>reading helps you</td></tr>
+   <tr><td>Word and ink conflict</td><td class="mono">${Math.round(mi)} ms</td><td>reading fights you</td></tr>
+   <tr><td>The interference</td><td class="mono" style="color:var(--violet)">+${d} ms</td>
+   <td>${errs} error${errs===1?'':'s'}</td></tr></table>
+   <p style="font-size:14.5px;color:var(--dim)">That ${d>0?d:'—'} ms is automaticity made visible:
+   you cannot <i>not</i> read. Decades of practice built a process that runs without permission.
+   Most of what you call "thinking" is processes like this — fast, silent, unchosen. The interference
+   is the rare moment you catch one in the act.</p>`;
+}
+goBtn.addEventListener('click',()=>{
+  makeTrials(); ti=0; results=[]; running=true; stats.innerHTML='';
+  goBtn.style.display='none'; wordEl.textContent='·'; setTimeout(show,600);
+});
+})();
+
+/* ===== IV-a. SELF-MODEL ===== */
+(function(){
+const cv=R('sm');
+let cx=fit(cv,360);
+const FH=290, GY=304, GH=48;   // field height; gap-strip geometry
+let bx=300,by=140,vx=0.8,vy=0.5;   // body (territory)
+let mx=300,my=140;                  // self-model (map)
+const trailB=[], trailM=[], gaps=[];
+const SM={k:0.2,nz:10};
+let t=0;
+R('c-sk').addEventListener('input',e=>{ SM.k=+e.target.value; R('o-sk').textContent=(+e.target.value).toFixed(2); });
+R('c-sn').addEventListener('input',e=>{ SM.nz=+e.target.value; R('o-sn').textContent=Math.round(+e.target.value); });
+function W(){ return cv.width||820; }
+function step(){
+  t++;
+  const w=W();
+  // territory: momentum + unforeseeable turbulence + soft walls
+  vx+=(Math.random()-0.5)*0.55; vy+=(Math.random()-0.5)*0.55;
+  vx*=0.985; vy*=0.985;
+  bx+=vx; by+=vy;
+  if(bx<12){bx=12;vx=Math.abs(vx);} if(bx>w-12){bx=w-12;vx=-Math.abs(vx);}
+  if(by<12){by=12;vy=Math.abs(vy);} if(by>FH-12){by=FH-12;vy=-Math.abs(vy);}
+  // map: prediction is "I am where I last believed" (the turbulence is exactly what it cannot
+  // predict), corrected toward a noisy proprioceptive glance at the true position.
+  if(SM.k>0){
+    const ox=bx+(Math.random()-0.5)*2*SM.nz, oy=by+(Math.random()-0.5)*2*SM.nz;
+    mx+=SM.k*(ox-mx); my+=SM.k*(oy-my);
+  }
+  trailB.push([bx,by]); trailM.push([mx,my]);
+  if(trailB.length>90){trailB.shift();trailM.shift();}
+  const g=Math.hypot(bx-mx,by-my);
+  gaps.push(g); if(gaps.length>360) gaps.shift();
+  return g;
+}
+function draw(){
+  cx=fit(cv,360);
+  const w=W();
+  cx.fillStyle='#0E1218'; cx.fillRect(0,0,w,360);
+  cx.strokeStyle='#232B33'; cx.strokeRect(0,0,w,FH);
+  const trail=(tr,col)=>{ cx.strokeStyle=col; cx.globalAlpha=0.5; cx.beginPath();
+    tr.forEach((p,i)=>{ i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]); }); cx.stroke(); cx.globalAlpha=1; };
+  trail(trailB,'#3E6B64'); trail(trailM,'#4E4776');
+  // the gap, drawn as a line between what it is and what it believes it is
+  cx.strokeStyle='#E06565'; cx.beginPath(); cx.moveTo(bx,by); cx.lineTo(mx,my); cx.stroke();
+  cx.fillStyle='#5FD4C4'; cx.beginPath(); cx.arc(bx,by,7,0,7); cx.fill();
+  cx.strokeStyle='#8B7BD8'; cx.lineWidth=2.4; cx.beginPath(); cx.arc(mx,my,10,0,7); cx.stroke(); cx.lineWidth=1;
+  cx.font='11px Consolas,monospace';
+  cx.fillStyle='#5FD4C4'; cx.fillText('BODY',10,16);
+  cx.fillStyle='#8B7BD8'; cx.fillText('SELF-MODEL',52,16);
+  // gap strip
+  cx.strokeStyle='#232B33'; cx.strokeRect(0,GY,w,GH);
+  cx.fillStyle='#E06565';
+  const gx=w/360;
+  gaps.forEach((g,i)=>{ const hh=Math.min(1,g/250)*(GH-4); cx.fillRect(i*gx,GY+GH-hh,Math.max(1,gx),hh); });
+  cx.fillStyle='#8B94A0'; cx.fillText('MAP–TERRITORY GAP',10,GY+14);
+}
+function shove(){
+  const w=W();
+  bx=12+Math.random()*(w-24); by=12+Math.random()*(FH-24);
+  vx=(Math.random()-0.5)*4; vy=(Math.random()-0.5)*4;
+}
+R('sm-shove').addEventListener('click',shove);
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect();
+  const px=(e.clientX-r.left)*(W()/r.width), py=(e.clientY-r.top)*(360/r.height);
+  if(py<FH){ bx=Math.max(12,Math.min(W()-12,px)); by=Math.max(12,Math.min(FH-12,py)); }
+});
+setInterval(()=>{
+  const g=step(); draw();
+  const avg=gaps.slice(-60).reduce((a,b)=>a+b,0)/Math.min(60,gaps.length||1);
+  let state;
+  if(SM.k===0) state='<span class="rd">BLIND — belief free-running on memory</span>';
+  else if(g>80) state='<span class="am">SURPRISED — belief hunting reality</span>';
+  else state='<span class="vi">TRACKING</span>';
+  R('sm-read').innerHTML='gap now <b>'+g.toFixed(0)+'px</b> · mean (last 60 ticks) <b>'+avg.toFixed(0)+'px</b> &nbsp;·&nbsp; '+state;
+},45);
+window.addEventListener('resize',draw);
+if(TESTS) TESTS.sm={step,shove,SM,get:()=>({bx,by,mx,my})};
+})();
+
+/* ===== IV-b. THE TANGLED HIERARCHY — a CA whose tape encodes its own rule ===== */
+(function(){
+const cv=R('ca');
+let cx=fit(cv,368);
+const NC=96, ROWS=46, CH=8;
+let row=new Uint8Array(NC), hist=[], seen=new Map(), t=0, rule0=90, status='WANDERING', period=0;
+let timer=null;
+R('c-crule').addEventListener('input',e=>{ rule0=+e.target.value; R('o-crule').textContent=rule0; seed(); });
+R('c-cden').addEventListener('input',e=>{ R('o-cden').textContent=(+e.target.value).toFixed(2); seed(); });
+function currentRule(){ let r=0; for(let b=0;b<8;b++) r|=row[b]<<b; return r; }
+function seed(){
+  const den=+R('c-cden').value;
+  for(let i=0;i<NC;i++) row[i]=Math.random()<den?1:0;
+  for(let b=0;b<8;b++) row[b]=(rule0>>b)&1;   // write the law into the world
+  hist=[row.slice()]; seen=new Map([[row.join(''),0]]); t=0; status='WANDERING'; period=0;
+  draw(); readout();
+}
+function step(){
+  if(status!=='WANDERING') return;
+  const r=currentRule();                       // read the law FROM the world…
+  const next=new Uint8Array(NC);
+  for(let i=0;i<NC;i++){
+    const n=(row[(i-1+NC)%NC]<<2)|(row[i]<<1)|row[(i+1)%NC];
+    next[i]=(r>>n)&1;                          // …and apply it to every cell, law cells included
+  }
+  row=next; t++;
+  hist.push(row.slice()); if(hist.length>ROWS) hist.shift();
+  const key=row.join('');
+  if(seen.has(key)){
+    period=t-seen.get(key);
+    status = period===1 ? 'FIXED POINT' : 'CYCLE';
+  } else seen.set(key,t);
+}
+function draw(){
+  cx=fit(cv,368);
+  const w=cv.width, cw=w/NC;
+  cx.fillStyle='#0E1218'; cx.fillRect(0,0,w,368);
+  cx.fillStyle='rgba(212,177,95,0.10)'; cx.fillRect(0,0,cw*8,368);
+  const y0=ROWS-hist.length;
+  for(let hy=0;hy<hist.length;hy++){
+    const hr=hist[hy];
+    for(let x=0;x<NC;x++){
+      if(!hr[x]) continue;
+      cx.fillStyle = x<8 ? '#D4B15F' : '#8B7BD8';
+      cx.fillRect(x*cw,(y0+hy)*CH,Math.max(1,cw-1),CH-1);
+    }
+  }
+  cx.strokeStyle='rgba(212,177,95,0.5)'; cx.strokeRect(0.5,0.5,cw*8-1,367);
+}
+function readout(){
+  const r=currentRule();
+  let st;
+  if(status==='FIXED POINT') st='<span class="vi">FIXED POINT — the state reproduces itself, law included</span>';
+  else if(status==='CYCLE') st='<span class="vi">ORBIT CLOSED — a cycle of '+period+' laws, each legislating the next</span>';
+  else st='<span class="am">WANDERING — the law is still rewriting itself</span>';
+  R('ca-read').innerHTML='t <b>'+t+'</b> · law now <b>rule '+r+'</b> (began as rule '+rule0+') &nbsp;·&nbsp; '+st;
+}
+R('ca-seed').addEventListener('click',seed);
+R('ca-step').addEventListener('click',()=>{ step(); draw(); readout(); });
+const runBtn=R('ca-run');
+runBtn.addEventListener('click',()=>{
+  if(timer){ clearInterval(timer); timer=null; runBtn.textContent='Run'; runBtn.classList.remove('on'); }
+  else{ runBtn.textContent='Pause'; runBtn.classList.add('on');
+    timer=setInterval(()=>{ step(); draw(); readout(); },85); }
+});
+seed();
+if(TESTS) TESTS.ca={step,seed,setRule:v=>{rule0=v;},rule:currentRule,state:()=>({t,status,period,row:row.slice()})};
+})();
+
+/* ===== IV-c. CALIBRATION ===== */
+(function(){
+const QS=[
+ {q:"Height of Mount Everest, in meters",t:8849,u:"m"},
+ {q:"Year Gutenberg's printing press appeared",t:1440,u:"AD"},
+ {q:"Neurons in a human brain, in billions",t:86,u:"billion"},
+ {q:"Length of the Great Wall of China (all walls), in kilometers",t:21196,u:"km"},
+ {q:"Speed of light, in kilometers per second",t:299792,u:"km/s"},
+ {q:"Estimated ants alive on Earth, in quadrillions",t:20,u:"×10¹⁵"}
+];
+const calqs=R('calqs');
+QS.forEach((s,i)=>{ const d=document.createElement('div'); d.className='cal-q';
+  d.innerHTML=`<p>${i+1}. ${s.q} <span class="mono" style="color:var(--dim)">(${s.u})</span></p>
+  <div class="cal-in"><input type="number" id="lo-${i}" placeholder="low" aria-label="low bound">
+  <span>to</span><input type="number" id="hi-${i}" placeholder="high" aria-label="high bound">
+  <span class="cal-res" id="res-${i}"></span></div>`;
+  calqs.appendChild(d); });
+R('calgo').addEventListener('click',()=>{
+  let hits=0, answered=0;
+  QS.forEach((s,i)=>{
+    const lo=parseFloat(R('lo-'+i).value),
+          hi=parseFloat(R('hi-'+i).value),
+          r=R('res-'+i);
+    if(isNaN(lo)||isNaN(hi)){ r.textContent='—'; r.style.color='var(--dim)'; return; }
+    answered++;
+    const hit=s.t>=Math.min(lo,hi)&&s.t<=Math.max(lo,hi);
+    if(hit)hits++;
+    r.textContent=(hit?'HIT · ':'MISS · ')+'truth: '+s.t.toLocaleString();
+    r.style.color=hit?'var(--teal)':'#E06565';
+  });
+  const v=R('calverdict');
+  if(!answered){ v.innerHTML='Give at least one range first — a guess with honest error bars beats no guess.'; return; }
+  const pct=Math.round(hits/answered*100);
+  let verdict;
+  if(pct>=90) verdict="a rare, honest watcher — or ranges so wide you've discovered the trick. Both count.";
+  else if(pct>=65) verdict="better than most, still overconfident. Your 90% is really a "+pct+"%.";
+  else verdict="classic overconfidence — you asked for 90% certainty and delivered "+pct+"%. Your watcher writes checks your knowledge can't cash.";
+  v.innerHTML=`You hit <b>${hits} of ${answered}</b> (${pct}%) at a claimed 90% confidence — ${verdict}`;
+});
+})();
+</script>
+</body>
+</html>

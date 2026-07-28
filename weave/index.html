@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weave — an interactive course in network topology, the shape of connection</title>
+<meta name="description" content="Strip a network of everything except which node touches which, and what remains — pure shape — still decides almost everything the network can do. Path length, clustering, degree distribution, hubs and bridges: a handful of structural facts, each computable from the bare graph, explain why a few random shortcuts collapse distance (Watts–Strogatz), why grown networks have no typical scale (Barabási–Albert), why hub-rich networks shrug off random failure yet shatter under targeted attack, and why the most important node is often not the busiest one but the bridge. Every curve here is computed live by breadth-first search, triangle counting, and preferential-attachment growth — nothing is drawn from a formula.">
+<style>
+  :root{
+    --bg:#080711; --card:#110F1D; --panel:#0C0A16; --ink:#EFEAF6; --dim:#8E89A6; --line:#232038;
+    --ac:#E8B24A; --cy:#56C8F0; --vi:#B98CFF; --li:#A8D94A; --wh:#EFEAF6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--cy)} .s3 h2{color:var(--vi)}
+  .s4 h2{color:var(--li)} .s5 h2{color:var(--ac)} .s6 h2{color:var(--cy)} .s7 h2{color:var(--vi)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(232,178,74,.08)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .cy{color:var(--cy)}
+  .readout .vi{color:var(--vi)} .readout .li{color:var(--li)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in network topology &amp; the shape of connection</div>
+  <h1>Weave<b>.</b></h1>
+  <p class="lede">Take a power grid, a road map, the web's hyperlink graph, a citation network, the
+    wiring diagram of a nervous system — and erase everything except <em>which node touches
+    which</em>. No voltages, no traffic, no words. What remains is a bare mathematical object, a
+    graph, and here is the astonishing part: <em>that skeleton alone already decides most of what
+    the network can do.</em> How far apart things are. Whether a disturbance spreads or dies.
+    Whether the whole survives losing a piece. A handful of structural facts — path length,
+    clustering, the degree distribution, the presence of hubs and bridges — are computable
+    properties of pure shape, and they explain three of the strangest results in modern science:
+    why a few random shortcuts collapse the diameter of a giant network, why grown networks have
+    <em>no typical scale</em>, and why the same hubs that make a network robust also make it
+    brittle. Below, every one of those results falls out of live computation — breadth-first
+    search, triangle counts, preferential growth — running on graphs you can watch and rewire.
+    Nothing is plotted from a formula. The shape does the talking.</p>
+  <nav class="toc">
+    <a href="#s1">01 Nodes and edges</a><a href="#s2">02 The rewiring dial</a>
+    <a href="#s3">03 Six degrees, measured</a><a href="#s4">04 The rich get richer</a>
+    <a href="#s5">05 Robust yet fragile</a><a href="#s6">06 The bridge</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 SANDBOX ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / PURE SHAPE</div>
+  <h2>A graph is only nodes and edges — and yet its shape is a set of measurable facts.</h2>
+  <p class="thesis">Everything in this course runs on one spartan object: a set of dots and a list
+    of which pairs are joined. That is the entire definition. No positions, no lengths, no
+    directions — the drawing below is just a convenience; only the <em>connections</em> are real.
+    And yet this skeleton already has a rich anatomy you can measure: how many links the average
+    node carries (<em>mean degree</em>), whether the whole hangs together or falls into islands
+    (<em>components</em>), and the longest shortest-path anyone must travel
+    (<em>diameter</em>). None of these numbers is an opinion. Each is computed, below, by running
+    breadth-first search from every node of the graph you draw.</p>
+
+  <p class="body">Build one. Click empty space to add a node; click a node to select it (it rings
+    in gold), then click another node to join or unjoin them — or click empty space to grow a new
+    node already wired to the selection. Watch the readout as you work: connect two islands and
+    the component count drops while the diameter jumps, because the new whole is wider than either
+    part. Add a chord across a ring and the diameter collapses. You are not decorating a picture;
+    you are editing the measurable anatomy of a mathematical object.</p>
+
+  <div class="inst">
+    <p class="hint">Click empty space: new node. Click node, then node: toggle an edge. Every number below is recomputed by BFS on each edit.</p>
+    <canvas id="c1" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b1ring">Ring</button>
+      <button id="b1tree">Tree</button>
+      <button id="b1two">Two islands</button>
+      <button id="b1cl">Clear</button>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>&ldquo;Shape&rdquo; is not a metaphor. It is a short list of numbers, each computable from the bare edge list.</b>
+    <span class="why">This is the move that makes network science a science: once connectivity is a
+    measurable object, wildly different systems — grids, roads, citations, hyperlinks, neurons —
+    can be compared on the same axes. Two networks with the same structural numbers behave alike
+    in deep ways, <em>regardless of what their nodes are made of</em>. The rest of this course is
+    what those axes turned out to reveal.</span></div>
+</section>
+
+<!-- ============ 02 WATTS-STROGATZ ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE REWIRING DIAL</div>
+  <h2>A few random shortcuts collapse distance — without destroying the local neighborhood.</h2>
+  <p class="thesis">Start with the most regular network imaginable: a ring where every node links
+    to its <em>k</em> nearest neighbours. It is intensely clustered — your neighbours are each
+    other's neighbours — but hopelessly wide: a message must trudge around the rim, and the mean
+    path length grows in proportion to the whole network's size. Now turn a dial: rewire each edge,
+    with probability β, to a random target across the ring. In 1998 Watts and Strogatz asked what
+    happens in between the ordered extreme (β=0) and the random one (β=1) — and found the answer
+    that launched a field. <em>Path length collapses almost immediately; clustering barely
+    budges.</em> Over a wide middle range the network is simultaneously as clustered as a lattice
+    and as short-hopped as random chaos: a <em>small world</em>, bought for a handful of
+    shortcuts.</p>
+
+  <p class="body">The right panel is the actual experiment, running live: for each β on a
+    logarithmic sweep, the machine builds ring-lattice networks of 200 nodes (k=6), rewires them,
+    then measures the characteristic path length L by breadth-first search from every node and the
+    clustering coefficient C by counting the triangles around every node — three independent random
+    networks per β, averaged, normalized to their β=0 values. The gold curve (L) falls off a cliff
+    around β≈0.01 — one edge in a hundred — while the sky curve (C) is still above ninety percent
+    of its lattice value. Drag the slider to pick a β and see that network's wiring on the left,
+    shortcuts in gold, with its own freshly computed L and C beneath.</p>
+
+  <div class="inst">
+    <p class="hint">Left: one network at your β (gold chords = shortcuts). Right: L(β)/L(0) and C(β)/C(0), each point measured by BFS + triangle count.</p>
+    <canvas id="c2" class="sim" height="340"></canvas>
+    <div class="btnrow">
+      <div class="ctrl" style="flex:1;min-width:230px"><label>Rewiring probability &beta; <output id="o2b">0.001</output></label>
+        <input type="range" id="r2b" min="0" max="100" value="25"></div>
+      <button id="b2new">New random seed</button>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>Distance in a network is fragile in the best way: a vanishing fraction of long-range links destroys it.</b>
+    <span class="why">This is why &ldquo;small world&rdquo; is the rule, not the exception — power
+    grids, neural wiring, collaboration graphs and route networks all show lattice-grade clustering
+    with random-grade path lengths. Local structure is cheap to keep and shortcuts are cheap to
+    add, so almost any real growth process lands in the wide middle of this plot. If you are
+    designing a network, the lesson is quantitative: you do not need many express links — you need
+    <em>a few, placed at random</em>.</span></div>
+</section>
+
+<!-- ============ 03 BFS SHELLS ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / SIX DEGREES, MEASURED</div>
+  <h2>Reach doesn't grow — it detonates. Watch the BFS shells go off.</h2>
+  <p class="thesis">Why should six hops span a planet of billions? Because reachability is a
+    compounding process. From any node, count who is exactly one hop away, then two, then three:
+    each <em>shell</em> recruits the neighbours of the last. If every newly reached node
+    contributes even slightly more than one fresh contact, the shells multiply — and anything that
+    multiplies per step is an exponential, and exponentials cross any population in a logarithmic
+    number of steps. The only thing that can stop the explosion is shape: in a lattice, your
+    neighbours' neighbours are mostly people you already reached, so shells grow linearly, like
+    ripples. One shortcut per neighbourhood is enough to re-arm the bomb.</p>
+
+  <p class="body">Below, 150 nodes on a ring. Click any node to make it the source, then watch
+    breadth-first search expand hop by hop — each shell in a new colour, counted in the readout as
+    it lands. In the pure lattice, every shell has the same size: four new nodes per hop, forever,
+    and the far side of the ring is 38 hops away. Switch to the small-world wiring from the
+    previous section (β=0.05 — just seven rewired edges out of 300) and the same experiment
+    detonates: shells double and redouble through the shortcuts, and everything is reached in a
+    handful of hops. Same nodes, same edge count. Different shape.</p>
+
+  <div class="inst">
+    <p class="hint">Click a node to set the source. Shells advance one hop at a time; each count is a live BFS frontier, not an estimate.</p>
+    <canvas id="c3" class="sim" height="340"></canvas>
+    <div class="btnrow">
+      <button id="b3lat" class="on">Ring lattice (&beta;=0)</button>
+      <button id="b3sw">Small world (&beta;=0.05)</button>
+      <button id="b3go">Replay shells</button>
+    </div>
+    <div class="readout" id="c3r"></div>
+  </div>
+
+  <div class="rule"><b>When shells multiply, distance is logarithmic — and log of anything is small.</b>
+    <span class="why">This one fact powers both the promise and the menace of connected systems.
+    Six degrees of separation, the reach of a rumour, the speed of an outage cascading through a
+    grid, the blast radius of a compromised router: all are the same computation, BFS shells with
+    branching above one. To slow a spread you must attack the branching factor — remove shortcuts,
+    thicken neighbourhoods — because you cannot outrun an exponential by adding distance.</span></div>
+</section>
+
+<!-- ============ 04 PREFERENTIAL ATTACHMENT ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / THE RICH GET RICHER</div>
+  <h2>Grow a network by preference and it develops hubs — and no typical scale at all.</h2>
+  <p class="thesis">Real networks are not wired by a blueprint; they <em>accrete</em>. Pages link
+    to pages that are already linked; papers cite papers that are already cited; airports add
+    routes to airports that already have routes. Barabási and Albert distilled this into a
+    two-line growth rule — each new node attaches to existing nodes <em>with probability
+    proportional to their current degree</em> — and showed it produces something qualitatively
+    unlike random wiring: a <em>power-law</em> degree distribution. Most nodes have two or three
+    links; a few have dozens; nothing like an &ldquo;average node&rdquo; exists. On log-log axes a
+    power law is a straight line, and straightness is the signature: no scale at which the
+    distribution bends, no typical size, hubs all the way up.</p>
+
+  <p class="body">Watch it happen. Two networks grow side by side to 600 nodes, two links per
+    newcomer. The gold one attaches preferentially; the sky one — the control — attaches to
+    <em>uniformly random</em> existing nodes. The left panel draws the preferential graph as it
+    grows, node size tracking degree: hubs condense before your eyes. The right panel is the
+    measurement — both degree distributions on log-log axes, plotted as the fraction of nodes
+    with at least k links, with a least-squares line fitted live through each. The preferential
+    distribution runs straight and shallow (a power law); the random control dives steeply and
+    curls (an exponential — it <em>has</em> a typical degree, and large hubs are essentially
+    forbidden). The fitted slopes print below, recomputed every growth step.</p>
+
+  <div class="inst">
+    <p class="hint">Left: the preferential graph growing, size = degree. Right: fraction of nodes with degree &ge; k, log-log, slopes fitted live.</p>
+    <canvas id="c4" class="sim" height="340"></canvas>
+    <div class="btnrow">
+      <button id="b4go">Regrow (new seed)</button>
+    </div>
+    <div class="readout" id="c4r"></div>
+  </div>
+
+  <div class="rule"><b>How a network grew is written in its degree distribution. Straight on log-log means grown by preference; peaked means wired by chance or design.</b>
+    <span class="why">This is a diagnostic you can run on any network you meet. The web's link
+    graph, citation counts, airline route maps: heavy-tailed, hub-ridden, grown. Road networks and
+    power grids: narrow-degreed, peaked, constrained by geometry and cost. The distinction is not
+    cosmetic — everything in the next section flows from it, because a network's response to
+    failure is decided almost entirely by whether its degree distribution has a tail.</span></div>
+</section>
+
+<!-- ============ 05 ROBUSTNESS ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / ROBUST YET FRAGILE</div>
+  <h2>Hubs make a network nearly immortal against accident — and trivially mortal against aim.</h2>
+  <p class="thesis">Take the hub-rich network we just grew and start deleting nodes. Delete them
+    <em>at random</em> and almost nothing happens: the overwhelming majority of nodes are small,
+    so random failure almost always hits a small one, and the hubs quietly hold the giant
+    component together. Now delete <em>highest-degree first</em> — aim at the hubs — and the same
+    network shatters after losing only a modest fraction of its nodes. Albert, Jeong and Barabási
+    published this in 2000 as &ldquo;error and attack tolerance,&rdquo; and it is the structural
+    reason the Internet survives constant hardware failure yet keeps security engineers awake:
+    <em>the tolerance and the vulnerability are the same fact.</em> The hubs are why it holds and
+    where it breaks.</p>
+
+  <p class="body">The experiment below is run, not illustrated. A fresh 500-node preferential
+    network is grown, then dismantled twice from identical copies: once in uniformly random order
+    (sky), once by repeatedly removing the currently highest-degree survivor (orchid). After every
+    few removals the machine recomputes the largest connected component by BFS over the survivors
+    and plots its size. The sky curve degrades gracefully — the giant component shrinks roughly in
+    step with the nodes removed, surviving deep into the demolition. The orchid curve falls off a
+    cliff. The dotted markers show where each run first drops below 10% of the original network;
+    the two fractions, printed below, are the whole result.</p>
+
+  <div class="inst">
+    <p class="hint">Largest connected component vs. fraction of nodes removed — random order (sky) vs. highest-degree-first (orchid). Recomputed by BFS as it runs.</p>
+    <canvas id="c5" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b5go">Regrow &amp; dismantle again</button>
+    </div>
+    <div class="readout" id="c5r"></div>
+  </div>
+
+  <div class="rule"><b>A network's failure mode is a property of its degree distribution, not of its hardware.</b>
+    <span class="why">Heavy tail &rArr; robust to error, fragile to attack; narrow degrees &rArr;
+    the two orders barely differ. This tells an engineer where redundancy buys the most (protect
+    or duplicate the hubs), tells an epidemiologist whom to vaccinate first, and tells an attacker
+    the same thing — which is why the result is sometimes called the Achilles' heel of complex
+    networks. The graph does not care about intent. It only has a shape, and the shape has a
+    price list.</span></div>
+</section>
+
+<!-- ============ 06 CENTRALITY ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / THE BRIDGE</div>
+  <h2>The most important node is often not the busiest one. Count paths, not friends.</h2>
+  <p class="thesis">Degree is the obvious measure of importance: count a node's edges. But there is
+    a second, subtler currency — <em>position</em>. Freeman's betweenness centrality asks: of all
+    the shortest paths between all pairs of nodes, how many pass <em>through</em> you? A node can
+    be poorly connected and yet sit astride everything, the way a two-lane mountain pass can carry
+    a continent's traffic, or one mid-sized airport can bind two hemispheres of a route map. Both
+    numbers are computed from pure shape — betweenness by running BFS from every source and
+    counting geodesics — and they routinely disagree. Where they disagree is where networks keep
+    their secrets.</p>
+
+  <p class="body">Below, one fixed network drawn twice: two dense clusters of six-degree nodes,
+    joined only through a single node with four links — fewer than any cluster member. On the left,
+    nodes are sized by <em>degree</em>: the bridge nearly vanishes, the smallest node on the
+    board. On the right, the same nodes are sized by <em>betweenness</em>, computed live by BFS
+    from all seventeen sources: the bridge dwarfs everything, because every one of the 64
+    cross-cluster shortest paths runs through it, while the well-connected cluster members mostly
+    relay traffic for their immediate neighbours. Remove a cluster node and the network shrugs;
+    remove the bridge and it falls into two islands. The readout prints both rankings.</p>
+
+  <div class="inst">
+    <p class="hint">Same graph, two measures. Left: size = degree. Right: size = betweenness (shortest paths through each node, via BFS from every source).</p>
+    <canvas id="c6" class="sim" height="320"></canvas>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>Degree measures popularity; betweenness measures power. Bridges are invisible to the first and everything to the second.</b>
+    <span class="why">This is why bottleneck analysis, not size analysis, finds a system's true
+    chokepoints: the router between data centres, the interchange between two highway systems, the
+    one paper connecting two literatures. It also explains &ldquo;the strength of weak ties&rdquo;
+    — the acquaintance who bridges your cluster to another is worth more, informationally, than
+    another close friend inside it. When auditing any network, hunt the nodes whose two rankings
+    disagree most. That gap is the map of hidden leverage.</span></div>
+</section>
+
+<!-- ============ 07 PRACTICE ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>How to read a network's shape before trusting anything built on it.</h2>
+  <p class="thesis">You now own a small toolkit that transfers to any system of nodes and links —
+    because none of it ever depended on what the nodes were. A few reflexes are worth
+    keeping.</p>
+
+  <p class="body"><b style="color:var(--ink)">Ask what the degree distribution looks like
+    first.</b> Peaked or heavy-tailed is the single most consequential fact about a network you
+    can learn in one measurement. It tells you whether hubs exist, therefore how the network
+    fails, how things spread across it, and whether averages mean anything at all — in a
+    heavy-tailed network the &ldquo;average node&rdquo; describes almost nobody.</p>
+
+  <p class="body"><b style="color:var(--ink)">Find the bridges before the hubs.</b> Degree is
+    visible at a glance; betweenness hides. The nodes and edges whose removal disconnects regions
+    — the mountain passes — are where congestion concentrates, where a single failure partitions
+    the system, and where information from elsewhere actually enters. If you can compute only one
+    expensive thing about a network, compute this.</p>
+
+  <p class="body"><b style="color:var(--ink)">Ask whether it was designed or grown.</b> Designed
+    networks — grids, roads, tree-shaped org charts — have narrow degrees, geometric constraints,
+    and fail politely. Grown networks — links, citations, contacts — have hubs, tiny diameters,
+    and the robust-yet-fragile signature. Most real systems are a laminate of both, and the
+    grown layer usually dominates the dynamics.</p>
+
+  <p class="body"><b style="color:var(--ink)">Respect the shortcut budget.</b> Distance in a
+    clustered network is destroyed by a handful of long-range links — so a few express routes buy
+    almost all the reachability money can buy, and conversely, no amount of local thickening will
+    contain a spread while shortcuts remain. Whether you are connecting or quarantining, the
+    long-range edges are the entire game.</p>
+
+  <div class="rule"><b>Nodes are what a network is made of. Shape is what it does.</b>
+    <span class="why">Every experiment above ran on anonymous dots, and every result — the
+    collapse of distance, the scale-free tail, the robust-yet-fragile trade, the invisible bridge
+    — came out of the wiring alone. That is the discipline's one great transferable claim: before
+    you study what flows through a network, study the thing it flows through. The shape was there
+    first, and the shape decides.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #E8B24A3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#E8B24A;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../leverage/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8B24A1F"><span style="color:#55D6FF">Leverage</span><span style="opacity:.62"> &mdash; where to push a network</span></a>
+    <a href="../overload/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8B24A1F"><span style="color:#FF7A4D">Overload</span><span style="opacity:.62"> &mdash; how failure travels</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8B24A1F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; grown, not designed</span></a>
+    <a href="../strange-loop/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8B24A1F"><span style="color:#5FD4C4">Strange Loop</span><span style="opacity:.62"> &mdash; structure without a plan</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8B24A1F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; connection has a critical point</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#E8B24A">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Weave</b> — a course on network topology, in an open
+  collection of interactive explanations. Sources &amp; further wonder: D. J. Watts &amp; S. H.
+  Strogatz, &ldquo;Collective dynamics of &lsquo;small-world&rsquo; networks&rdquo; (Nature, 1998);
+  A.-L. Barab&aacute;si &amp; R. Albert, &ldquo;Emergence of scaling in random networks&rdquo;
+  (Science, 1999); R. Albert, H. Jeong &amp; A.-L. Barab&aacute;si, &ldquo;Error and attack
+  tolerance of complex networks&rdquo; (Nature, 2000); L. C. Freeman, &ldquo;A set of measures of
+  centrality based on betweenness&rdquo; (Sociometry, 1977); S. Milgram's small-world experiment
+  (1967); and Euler's seven bridges of K&ouml;nigsberg (1736), where a city's shape first became a
+  graph. Every number on this page is measured, not scripted: path lengths and diameters by
+  breadth-first search, clustering by triangle counts, degree slopes by live least-squares fits,
+  component sizes by BFS over the survivors, betweenness by counting geodesics from every
+  source.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+var AC='#E8B24A', CY='#56C8F0', VI='#B98CFF', LI='#A8D94A', DIM='#8E89A6', FAINT='#2A2542';
+
+// ==== GRAPH CORE (pure, DOM-free — extracted and unit-verified in node) ====
+function mkRng(seed){var t=seed>>>0;return function(){t+=0x6D2B79F5;var r=Math.imul(t^t>>>15,1|t);
+  r^=r+Math.imul(r^r>>>7,61|r);return((r^(r>>>14))>>>0)/4294967296;};}
+function newAdj(n){var a=[],i;for(i=0;i<n;i++)a.push([]);return a;}
+function addEdge(adj,a,b){adj[a].push(b);adj[b].push(a);}
+function hasEdge(adj,a,b){return adj[a].indexOf(b)>=0;}
+function delEdge(adj,a,b){var i=adj[a].indexOf(b);if(i>=0)adj[a].splice(i,1);
+  i=adj[b].indexOf(a);if(i>=0)adj[b].splice(i,1);}
+function edgeList(adj){var es=[],i,x;for(i=0;i<adj.length;i++)for(x=0;x<adj[i].length;x++)
+  if(adj[i][x]>i)es.push([i,adj[i][x]]);return es;}
+function ringLattice(n,k){var adj=newAdj(n),i,j;
+  for(j=1;j<=k/2;j++)for(i=0;i<n;i++)addEdge(adj,i,(i+j)%n);return adj;}
+function wsGraph(n,k,beta,rng){
+  var adj=ringLattice(n,k),i,j;
+  for(j=1;j<=k/2;j++)for(i=0;i<n;i++){
+    if(rng()<beta){
+      var b=(i+j)%n,t,g=0;
+      do{t=Math.floor(rng()*n);g++;}while((t===i||hasEdge(adj,i,t))&&g<60);
+      if(g<60){delEdge(adj,i,b);addEdge(adj,i,t);}
+    }
+  }
+  return adj;
+}
+function bfsFill(adj,src,dist,queue){ // dist prefilled -1; returns count reached
+  var head=0,tail=0;dist[src]=0;queue[tail++]=src;
+  while(head<tail){var v=queue[head++],nb=adj[v];
+    for(var x=0;x<nb.length;x++){var u=nb[x];if(dist[u]<0){dist[u]=dist[v]+1;queue[tail++]=u;}}}
+  return tail;
+}
+function pathStats(adj,maxSrc){ // mean shortest path over reachable pairs + diameter
+  var n=adj.length,dist=new Int32Array(n),queue=new Int32Array(n);
+  var stride=(maxSrc&&n>maxSrc)?Math.ceil(n/maxSrc):1;
+  var sum=0,cnt=0,diam=0,s,i,used=0;
+  for(s=0;s<n;s+=stride){used++;dist.fill(-1);bfsFill(adj,s,dist,queue);
+    for(i=0;i<n;i++){var d=dist[i];if(d>0){sum+=d;cnt++;if(d>diam)diam=d;}}}
+  return {L:cnt?sum/cnt:0,diam:diam,used:used};
+}
+function clusteringCoef(adj){
+  var n=adj.length,mark=new Int32Array(n),stamp=0,sum=0,cnt=0,v,i,x;
+  for(v=0;v<n;v++){var nb=adj[v],d=nb.length;if(d<2)continue;
+    stamp++;for(i=0;i<d;i++)mark[nb[i]]=stamp;
+    var links=0;
+    for(i=0;i<d;i++){var nb2=adj[nb[i]];
+      for(x=0;x<nb2.length;x++)if(mark[nb2[x]]===stamp)links++;}
+    sum+=links/(d*(d-1));cnt++; // links counts ordered pairs => C = links/(d(d-1))
+  }
+  return cnt?sum/cnt:0;
+}
+function giantSize(adj,alive){ // largest component + component count (over alive nodes)
+  var n=adj.length,seen=new Uint8Array(n),q=new Int32Array(n),best=0,comps=0,s;
+  for(s=0;s<n;s++){if(seen[s]||(alive&&!alive[s]))continue;comps++;
+    var head=0,tail=0;seen[s]=1;q[tail++]=s;
+    while(head<tail){var v=q[head++],nb=adj[v];
+      for(var x=0;x<nb.length;x++){var u=nb[x];if(!seen[u]&&(!alive||alive[u])){seen[u]=1;q[tail++]=u;}}}
+    if(tail>best)best=tail;}
+  return {giant:best,comps:comps};
+}
+function mkGrower(N,m,pref,seed){ // Barabasi-Albert (pref) or uniform-random attachment
+  var rng=mkRng(seed),adj=newAdj(N),ends=[],v0=m+1,i,j;
+  for(i=0;i<v0;i++)for(j=i+1;j<v0;j++){addEdge(adj,i,j);ends.push(i,j);}
+  var v=v0;
+  return {adj:adj,cur:function(){return v;},done:function(){return v>=N;},
+    grow:function(count){
+      for(var c=0;c<count&&v<N;c++){
+        var chosen=[],g=0;
+        while(chosen.length<m&&g<300){g++;
+          var t=pref?ends[Math.floor(rng()*ends.length)]:Math.floor(rng()*v);
+          if(t!==v&&chosen.indexOf(t)<0)chosen.push(t);}
+        for(var x=0;x<chosen.length;x++){addEdge(adj,v,chosen[x]);ends.push(v,chosen[x]);}
+        v++;
+      }
+    }};
+}
+function growGraph(N,m,pref,seed){var g=mkGrower(N,m,pref,seed);g.grow(N);return g.adj;}
+function degreesOf(adj,upto){var n=upto||adj.length,d=new Int32Array(n),i;
+  for(i=0;i<n;i++)d[i]=adj[i].length;return d;}
+function ccdfFit(deg,kmin){ // cumulative degree distribution P(K>=k) + log-log least-squares fit
+  var n=deg.length,maxk=0,i;
+  for(i=0;i<n;i++)if(deg[i]>maxk)maxk=deg[i];
+  if(maxk<kmin)return {pts:[],slope:0,icept:0,r2:0,maxk:maxk};
+  var cnt=new Float64Array(maxk+2);
+  for(i=0;i<n;i++)cnt[deg[i]]++;
+  var pts=[],tail=0,k;
+  for(k=maxk;k>=1;k--){tail+=cnt[k];if(cnt[k]>0)pts.unshift([k,tail/n]);}
+  var sx=0,sy=0,sxx=0,sxy=0,syy=0,n2=0;
+  for(i=0;i<pts.length;i++){if(pts[i][0]<kmin)continue;
+    var lx=Math.log(pts[i][0])/Math.LN10,ly=Math.log(pts[i][1])/Math.LN10;
+    sx+=lx;sy+=ly;sxx+=lx*lx;sxy+=lx*ly;syy+=ly*ly;n2++;}
+  var slope=0,icept=0,r2=0;
+  if(n2>2){var den=n2*sxx-sx*sx;
+    if(den>0){slope=(n2*sxy-sx*sy)/den;icept=(sy-slope*sx)/n2;
+      var rd=(n2*sxx-sx*sx)*(n2*syy-sy*sy);
+      if(rd>0){var r=(n2*sxy-sx*sy)/Math.sqrt(rd);r2=r*r;}}}
+  return {pts:pts,slope:slope,icept:icept,r2:r2,maxk:maxk};
+}
+function brandes(adj){ // betweenness centrality, unweighted (Brandes 2001)
+  var n=adj.length,bc=new Float64Array(n),s,i,x;
+  var dist=new Int32Array(n),sigma=new Float64Array(n),delta=new Float64Array(n),
+      q=new Int32Array(n),preds=[];
+  for(i=0;i<n;i++)preds.push([]);
+  for(s=0;s<n;s++){
+    dist.fill(-1);sigma.fill(0);delta.fill(0);
+    for(i=0;i<n;i++)preds[i].length=0;
+    dist[s]=0;sigma[s]=1;var head=0,tail=0;q[tail++]=s;
+    while(head<tail){var v=q[head++],nb=adj[v];
+      for(x=0;x<nb.length;x++){var u=nb[x];
+        if(dist[u]<0){dist[u]=dist[v]+1;q[tail++]=u;}
+        if(dist[u]===dist[v]+1){sigma[u]+=sigma[v];preds[u].push(v);}}}
+    for(i=tail-1;i>0;i--){var w=q[i],pw=preds[w];
+      for(x=0;x<pw.length;x++){var p=pw[x];
+        delta[p]+=(sigma[p]/sigma[w])*(1+delta[w]);}
+      bc[w]+=delta[w];}
+  }
+  for(i=0;i<n;i++)bc[i]/=2; // undirected: each pair counted twice
+  return bc;
+}
+function centGraph(){ // two dense 8-clusters joined only through node 16 (the bridge)
+  var adj=newAdj(17),i,j,base;
+  for(base=0;base<=8;base+=8){
+    for(i=0;i<8;i++)for(j=i+1;j<8;j++){
+      var d=Math.min(j-i,8-(j-i));
+      if(d<=3)addEdge(adj,base+i,base+j);
+    }
+  }
+  addEdge(adj,16,0);addEdge(adj,16,4);addEdge(adj,16,8);addEdge(adj,16,12);
+  return adj;
+}
+function mkRemoval(adj,n,targeted,seed){ // stepwise dismantling; giant recomputed per batch
+  var alive=new Uint8Array(n),degs=new Int32Array(n),order=new Int32Array(n),i;
+  for(i=0;i<n;i++){alive[i]=1;degs[i]=adj[i].length;order[i]=i;}
+  var rng=mkRng(seed);
+  for(i=n-1;i>0;i--){var j=Math.floor(rng()*(i+1)),t=order[i];order[i]=order[j];order[j]=t;}
+  var removed=0,idx=0,g0=giantSize(adj,alive).giant;
+  var pts=[[0,g0/n]];
+  return {pts:pts,done:function(){return removed>=n;},
+    step:function(batch){
+      for(var b=0;b<batch&&removed<n;b++){
+        var pick=-1;
+        if(targeted){var bd=-1;
+          for(var v=0;v<n;v++)if(alive[v]&&degs[v]>bd){bd=degs[v];pick=v;}}
+        else{while(idx<n&&!alive[order[idx]])idx++;pick=order[idx];}
+        if(pick<0)break;
+        alive[pick]=0;removed++;
+        var nb=adj[pick];
+        for(var x=0;x<nb.length;x++)if(alive[nb[x]])degs[nb[x]]--;
+        degs[pick]=-1;
+      }
+      pts.push([removed/n,giantSize(adj,alive).giant/n]);
+    }};
+}
+function collapseFrac(pts,thresh){for(var i=0;i<pts.length;i++)
+  if(pts[i][1]<=thresh)return pts[i][0];return 1;}
+// ==== END GRAPH CORE ====
+
+// ---- shared drawing helpers ----
+function ringPos(n,cx,cy,r){var p=[],i;for(i=0;i<n;i++){var a=i/n*2*Math.PI-Math.PI/2;
+  p.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return p;}
+function line(g,a,b){g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+function dot(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+
+// ============ 01 SANDBOX ============
+(function(){
+  var cv=R('c1'),out=R('c1r');
+  var pts=[],adj=newAdj(0),sel=-1;
+  function preset(kind){
+    pts=[];adj=newAdj(0);sel=-1;
+    var W=cv.clientWidth||640,H=320,i;
+    if(kind==='ring'){
+      var p=ringPos(12,W/2,H/2,Math.min(W,H)*0.36);
+      for(i=0;i<12;i++)pts.push(p[i]);
+      adj=newAdj(12);for(i=0;i<12;i++)addEdge(adj,i,(i+1)%12);
+    } else if(kind==='tree'){
+      adj=newAdj(13);
+      var rows=[[0],[1,2],[3,4,5,6],[7,8,9,10,11,12]];
+      for(var rI=0;rI<rows.length;rI++)for(i=0;i<rows[rI].length;i++){
+        pts[rows[rI][i]]=[W*(i+1)/(rows[rI].length+1),50+rI*(H-96)/3];}
+      for(i=1;i<13;i++)addEdge(adj,i,(i-1)>>1);
+    } else if(kind==='two'){
+      adj=newAdj(12);
+      var pa=ringPos(6,W*0.27,H/2,Math.min(W,H)*0.26),pb=ringPos(6,W*0.73,H/2,Math.min(W,H)*0.26);
+      for(i=0;i<6;i++){pts[i]=pa[i];pts[6+i]=pb[i];}
+      for(i=0;i<6;i++){addEdge(adj,i,(i+1)%6);addEdge(adj,6+i,6+(i+1)%6);}
+      addEdge(adj,0,3);addEdge(adj,7,10);
+    }
+    draw();
+  }
+  function nEdges(){var s=0,i;for(i=0;i<adj.length;i++)s+=adj[i].length;return s/2;}
+  function draw(){
+    var g=fit(cv,320),W=cv.width,H=cv.height,i,x;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#3A3557';g.lineWidth=1.2;
+    for(i=0;i<adj.length;i++)for(x=0;x<adj[i].length;x++)
+      if(adj[i][x]>i)line(g,pts[i],pts[adj[i][x]]);
+    for(i=0;i<pts.length;i++){
+      dot(g,pts[i][0],pts[i][1],7,adj[i].length?AC:DIM);
+      if(i===sel){g.strokeStyle='#fff';g.lineWidth=2;
+        g.beginPath();g.arc(pts[i][0],pts[i][1],11,0,7);g.stroke();}
+    }
+    g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+    g.fillText('click empty space: add node — click node then node: toggle edge',12,H-12);
+    var n=pts.length,m=nEdges();
+    if(!n){out.innerHTML='<b>empty graph</b> — click the canvas to begin, or load a preset.';return;}
+    var gi=giantSize(adj,null),st=pathStats(adj,null);
+    out.innerHTML='nodes <b>'+n+'</b> &nbsp; edges <b>'+m+'</b> &nbsp; mean degree <b class="ac">'+
+      (n?(2*m/n).toFixed(2):'0')+'</b> &nbsp; components <b class="cy">'+gi.comps+'</b>'+
+      ' &nbsp; diameter <b class="vi">'+(st.diam||'&mdash;')+'</b>'+
+      ' &nbsp; mean path <b class="li">'+(st.L?st.L.toFixed(2):'&mdash;')+'</b>'+
+      '<br><span style="color:#5F5A7C">diameter &amp; mean path: BFS from every node, longest / average shortest path over connected pairs.</span>';
+  }
+  cv.addEventListener('click',function(e){
+    var rect=cv.getBoundingClientRect(),
+        x=(e.clientX-rect.left)*(cv.width/rect.width),
+        y=(e.clientY-rect.top)*(cv.height/rect.height),i;
+    var hit=-1;
+    for(i=0;i<pts.length;i++)if(Math.hypot(pts[i][0]-x,pts[i][1]-y)<14){hit=i;break;}
+    if(hit>=0){
+      if(sel<0||sel===hit)sel=(sel===hit)?-1:hit;
+      else{if(hasEdge(adj,sel,hit))delEdge(adj,sel,hit);else addEdge(adj,sel,hit);sel=hit;}
+    } else {
+      if(pts.length>=80)return;
+      pts.push([x,y]);adj.push([]);
+      if(sel>=0)addEdge(adj,sel,pts.length-1);
+      sel=pts.length-1;
+    }
+    draw();
+  });
+  R('b1ring').addEventListener('click',function(){preset('ring');});
+  R('b1tree').addEventListener('click',function(){preset('tree');});
+  R('b1two').addEventListener('click',function(){preset('two');});
+  R('b1cl').addEventListener('click',function(){preset('clear');});
+  window.addEventListener('resize',draw);
+  setTimeout(function(){preset('two');},0);
+})();
+
+// ============ 02 WATTS-STROGATZ SWEEP ============
+(function(){
+  var cv=R('c2'),out=R('c2r'),rb=R('r2b'),ob=R('o2b'),bnew=R('b2new');
+  var N=200,K=6,SEEDS=3,DN=60,DK=4; // metric graph vs display graph
+  var BETAS=[0.0001,0.0002,0.0005,0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5,1];
+  var L0,C0,res=[],task=0,seedBase=100,dispSeed=7,timer=null;
+  (function(){var lat=ringLattice(N,K);L0=pathStats(lat,null).L;C0=clusteringCoef(lat);})();
+  function betaOf(v){return Math.pow(10,-4+4*v/100);}
+  function curBeta(){return betaOf(+rb.value);}
+  function measure(beta,seed){var g=wsGraph(N,K,beta,mkRng(seed));
+    return {L:pathStats(g,null).L,C:clusteringCoef(g)};}
+  function startSweep(){
+    res=[];for(var i=0;i<BETAS.length;i++)res.push({sL:0,sC:0,k:0});
+    task=0;
+    if(timer)clearInterval(timer);
+    timer=setInterval(function(){ // one (beta,seed) measurement per tick — page never blocks
+      if(task>=BETAS.length*SEEDS){clearInterval(timer);timer=null;draw();return;}
+      var bi=Math.floor(task/SEEDS),si=task%SEEDS;
+      var m=measure(BETAS[bi],seedBase+task);
+      res[bi].sL+=m.L;res[bi].sC+=m.C;res[bi].k++;task++;
+      draw();
+    },30);
+  }
+  function sweepAt(beta){ // nearest completed sweep point
+    var best=-1,bd=1e9;
+    for(var i=0;i<BETAS.length;i++)if(res[i]&&res[i].k===SEEDS){
+      var d=Math.abs(Math.log(BETAS[i]/beta));if(d<bd){bd=d;best=i;}}
+    return best;
+  }
+  function draw(){
+    var g=fit(cv,340),W=cv.width,H=cv.height,i;
+    g.clearRect(0,0,W,H);
+    var beta=curBeta();
+    ob.textContent=beta<0.001?beta.toExponential(1):beta.toFixed(beta<0.01?4:3);
+    // ---- left: display network ----
+    var LW=Math.min(W*0.42,H),cx=LW/2,cy=H/2,r=Math.min(LW,H)/2-26;
+    var dg=wsGraph(DN,DK,beta,mkRng(dispSeed)),pos=ringPos(DN,cx,cy,r),sc=0;
+    for(i=0;i<DN;i++)for(var x=0;x<dg[i].length;x++){var u=dg[i][x];
+      if(u>i){var dd=Math.min(Math.abs(u-i),DN-Math.abs(u-i));
+        if(dd<=DK/2){g.strokeStyle='rgba(142,137,166,.35)';g.lineWidth=1;line(g,pos[i],pos[u]);}
+        else{g.strokeStyle='rgba(232,178,74,.75)';g.lineWidth=1.3;line(g,pos[i],pos[u]);sc++;}}}
+    for(i=0;i<DN;i++)dot(g,pos[i][0],pos[i][1],2.4,'#CFC8E4');
+    g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+    g.fillText(sc+' shortcut'+(sc===1?'':'s')+' / '+(DN*DK/2)+' edges',12,H-12);
+    // ---- right: sweep plot ----
+    var mx=LW+34,mw=W-mx-16,my=26,mh=H-my-40;
+    if(mw>80){
+      g.strokeStyle='#232038';g.lineWidth=1;g.strokeRect(mx,my,mw,mh);
+      var PX=function(b){return mx+(Math.log(b)/Math.LN10+4)/4*mw;},
+          PY=function(v){return my+mh-Math.min(v,1.05)/1.05*mh;};
+      g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+      for(i=-4;i<=0;i++){var tx=PX(Math.pow(10,i));
+        g.strokeStyle='#1A1730';g.beginPath();g.moveTo(tx,my);g.lineTo(tx,my+mh);g.stroke();
+        g.fillText(i===0?'β=1':'1e'+i,tx-12,my+mh+14);}
+      g.fillText('1.0 —',mx-34,PY(1)+3);g.fillText('0.5 —',mx-34,PY(0.5)+3);g.fillText('0 —',mx-24,PY(0)+3);
+      // slider marker
+      g.strokeStyle='rgba(239,234,246,.25)';g.setLineDash([3,4]);
+      g.beginPath();g.moveTo(PX(beta),my);g.lineTo(PX(beta),my+mh);g.stroke();g.setLineDash([]);
+      var series=[['L',AC,function(rr){return rr.sL/rr.k/L0;}],
+                  ['C',CY,function(rr){return rr.sC/rr.k/C0;}]];
+      for(var s2=0;s2<2;s2++){
+        g.strokeStyle=series[s2][1];g.lineWidth=1.8;g.beginPath();var started=false;
+        for(i=0;i<BETAS.length;i++){if(res[i]&&res[i].k===SEEDS){
+          var px=PX(BETAS[i]),py=PY(series[s2][2](res[i]));
+          if(started)g.lineTo(px,py);else{g.moveTo(px,py);started=true;}}}
+        g.stroke();
+        for(i=0;i<BETAS.length;i++)if(res[i]&&res[i].k===SEEDS)
+          dot(g,PX(BETAS[i]),PY(series[s2][2](res[i])),2.6,series[s2][1]);
+      }
+      g.fillStyle=AC;g.fillText('L(β)/L(0)',mx+8,my+14);
+      g.fillStyle=CY;g.fillText('C(β)/C(0)',mx+8,my+28);
+    }
+    // ---- readout ----
+    var m=measure(beta,seedBase+991);
+    var doneN=0;for(i=0;i<BETAS.length;i++)if(res[i]&&res[i].k===SEEDS)doneN++;
+    var html='lattice baseline (β=0, n='+N+', k='+K+'): L₀ <b>'+L0.toFixed(2)+'</b> hops &nbsp; C₀ <b>'+C0.toFixed(3)+'</b>'+
+      '<br>at your β: L <b class="ac">'+m.L.toFixed(2)+'</b> (= <b class="ac">'+(m.L/L0).toFixed(2)+'</b>×L₀)'+
+      ' &nbsp; C <b class="cy">'+m.C.toFixed(3)+'</b> (= <b class="cy">'+(m.C/C0).toFixed(2)+'</b>×C₀)';
+    var i1=sweepAt(0.01);
+    if(doneN<BETAS.length)html+='<br><span style="color:#5F5A7C">sweeping… '+doneN+'/'+BETAS.length+' β values measured ('+SEEDS+' networks each, BFS from all '+N+' nodes).</span>';
+    else if(i1>=0){var rr=res[i1];
+      html+='<br><span style="color:#5F5A7C">sweep complete — at β='+BETAS[i1]+': L/L₀='+(rr.sL/rr.k/L0).toFixed(2)+
+        ' while C/C₀='+(rr.sC/rr.k/C0).toFixed(2)+'. One rewired edge in a hundred, and the world is already small.</span>';}
+    out.innerHTML=html;
+  }
+  rb.addEventListener('input',draw);
+  bnew.addEventListener('click',function(){dispSeed=Math.floor(Math.random()*1e6);
+    seedBase=Math.floor(Math.random()*1e6);startSweep();draw();});
+  window.addEventListener('resize',draw);
+  setTimeout(function(){startSweep();draw();},0);
+})();
+
+// ============ 03 BFS SHELLS ============
+(function(){
+  var cv=R('c3'),out=R('c3r'),bl=R('b3lat'),bs=R('b3sw'),bgo=R('b3go');
+  var N=150,K=4,mode='lat',src=0,adj=null,dist=null,hop=0,maxHop=0,shells=[],timer=null;
+  var SHELLC=[AC,CY,VI,LI,'#F08FB0','#7BE0C8'];
+  function build(){
+    adj=(mode==='lat')?ringLattice(N,K):wsGraph(N,K,0.05,mkRng(11));
+    var d=new Int32Array(N);d.fill(-1);
+    bfsFill(adj,src,d,new Int32Array(N));
+    dist=d;maxHop=0;shells=[];
+    for(var i=0;i<N;i++)if(d[i]>maxHop)maxHop=d[i];
+    for(i=0;i<=maxHop;i++)shells.push(0);
+    for(i=0;i<N;i++)if(d[i]>=0)shells[d[i]]++;
+  }
+  function replay(){hop=0;if(timer)clearInterval(timer);
+    timer=setInterval(function(){hop++;draw();
+      if(hop>=maxHop){clearInterval(timer);timer=null;}},550);
+    draw();}
+  function draw(){
+    var g=fit(cv,340),W=cv.width,H=cv.height,i;
+    g.clearRect(0,0,W,H);
+    var cx=W/2,cy=H/2,r=Math.min(W,H)/2-28,pos=ringPos(N,cx,cy,r);
+    for(i=0;i<N;i++)for(var x=0;x<adj[i].length;x++){var u=adj[i][x];
+      if(u>i){var reached=dist[i]<=hop&&dist[u]<=hop&&dist[i]>=0&&dist[u]>=0;
+        var dd=Math.min(Math.abs(u-i),N-Math.abs(u-i));
+        g.strokeStyle=reached?(dd>K/2?'rgba(232,178,74,.7)':'rgba(142,137,166,.45)')
+                             :(dd>K/2?'rgba(232,178,74,.18)':'rgba(142,137,166,.12)');
+        g.lineWidth=reached?1.3:1;line(g,pos[i],pos[u]);}}
+    for(i=0;i<N;i++){
+      var d=dist[i];
+      if(d===0)dot(g,pos[i][0],pos[i][1],5,'#FFFFFF');
+      else if(d>0&&d<=hop)dot(g,pos[i][0],pos[i][1],3.2,SHELLC[(d-1)%SHELLC.length]);
+      else dot(g,pos[i][0],pos[i][1],2,FAINT);
+    }
+    g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+    g.fillText('white = source — click any node to move it',12,H-12);
+    // readout
+    var cum=1,rows=[],reach=1;
+    for(i=1;i<=maxHop;i++){if(i<=hop)reach+=shells[i];}
+    for(i=1;i<=Math.min(hop,maxHop);i++){cum+=shells[i];
+      rows.push('h'+i+':+'+shells[i]+'&rarr;<b>'+cum+'</b>');}
+    var sum=0,cnt=0;for(i=0;i<N;i++)if(dist[i]>0){sum+=dist[i];cnt++;}
+    var pk=1;for(i=1;i<=maxHop;i++)if(shells[i]>shells[pk])pk=i;
+    var gf=0,gn=0;for(i=2;i<=pk;i++)if(shells[i-1]>0){gf+=shells[i]/shells[i-1];gn++;}
+    if(!gn){gf=1;gn=1;}
+    out.innerHTML='<b>'+(mode==='lat'?'ring lattice':'small world (β=0.05)')+'</b> — hop <b>'+hop+'</b>/'+maxHop+
+      ' &nbsp; reached <b class="ac">'+reach+'</b>/'+N+
+      ' &nbsp; mean path from source <b class="cy">'+(cnt?(sum/cnt).toFixed(2):'—')+'</b>'+
+      ' &nbsp; shell growth ×<b class="vi">'+(gn?(gf/gn).toFixed(2):'—')+'</b>'+
+      '<br><span class="mono" style="font-size:11.5px">'+(rows.length?rows.join(' &nbsp; '):'press replay or wait — shells land every half second')+'</span>'+
+      '<br><span style="color:#5F5A7C">'+(mode==='lat'
+        ?'every shell is the same size: +'+K+' per hop, a ripple. The far side is '+maxHop+' hops out.'
+        :'shells multiply through the shortcuts — the whole ring is inside '+maxHop+' hops. Same 150 nodes, same '+(N*K/2)+' edges.')+'</span>';
+  }
+  function setMode(m2){mode=m2;bl.classList.toggle('on',m2==='lat');bs.classList.toggle('on',m2==='sw');
+    build();replay();}
+  cv.addEventListener('click',function(e){
+    var rect=cv.getBoundingClientRect(),
+        x=(e.clientX-rect.left)*(cv.width/rect.width),
+        y=(e.clientY-rect.top)*(cv.height/rect.height);
+    var cx=cv.width/2,cy=cv.height/2,r=Math.min(cv.width,cv.height)/2-28,pos=ringPos(N,cx,cy,r);
+    var best=-1,bd=1e9;
+    for(var i=0;i<N;i++){var d=Math.hypot(pos[i][0]-x,pos[i][1]-y);if(d<bd){bd=d;best=i;}}
+    if(bd<26){src=best;build();replay();}
+  });
+  bl.addEventListener('click',function(){setMode('lat');});
+  bs.addEventListener('click',function(){setMode('sw');});
+  bgo.addEventListener('click',replay);
+  window.addEventListener('resize',draw);
+  build();setTimeout(replay,0);
+})();
+
+// ============ 04 PREFERENTIAL ATTACHMENT ============
+(function(){
+  var cv=R('c4'),out=R('c4r'),bgo=R('b4go');
+  var N=600,M=2,gp,gr,timer=null,seed=42;
+  function start(){
+    gp=mkGrower(N,M,true,seed);gr=mkGrower(N,M,false,seed+1);
+    if(timer)clearInterval(timer);
+    timer=setInterval(function(){
+      gp.grow(12);gr.grow(12);draw();
+      if(gp.done()&&gr.done()){clearInterval(timer);timer=null;draw();}
+    },90);
+  }
+  function draw(){
+    var g=fit(cv,340),W=cv.width,H=cv.height,i,x;
+    g.clearRect(0,0,W,H);
+    var n=gp.cur(),dp=degreesOf(gp.adj,n),dr=degreesOf(gr.adj,gr.cur());
+    // ---- left: the preferential graph, spiral layout, size = degree ----
+    var LW=Math.min(W*0.44,H+40),cx=LW/2,cy=H/2,RD=Math.min(LW,H)/2-18;
+    var pos=[];
+    for(i=0;i<n;i++){var a=i*2.399963,rr=Math.sqrt((i+1)/N)*RD;
+      pos.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)]);}
+    g.strokeStyle='rgba(232,178,74,.10)';g.lineWidth=1;
+    for(i=0;i<n;i++)for(x=0;x<gp.adj[i].length;x++){var u=gp.adj[i][x];
+      if(u>i)line(g,pos[i],pos[u]);}
+    var maxdp=0,maxdr=0;
+    for(i=0;i<dp.length;i++)if(dp[i]>maxdp)maxdp=dp[i];
+    for(i=0;i<dr.length;i++)if(dr[i]>maxdr)maxdr=dr[i];
+    for(i=0;i<n;i++)dot(g,pos[i][0],pos[i][1],1.2+1.5*Math.sqrt(dp[i]),
+      dp[i]>=maxdp*0.6&&maxdp>8?AC:'rgba(207,200,228,.75)');
+    g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+    g.fillText('preferential graph — dot area tracks degree',12,H-12);
+    // ---- right: log-log cumulative degree distributions + fits ----
+    var fp=ccdfFit(dp,M),fr=ccdfFit(dr,M);
+    var mx=LW+40,mw=W-mx-18,my=24,mh=H-my-40;
+    if(mw>80){
+      g.strokeStyle='#232038';g.strokeRect(mx,my,mw,mh);
+      var kmaxL=Math.log(Math.max(fp.maxk,fr.maxk,10))/Math.LN10,ySpan=3.2;
+      var PX=function(k){return mx+(Math.log(k)/Math.LN10)/kmaxL*mw;},
+          PY=function(c){return my-Math.max(Math.log(Math.max(c,1e-4))/Math.LN10,-ySpan)/ySpan*mh;};
+      g.fillStyle='#5F5A7C';
+      g.fillText('log k →',mx+mw-44,my+mh+14);g.fillText('P(deg ≥ k) ↑ (log)',mx+4,my+mh+14);
+      var both=[[fp,AC],[fr,CY]];
+      for(var s2=0;s2<2;s2++){var f=both[s2][0],col=both[s2][1];
+        for(i=0;i<f.pts.length;i++)dot(g,PX(f.pts[i][0]),PY(f.pts[i][1]),3,col);
+        if(f.pts.length>2){ // fitted line across the fitted range
+          var k1=f.pts[0][0],k2=f.pts[f.pts.length-1][0];
+          var y1=Math.pow(10,f.icept+f.slope*Math.log(k1)/Math.LN10),
+              y2=Math.pow(10,f.icept+f.slope*Math.log(k2)/Math.LN10);
+          g.strokeStyle=col;g.lineWidth=1;g.setLineDash([4,4]);
+          line(g,[PX(k1),PY(y1)],[PX(k2),PY(y2)]);g.setLineDash([]);
+        }}
+      g.fillStyle=AC;g.fillText('preferential  slope '+fp.slope.toFixed(2),mx+8,my+14);
+      g.fillStyle=CY;g.fillText('random ctrl  slope '+fr.slope.toFixed(2),mx+8,my+28);
+    }
+    out.innerHTML='grown <b>'+n+'</b>/'+N+' nodes ('+M+' links each) &nbsp; biggest hub: '+
+      'preferential <b class="ac">'+maxdp+'</b> links vs random control <b class="cy">'+maxdr+'</b>'+
+      '<br>log-log fit of P(deg&ge;k) — preferential slope <b class="ac">'+fp.slope.toFixed(2)+'</b> (R² '+fp.r2.toFixed(3)+
+      ', so p(k)&#8733;k<sup>&minus;&gamma;</sup> with &gamma;&asymp;'+(1-fp.slope).toFixed(1)+')'+
+      ' &nbsp; random slope <b class="cy">'+fr.slope.toFixed(2)+'</b> (R² '+fr.r2.toFixed(3)+')'+
+      '<br><span style="color:#5F5A7C">shallow &amp; straight = power law, no typical degree. Steep &amp; curved = exponential: a typical degree exists and hubs are forbidden. Same growth, same edge budget — only the attachment rule differs.</span>';
+  }
+  bgo.addEventListener('click',function(){seed=Math.floor(Math.random()*1e6);start();});
+  window.addEventListener('resize',draw);
+  start();setTimeout(draw,0);
+})();
+
+// ============ 05 ROBUSTNESS ============
+(function(){
+  var cv=R('c5'),out=R('c5r'),bgo=R('b5go');
+  var N=500,M=2,seed=21,runR,runT,timer=null;
+  function start(){
+    var adj=growGraph(N,M,true,seed);
+    runR=mkRemoval(adj,N,false,seed+7);
+    runT=mkRemoval(adj,N,true,seed+7);
+    if(timer)clearInterval(timer);
+    timer=setInterval(function(){ // chunked: 5 removals per run per tick
+      runR.step(5);runT.step(5);draw();
+      if(runR.done()&&runT.done()){clearInterval(timer);timer=null;draw();}
+    },40);
+  }
+  function draw(){
+    var g=fit(cv,320),W=cv.width,H=cv.height,i;
+    g.clearRect(0,0,W,H);
+    var mx=52,my=22,mw=W-mx-20,mh=H-my-44;
+    g.strokeStyle='#232038';g.strokeRect(mx,my,mw,mh);
+    var PX=function(f){return mx+f*mw;},PY=function(f){return my+mh-f*mh;};
+    g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+    g.fillText('fraction of nodes removed →',mx+mw/2-70,my+mh+16);
+    g.fillText('1.0',mx-24,PY(1)+3);g.fillText('0.5',mx-24,PY(0.5)+3);g.fillText('0',mx-14,PY(0)+3);
+    g.fillText('giant component / n ↑',mx+6,my-8);
+    g.strokeStyle='rgba(239,234,246,.15)';g.setLineDash([2,4]);
+    g.beginPath();g.moveTo(mx,PY(0.1));g.lineTo(mx+mw,PY(0.1));g.stroke();g.setLineDash([]);
+    g.fillText('10%',mx+mw-28,PY(0.1)-4);
+    var both=[[runR,CY,'random'],[runT,VI,'targeted']];
+    for(var s2=0;s2<2;s2++){var run=both[s2][0],col=both[s2][1];
+      g.strokeStyle=col;g.lineWidth=1.8;g.beginPath();
+      for(i=0;i<run.pts.length;i++){var p=run.pts[i];
+        if(i)g.lineTo(PX(p[0]),PY(p[1]));else g.moveTo(PX(p[0]),PY(p[1]));}
+      g.stroke();
+      var cf=collapseFrac(run.pts,0.1);
+      if(cf<1||run.done()){g.strokeStyle=col;g.setLineDash([3,4]);
+        g.beginPath();g.moveTo(PX(cf),my);g.lineTo(PX(cf),my+mh);g.stroke();g.setLineDash([]);}
+    }
+    g.fillStyle=CY;g.fillText('random failure',mx+mw-108,my+16);
+    g.fillStyle=VI;g.fillText('targeted attack',mx+mw-108,my+30);
+    var cfr=collapseFrac(runR.pts,0.1),cft=collapseFrac(runT.pts,0.1);
+    var done=runR.done()&&runT.done();
+    out.innerHTML='preferential network, n='+N+', m='+M+' — largest component recomputed by BFS after every 5 removals'+
+      '<br>giant falls below 10%: random failure at <b class="cy">'+(done||cfr<1?(cfr*100).toFixed(0)+'%':'…')+
+      '</b> removed &nbsp; vs &nbsp; targeted attack at <b class="vi">'+(done||cft<1?(cft*100).toFixed(0)+'%':'…')+'</b> removed'+
+      (done?'<br><span style="color:#5F5A7C">the same wiring survives losing '+
+        (cfr*100).toFixed(0)+'% of itself at random, yet shatters after the top '+
+        (cft*100).toFixed(0)+'% of hubs are taken. Robustness and brittleness are one structure seen from two sides.</span>':'');
+  }
+  bgo.addEventListener('click',function(){seed=Math.floor(Math.random()*1e6);start();});
+  window.addEventListener('resize',draw);
+  start();setTimeout(draw,0);
+})();
+
+// ============ 06 CENTRALITY ============
+(function(){
+  var cv=R('c6'),out=R('c6r');
+  var adj=centGraph(),n=17,deg=degreesOf(adj,n),bc=brandes(adj);
+  function layout(cx,cy,scale){
+    var pos=[],i;
+    for(i=0;i<8;i++){var a=i/8*2*Math.PI+Math.PI/8;
+      pos.push([cx-0.62*scale+0.34*scale*Math.cos(a),cy+0.34*scale*Math.sin(a)]);}
+    for(i=0;i<8;i++){a=i/8*2*Math.PI+Math.PI/8;
+      pos.push([cx+0.62*scale+0.34*scale*Math.cos(a),cy+0.34*scale*Math.sin(a)]);}
+    pos.push([cx,cy]);
+    return pos;
+  }
+  function panel(g,x0,w,H,title,size,col){
+    var cx=x0+w/2,cy=H/2-6,scale=Math.min(w*0.72,H*0.9),pos=layout(cx,cy,scale),i,x;
+    g.strokeStyle='rgba(142,137,166,.30)';g.lineWidth=1;
+    for(i=0;i<n;i++)for(x=0;x<adj[i].length;x++)if(adj[i][x]>i)line(g,pos[i],pos[adj[i][x]]);
+    for(i=0;i<n;i++){
+      var r=size(i);
+      dot(g,pos[i][0],pos[i][1],r,i===16?col:'#CFC8E4');
+      if(i===16){g.strokeStyle=col;g.lineWidth=1.4;
+        g.beginPath();g.arc(pos[i][0],pos[i][1],r+3.5,0,7);g.stroke();}
+    }
+    g.fillStyle='#5F5A7C';g.font='10px ui-monospace,monospace';
+    g.fillText(title,x0+10,22);
+    g.fillStyle=col;g.fillText('the bridge',pos[16][0]-26,pos[16][1]-size(16)-9);
+  }
+  function draw(){
+    var g=fit(cv,320),W=cv.width,H=cv.height;
+    g.clearRect(0,0,W,H);
+    var half=W/2;
+    g.strokeStyle='#232038';g.beginPath();g.moveTo(half,10);g.lineTo(half,H-10);g.stroke();
+    var maxd=0,maxb=0,i;
+    for(i=0;i<n;i++){if(deg[i]>maxd)maxd=deg[i];if(bc[i]>maxb)maxb=bc[i];}
+    panel(g,0,half,H,'size = DEGREE (edges touching)',
+      function(i2){return 3+9*deg[i2]/maxd;},CY);
+    panel(g,half,half,H,'size = BETWEENNESS (paths through)',
+      function(i2){return 3+13*Math.sqrt(bc[i2]/maxb);},AC);
+    // ranking readout
+    var idx=[];for(i=0;i<n;i++)idx.push(i);
+    var byD=idx.slice().sort(function(a,b){return deg[b]-deg[a];}),
+        byB=idx.slice().sort(function(a,b){return bc[b]-bc[a];});
+    var rankD=byD.indexOf(16)+1,rankB=byB.indexOf(16)+1;
+    function nm(i2){return i2===16?'<b class="ac">bridge</b>':(i2<8?'A'+i2:'B'+(i2-8));}
+    var t3d=[],t3b=[];
+    for(i=0;i<3;i++){t3d.push(nm(byD[i])+' ('+deg[byD[i]]+')');
+      t3b.push(nm(byB[i])+' ('+bc[byB[i]].toFixed(0)+')');}
+    out.innerHTML='the bridge: degree <b class="cy">'+deg[16]+'</b> (rank '+rankD+'/'+n+' — the fewest edges on the board)'+
+      ' &nbsp; betweenness <b class="ac">'+bc[16].toFixed(0)+'</b> (rank <b class="ac">'+rankB+'</b>/'+n+')'+
+      '<br>top by degree: '+t3d.join(' &middot; ')+' &nbsp;&nbsp; top by betweenness: '+t3b.join(' &middot; ')+
+      '<br><span style="color:#5F5A7C">betweenness computed live by Brandes&rsquo; algorithm — BFS from all 17 sources, geodesics counted through every node. All 64 cross-cluster shortest paths run through the bridge; no cluster node carries even half as many.</span>';
+  }
+  window.addEventListener('resize',draw);
+  setTimeout(draw,0);draw();
+})();
+</script>
+</body>
+</html>

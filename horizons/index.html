@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizons — an interactive course in relativity and the shape of time</title>
+<meta name="description" content="Special relativity from the ground up: why the speed of light is really the speed of causality, why there is no universal now, how time and space trade into each other, the invariant interval, the lightcone, and the block universe.">
+<style>
+  :root{
+    --bg:#060810; --card:#0E141C; --panel:#080B12; --ink:#EAF1F7; --dim:#8496A8; --line:#172230;
+    --cy:#5BC8E8; --gn:#6FCB8F; --am:#E8C15A; --vi:#B08BE8; --rd:#E86A6A; --wh:#EAF1F7;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--cy);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--cy);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--cy)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--cy)} .s2 h2{color:var(--am)} .s3 h2{color:var(--gn)}
+  .s4 h2{color:var(--vi)} .s5 h2{color:var(--rd)} .s6 h2{color:var(--cy)} .s7 h2{color:var(--am)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--cy)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--cy);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--cy);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--cy);color:var(--cy)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .cy{color:var(--cy)} .readout .gn{color:var(--gn)} .readout .am{color:var(--am)}
+  .readout .rd{color:var(--rd)} .readout .vi{color:var(--vi)}
+
+  .rule{border-left:3px solid var(--cy);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--cy)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in relativity and the shape of time</div>
+  <h1>Horizons<b>.</b></h1>
+  <p class="lede">You carry an unexamined belief so deep you have never once questioned it:
+    that there is a single <em>now</em>, a moment the whole universe shares, ticking forward
+    together. It is false. A little over a century ago we learned that <em>now</em> is local —
+    that two people moving differently disagree about which distant events are happening
+    <em>at the same time</em>, and both are right. From that one crack the rest pours out: moving
+    clocks run slow, moving rulers shrink, space and time turn out to be two views of a single
+    fabric, and the past and future may be every bit as real as this instant. None of it is
+    metaphor. It is measured daily, and every claim below is something you can push on until it
+    stops sounding impossible and starts sounding <em>necessary</em>.</p>
+  <nav class="toc">
+    <a href="#s1">01 The speed of causality</a><a href="#s2">02 The end of now</a>
+    <a href="#s3">03 The light clock</a><a href="#s4">04 The invariant</a>
+    <a href="#s5">05 The lightcone</a><a href="#s6">06 The block universe</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE SPEED OF CAUSALITY ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE SPEED LIMIT</div>
+  <h2>Light is not the point. The point is a speed limit on cause and effect.</h2>
+  <p class="thesis">Everyone hears that nothing goes faster than light and files it under
+    <em>light is fast</em>. That misses the whole thing. There is a maximum speed woven into the
+    universe — a rate at which any influence, any signal, any cause reaching its effect, is allowed
+    to travel. Light happens to move at that speed because light has no mass to slow it. The number
+    was never really about light. It is the speed of <em>causality itself</em>.</p>
+
+  <p class="body">Here is the tool the rest of this page is built on: a <em>spacetime diagram</em>.
+    Space runs left&ndash;right, time runs <em>upward</em> — so a dot sitting still traces a
+    vertical line as time passes, and a mover traces a tilted line called a <em>worldline</em>.
+    The faster it moves, the more its line leans. Light travels one unit of space per unit of time,
+    so a light ray is always a line at exactly 45&deg;. Now drag the speed. Notice what you cannot
+    do: you cannot tip the worldline past the light line. That fixed 45&deg; wall is not a fact
+    about engines or rockets. It is the shape of the diagram — the wall causality itself runs into.</p>
+
+  <div class="inst">
+    <p class="hint">Tilt a worldline by changing its speed. The light rays never move.</p>
+    <canvas id="c1" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Speed (fraction of light) <output id="o1">0.50 c</output></label>
+        <input type="range" id="r1" min="0" max="99" value="50"></div>
+      <div class="ctrl" style="grid-column:span 2;display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">The tilt can approach 45&deg; forever and never reach it. Reaching it would take infinite push.</span></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>The cosmic speed limit is a limit on causation, not on light.</b>
+    <span class="why">Light rides the limit because it is massless. The reason nothing outruns it
+    is that outrunning it would mean an effect arriving before its cause could reach it — and the
+    universe is built so that never happens for anyone.</span></div>
+</section>
+
+<!-- ============ 02 THE END OF NOW ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / RELATIVITY OF SIMULTANEITY</div>
+  <h2>Two events happen "at the same time." Move, and they don't.</h2>
+  <p class="thesis">This is the crack the whole theory pours out of, so sit with it. To say two
+    distant events are <em>simultaneous</em> is to draw a horizontal line across the spacetime
+    diagram — "everything on this line is happening now." But someone moving relative to you draws
+    their <em>now</em> at a <em>tilt</em>. Their line of simultaneity leans by exactly as much as
+    their time-axis leans the other way. So events you call simultaneous, they call one-before-the-other
+    — and there is no experiment that can crown either of you correct.</p>
+
+  <p class="body">Below, two lightning strikes, <b style="color:var(--cy)">A</b> on the left and
+    <b style="color:var(--rd)">B</b> on the right, both flash at the same height — <em>simultaneous
+    in your frame</em>. The blue grid is your <em>now</em> and your rest; it stays put. As you give
+    a second observer some velocity, watch <em>their</em> line of now (the amber slice) scissor away
+    from horizontal. When it tips one way, B is in their past while A is still to come; tip it the
+    other way and the order reverses. Nothing about the strikes changed. What changed is the angle
+    of the word <em>now</em>.</p>
+
+  <div class="inst">
+    <p class="hint">Give the amber observer a velocity and watch which strike they call "first."</p>
+    <canvas id="c2" class="sim" height="360"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Observer velocity <output id="o2">0.00 c</output></label>
+        <input type="range" id="r2" min="-85" max="85" value="0"></div>
+      <div class="ctrl" style="grid-column:span 2;display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Both observers are equally right. There is no view from nowhere that settles the order.</span></div>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>There is no universal present moment.</b>
+    <span class="why">"Now, everywhere" is not a fact about the universe; it is a choice of tilt.
+    Change how you move and you re-slice which distant events count as simultaneous. The single
+    cosmic clock we all imagine ticking together simply is not there.</span></div>
+</section>
+
+<!-- ============ 03 THE LIGHT CLOCK ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / TIME DILATION</div>
+  <h2>A clock that moves past you keeps slower time. Follow the light and you'll see why.</h2>
+  <p class="thesis">If everyone measures light at the same speed — and they do, it is the one thing
+    all observers agree on — then something else has to give. That something is time. Build the
+    simplest clock imaginable: a photon bouncing between two mirrors, one tick per round trip. Now
+    slide it past you. To you, the photon must travel a longer <em>diagonal</em> path to make each
+    bounce — but it cannot go faster to cover the extra distance. So each tick <em>takes longer</em>.
+    The moving clock runs slow, and the math is just Pythagoras.</p>
+
+  <p class="body">On the left, a clock at rest with you: the photon goes straight up and down. On
+    the right, the same clock drifting sideways: its photon traces a zig-zag, a longer road at the
+    same speed, so it ticks less often. The gap between the tick counts is real — it is why fast-moving
+    particles live longer, why GPS satellites correct their clocks, why an astronaut returns a
+    sliver younger than her twin. The stretch factor has a name, <span class="mono">&gamma;</span>,
+    and it climbs toward infinity as the speed approaches <span class="mono">c</span>.</p>
+
+  <div class="inst">
+    <p class="hint">Press Run. Compare the tick counters as you raise the speed.</p>
+    <canvas id="c3" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Clock speed <output id="o3">0.60 c</output></label>
+        <input type="range" id="r3" min="0" max="97" value="60"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b3run">Run</button><button id="b3reset">Reset</button></div>
+    </div>
+    <div class="readout" id="c3r"></div>
+  </div>
+
+  <div class="rule"><b>Constant light speed forces time itself to stretch.</b>
+    <span class="why">Time dilation is not a clock defect or an illusion of motion. Hold the speed
+    of light fixed for everyone and slower-running moving clocks are the unavoidable consequence.
+    The moving clock is not wrong — it is genuinely logging less time.</span></div>
+</section>
+
+<!-- ============ 04 THE INVARIANT ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / THE SPACETIME INTERVAL</div>
+  <h2>You disagree on distance. You disagree on time. You agree on the blend.</h2>
+  <p class="thesis">If two observers can't agree how far apart two events are, or how long between
+    them, is <em>anything</em> shared? Yes — and it is the deepest thing here. There is a particular
+    combination of the space-gap and the time-gap, <span class="mono">s&sup2; = (c&middot;t)&sup2; &minus; x&sup2;</span>,
+    that comes out <em>identical</em> for everyone. This is the <em>interval</em>. Space and time
+    are not separate stages that happen to relate; they are two axes of one four-dimensional fabric,
+    and the interval is the true, frame-independent "distance" through it.</p>
+
+  <p class="body">Watch it hold. A rod of a fixed length sits in your frame. Boost to a moving frame
+    and its axes <em>skew</em> — the same shear you saw with the tilted <em>now</em>. Measured in the
+    new frame the rod comes out <em>shorter</em>: this is <em>length contraction</em>, the space-side
+    twin of time dilation. But the curved amber line is the set of all events at the same interval
+    from the origin, and every skewed frame's own unit-mark lands right on it. The axes rotate; the
+    hyperbola never budges. That curve is what "same distance in spacetime" actually looks like.</p>
+
+  <div class="inst">
+    <p class="hint">Boost the frame. The axes shear and the rod contracts — the amber invariant holds.</p>
+    <canvas id="c4" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Frame velocity <output id="o4">0.00 c</output></label>
+        <input type="range" id="r4" min="0" max="85" value="0"></div>
+      <div class="ctrl" style="grid-column:span 2;display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Length contraction and time dilation are the same fact seen along different axes of one fabric.</span></div>
+    </div>
+    <div class="readout" id="c4r"></div>
+  </div>
+
+  <div class="rule"><b>Spacetime has one true measure, and it is the interval.</b>
+    <span class="why">Space alone and time alone are shadows — projections that depend on how you
+    move. The interval is the object casting them. Learning to think in intervals rather than in
+    separate distances and durations is what it means to take spacetime literally.</span></div>
+</section>
+
+<!-- ============ 05 THE LIGHTCONE ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / CAUSAL STRUCTURE</div>
+  <h2>For any event, the universe splits in three: your past, your future, and elsewhere.</h2>
+  <p class="thesis">If <em>now</em> is negotiable and the order of events can flip between observers,
+    is causality itself up for grabs? No — and the thing that saves it is the 45&deg; light line from
+    section one, swept into a cone. Around any event, draw all the light rays leaving it and arriving
+    at it. Those cones carve spacetime into regions with absolute, observer-proof meaning.</p>
+
+  <p class="body">Place a second event <b style="color:var(--cy)">P</b> anywhere relative to the
+    origin <b class="mono">O</b>. If P sits <em>inside</em> the cone, a signal at or below light speed
+    can connect O and P: one can cause the other, and <em>every</em> observer agrees which came first.
+    If P sits <em>outside</em> the cone — in the region called <em>elsewhere</em> — no signal could
+    ever bridge them, they cannot influence each other at all, and this is exactly the region where
+    different observers disagree about the order. The order only ever flips for events that were
+    <em>causally powerless</em> over each other in the first place. Causality is safe; simultaneity was
+    the expendable idea.</p>
+
+  <div class="inst">
+    <p class="hint">Move event P around O. The classification is the same for every observer alive.</p>
+    <canvas id="c5" class="sim" height="360"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>P — space offset <output id="o5x">+2.0</output></label>
+        <input type="range" id="r5x" min="-40" max="40" value="20"></div>
+      <div class="ctrl"><label>P — time offset <output id="o5t">+3.0</output></label>
+        <input type="range" id="r5t" min="-40" max="40" value="30"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Inside the cone: causal. Outside: elsewhere.</span></div>
+    </div>
+    <div class="readout" id="c5r"></div>
+  </div>
+
+  <div class="rule"><b>The lightcone, not the clock, is what protects cause and effect.</b>
+    <span class="why">Relativity gives up the universal <em>now</em> precisely so it can keep something
+    more important: that no effect ever precedes its cause. The events whose order shuffles between
+    observers are always the ones that could never have touched each other.</span></div>
+</section>
+
+<!-- ============ 06 THE BLOCK UNIVERSE ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / WHAT IT MEANS FOR TIME</div>
+  <h2>If everyone slices "now" differently, maybe the whole loaf already exists.</h2>
+  <p class="thesis">Follow the logic one step past where physics usually stops. You call a certain set
+    of distant events <em>real, happening now</em>. A traveler passing through your town, moving fast,
+    calls a <em>different</em> set real-and-now — including events you'd put in the future. If your
+    <em>now</em> is as valid as theirs, and theirs includes your future, then your future must be
+    just as real, just as fixed, as your present. The moment you deny a universal now, the tidy split
+    into a settled past, a fleeting present, and an open future stops being a fact about the world.</p>
+
+  <p class="body">Here is the picture physicists reach for: spacetime as a <em>loaf of bread</em>.
+    Every event that ever happens or will happen is already baked in — a fixed pattern of worldlines
+    threading the whole block. What we call the flow of time is just a <em>slice</em> — a plane of
+    "now" — and different observers cut the loaf at different angles. Slide the knife below and watch
+    the plane of the present tilt. Nothing in the loaf moves; only the cut does. The passage of time,
+    on this reading, is not the universe changing. It is us, sweeping our slice along a structure that
+    simply <em>is</em>. Whether reality is truly this frozen block or whether becoming is real remains
+    open — but relativity is what put the question on the table, and that alone should rearrange your
+    sense of where you stand.</p>
+
+  <div class="inst">
+    <p class="hint">Tilt the slice of "now." The events are fixed; only which ones you call present changes.</p>
+    <canvas id="c6" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Slicing observer's velocity <output id="o6">0.00 c</output></label>
+        <input type="range" id="r6" min="-80" max="80" value="0"></div>
+      <div class="ctrl" style="grid-column:span 2;display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">The lit events are this observer's "present." A different observer lights different ones.</span></div>
+    </div>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>The division of time into past, present, and future may be a local illusion.</b>
+    <span class="why">Einstein wrote to a grieving friend that this distinction is "only a stubbornly
+    persistent illusion." He may have overstated it — but he was pointing at something real: the
+    universal, flowing <em>now</em> you feel in your bones has no counterpart in the physics.</span></div>
+</section>
+
+<!-- ============ 07 CARRYING IT OUT ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / REFLEXES</div>
+  <h2>Carrying it out</h2>
+  <p class="thesis">You will not be re-deriving the Lorentz transformation at dinner. What survives
+    is a handful of instincts — ways the world stops looking the way it did before section one.</p>
+
+  <p class="body"><b style="color:var(--cy)">When someone says "at the same time," across any real
+    distance, ask "in whose frame?"</b> For events close together at everyday speeds the answer
+    barely matters. But the habit of noticing that <em>now</em> is a choice, not a given, is the
+    whole shift in miniature. Simultaneity is the assumption you never knew you were making.</p>
+
+  <p class="body"><b style="color:var(--gn)">Treat "faster than light" as "backward in time," because
+    that is what it is.</b> A signal that outran light would, for some perfectly ordinary observer,
+    arrive before it left. That is why the speed limit is absolute and why so much popular
+    faster-than-light hand-waving is really a wish to break causality without saying so out loud.</p>
+
+  <p class="body"><b style="color:var(--am)">Look for the invariant.</b> This reflex outlives the
+    physics. Whenever observers disagree — on time, on length, on framing, on value — the powerful
+    question is not "who's right" but "what quantity would come out the same for all of them?" The
+    interval taught you that disagreement about the parts can hide perfect agreement about the whole.</p>
+
+  <p class="body"><b style="color:var(--vi)">Hold your own <em>now</em> a little more lightly.</b>
+    The overwhelming feeling that this instant is uniquely real, that the past is gone and the future
+    is nothing yet, is real as an experience — and unbacked by the deepest physics we have. You do not
+    have to resolve that. You only have to let it enlarge the mystery of sitting here, reading this,
+    at a place in the block that will always, from your slice, be <em>now</em>.</p>
+
+  <div class="rule"><b>The world you were handed came with a universal clock. There isn't one.</b>
+    <span class="why">Everything downstream — dilation, contraction, the fabric, the block — follows
+    from letting that single false assumption go. That is the epiphany relativity is really offering:
+    not that things get weird when you go fast, but that <em>now</em> was never what you thought.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #5BC8E83D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#5BC8E8;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../aeons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5BC8E81F"><span style="color:#E09A55">Aeons</span><span style="opacity:.62"> &mdash; the shape of time</span></a>
+    <a href="../invariants/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5BC8E81F"><span style="color:#E5B457">Invariants</span><span style="opacity:.62"> &mdash; conserved under change</span></a>
+    <a href="../mirror/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5BC8E81F"><span style="color:#3BE8B0">Mirror</span><span style="opacity:.62"> &mdash; symmetries of spacetime</span></a>
+    <a href="../overtone/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #5BC8E81F"><span style="color:#FF5C8A">Overtone</span><span style="opacity:.62"> &mdash; the fabric is waves</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#5BC8E8">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><span class="mono" style="color:var(--cy);font-size:12px;letter-spacing:.14em;text-transform:uppercase">Sources &amp; going deeper</span></p>
+  <p>Einstein's 1905 "On the Electrodynamics of Moving Bodies" and his 1916 <em>Relativity: The
+    Special and the General Theory</em>. Minkowski's 1908 "Space and Time" address, where spacetime
+    and the interval first appear. Taylor &amp; Wheeler, <em>Spacetime Physics</em>, for the light
+    clock and interval done carefully. Brian Greene, <em>The Fabric of the Cosmos</em>, and Carlo
+    Rovelli, <em>The Order of Time</em>, for the block-universe debate. The "stubbornly persistent
+    illusion" line is from Einstein's 1955 letter to the family of Michele Besso.</p>
+  <p style="margin-top:22px"><a href="../">&larr; Back to Fable</a></p>
+</footer>
+
+</main>
+<script>
+(function(){
+"use strict";
+var CY='#5BC8E8',GN='#6FCB8F',AM='#E8C15A',VI='#B08BE8',RD='#E86A6A',
+    DIM='#8496A8',INK='#EAF1F7',LINE='#172230',PANEL='#080B12';
+function $(id){return document.getElementById(id)}
+function fit(c){
+  var w=c.clientWidth|0,h=+c.getAttribute('height'),d=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+    c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.height=h+'px';}
+  var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  g.fillStyle=PANEL;g.fillRect(0,0,w,h);
+  return {g:g,w:w,h:h};
+}
+function mono(g,s){g.font=s+'px ui-monospace,Consolas,monospace'}
+// timer-based loop keeps advancing when the tab is backgrounded (unlike requestAnimationFrame).
+var RAF=function(fn){return setTimeout(fn,16);}, CAF=function(id){clearTimeout(id);};
+function clamp(x,a,b){return x<a?a:(x>b?b:x)}
+function line(g,x1,y1,x2,y2,col,w){g.strokeStyle=col;g.lineWidth=w||1;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
+function dot(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+
+/* ============ 01 SPEED OF CAUSALITY ============ */
+(function(){
+  var r=$('r1'),o=$('o1');
+  function draw(){
+    var f=fit($('c1')),g=f.g,w=f.w,h=f.h;
+    var cx=w/2, cy=h-30, R=Math.min(w/2-30,h-60);
+    var beta=r.value/100; o.textContent=beta.toFixed(2)+' c';
+    // axes
+    line(g,cx,20,cx,cy,LINE,1); line(g,30,cy,w-30,cy,LINE,1);
+    mono(g,11);g.fillStyle=DIM;
+    g.fillText('time ↑',cx+8,30); g.textAlign='right';g.fillText('space →',w-32,cy+18);g.textAlign='left';
+    // light rays at 45deg (up-left and up-right)
+    line(g,cx,cy,cx+R,cy-R,'#2a3a30',1.5); line(g,cx,cy,cx-R,cy-R,'#2a3a30',1.5);
+    g.fillStyle=GN;mono(g,11);
+    g.save();g.translate(cx+R*0.62,cy-R*0.62);g.rotate(-Math.PI/4);g.fillText('light (45°)',6,-4);g.restore();
+    // forbidden shading beyond light lines
+    g.fillStyle='rgba(232,106,106,0.05)';
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R,cy-R);g.lineTo(w-30,cy-R);g.lineTo(w-30,cy);g.closePath();g.fill();
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx-R,cy-R);g.lineTo(30,cy-R);g.lineTo(30,cy);g.closePath();g.fill();
+    // worldline: dt=1 -> dy=R ; dx = beta*R
+    var ex=cx+beta*R, ey=cy-R;
+    line(g,cx,cy,ex,ey,CY,2.5); dot(g,ex,ey,4,CY);
+    var ang=Math.atan(beta)*180/Math.PI; // from vertical
+    g.fillStyle=CY;mono(g,12);
+    g.fillText('worldline · tilt '+ang.toFixed(1)+'° from vertical',ex+8,ey+4);
+    $('c1r').innerHTML='At <b class="cy">'+beta.toFixed(2)+' c</b> the worldline leans <b>'+ang.toFixed(1)+
+      '°</b> from straight-up. The light line is at <b>45°</b> — the tilt approaches it but '+
+      (beta<0.999?'never reaches it.':'is nearly touching it, and the last sliver would cost infinite energy.');
+  }
+  r.addEventListener('input',draw); draw();
+})();
+
+/* ============ 02 RELATIVITY OF SIMULTANEITY ============ */
+(function(){
+  var r=$('r2'),o=$('o2');
+  function draw(){
+    var f=fit($('c2')),g=f.g,w=f.w,h=f.h;
+    var cx=w/2, cy=h/2, U=Math.min((w-80)/6,(h-80)/6); // unit px
+    var beta=r.value/100; o.textContent=(beta>=0?'+':'')+beta.toFixed(2)+' c';
+    // your grid (rest frame): faint horizontal/vertical
+    g.strokeStyle=LINE;g.lineWidth=1;
+    for(var i=-3;i<=3;i++){line(g,cx+i*U,cy-3*U,cx+i*U,cy+3*U,LINE,1);line(g,cx-3*U,cy-i*U,cx+3*U,cy-i*U,LINE,1);}
+    // your axes
+    line(g,cx,cy-3*U,cx,cy+3*U,'#33465a',1.5); line(g,cx-3*U,cy,cx+3*U,cy,CY,2);
+    g.fillStyle=CY;mono(g,11);g.fillText("your NOW (t=const)",cx-3*U,cy-8);
+    // light lines
+    line(g,cx-3*U,cy+3*U,cx+3*U,cy-3*U,'#243a30',1);line(g,cx+3*U,cy+3*U,cx-3*U,cy-3*U,'#243a30',1);
+    // moving observer's line of simultaneity: slope = beta (tips toward 45deg)
+    var dx=3*U, dy=beta*3*U;
+    line(g,cx-dx,cy+dy,cx+dx,cy-dy,AM,2.5);
+    g.fillStyle=AM;mono(g,11);g.fillText("their NOW",cx+dx-70,cy-dy-8);
+    // moving observer's time axis (through origin, tilted): slope beta from vertical
+    line(g,cx-dy,cy+dx,cx+dy,cy-dx,'#5a4a2a',1.5);
+    // events A(-2,0) and B(+2,0) in your frame (t=0 line)
+    var Ax=cx-2*U, Bx=cx+2*U, Ey=cy;
+    dot(g,Ax,Ey,6,CY); dot(g,Bx,Ey,6,RD);
+    g.fillStyle=CY;mono(g,13);g.fillText('A',Ax-4,Ey+22);
+    g.fillStyle=RD;g.fillText('B',Bx-4,Ey+22);
+    // their time-order: t' proportional to (t - beta*x); here t=0 -> t' ~ -beta*x
+    var tA=-beta*(-2), tB=-beta*(2); // A at x=-2, B at x=+2
+    var order;
+    if(Math.abs(beta)<0.005){order='<b>simultaneous</b> — the amber slice is flat, matching yours.';}
+    else if(tA>tB){order='<b class="cy">A</b> happens <b>after</b> <b class="rd">B</b> for them (their now-slice reaches B first).';}
+    else{order='<b class="rd">B</b> happens <b>after</b> <b class="cy">A</b> for them (their now-slice reaches A first).';}
+    $('c2r').innerHTML='In <b>your</b> frame A and B are simultaneous. For the observer at <b class="am">'+
+      (beta>=0?'+':'')+beta.toFixed(2)+' c</b>: '+order+'<br>Their disagreement isn’t error — it’s a different tilt of "now."';
+  }
+  r.addEventListener('input',draw); draw();
+})();
+
+/* ============ 03 LIGHT CLOCK ============ */
+(function(){
+  var r=$('r3'),o=$('o3'),timer=null;
+  var t=0, ticksA=0, ticksB=0, phaseA=0, phaseB=0, driftX=0;
+  function reset(){t=0;ticksA=0;ticksB=0;phaseA=0;phaseB=0;driftX=0;stop();draw();}
+  function stop(){if(timer){CAF(timer);timer=null;}$('b3run').textContent='Run';}
+  function run(){if(timer){stop();return;}$('b3run').textContent='Pause';loop();}
+  function loop(){step();timer=RAF(loop);}
+  function step(){
+    var beta=r.value/100, gamma=1/Math.sqrt(1-beta*beta);
+    var dt=0.03; t+=dt;
+    // rest clock: one tick per unit time (period 1)
+    phaseA+=dt; if(phaseA>=1){phaseA-=1;ticksA++;}
+    // moving clock: ticks slower by gamma
+    phaseB+=dt/gamma; if(phaseB>=1){phaseB-=1;ticksB++;}
+    driftX+=beta*dt*30; if(driftX>200)driftX=0;
+    draw();
+  }
+  function clock(g,x0,y0,ph,col,label,drift){
+    var bw=90, bh=140;
+    g.strokeStyle=LINE;g.lineWidth=1.5;g.strokeRect(x0,y0,bw,bh);
+    // mirrors
+    g.strokeStyle=DIM;line(g,x0+6,y0+6,x0+bw-6,y0+6,DIM,2);line(g,x0+6,y0+bh-6,x0+bw-6,y0+bh-6,DIM,2);
+    // photon position: bounces top-bottom; horizontal component if drifting
+    var up = (Math.floor(ph*2)%2===0);
+    var frac = (ph*2)%1;
+    var py = up? (y0+bh-6) - frac*(bh-12) : (y0+6) + frac*(bh-12);
+    var px = x0+bw/2 + (drift? (up?frac:1-frac)*(bw-24)-(bw-24)/2 :0);
+    // photon trail line
+    g.strokeStyle=col;g.lineWidth=1;g.globalAlpha=0.5;
+    if(drift){line(g,x0+12,y0+bh-6,x0+bw-12,y0+6,col,1);line(g,x0+bw-12,y0+6,x0+12,y0+bh-6,col,1);}
+    else{line(g,x0+bw/2,y0+6,x0+bw/2,y0+bh-6,col,1);}
+    g.globalAlpha=1;
+    dot(g,px,py,4,col);
+    g.fillStyle=col;mono(g,11);g.fillText(label,x0,y0-8);
+  }
+  function draw(){
+    var f=fit($('c3')),g=f.g,w=f.w,h=f.h;
+    var beta=r.value/100, gamma=1/Math.sqrt(1-beta*beta);
+    o.textContent=beta.toFixed(2)+' c';
+    var y0=50;
+    clock(g,40,y0,phaseA,GN,'AT REST WITH YOU',false);
+    var mx=Math.min(driftX,w-260);
+    clock(g,200+mx,y0,phaseB,CY,'MOVING PAST YOU',true);
+    mono(g,12);g.fillStyle=GN;g.fillText('ticks: '+ticksA,40,h-20);
+    g.fillStyle=CY;g.fillText('ticks: '+ticksB,200,h-20);
+    $('c3r').innerHTML='&gamma; = <b class="am">'+gamma.toFixed(3)+'</b> at '+beta.toFixed(2)+
+      ' c. The moving clock logs <b>'+(ticksA?(ticksB/ticksA).toFixed(2):'—')+
+      '&times;</b> the rest clock’s ticks — it should approach <b>1/&gamma; = '+(1/gamma).toFixed(3)+
+      '</b>. Its photon travels a longer diagonal at the same light speed, so each tick takes longer.';
+  }
+  $('b3run').addEventListener('click',run);
+  $('b3reset').addEventListener('click',reset);
+  r.addEventListener('input',function(){draw();});
+  reset();
+})();
+
+/* ============ 04 INVARIANT INTERVAL ============ */
+(function(){
+  var r=$('r4'),o=$('o4');
+  function draw(){
+    var f=fit($('c4')),g=f.g,w=f.w,h=f.h;
+    var cx=w/2, cy=h-40, U=Math.min((w-80)/5,(h-80)/4.2);
+    var beta=r.value/100, gamma=1/Math.sqrt(1-beta*beta);
+    o.textContent=beta.toFixed(2)+' c';
+    // rest axes
+    line(g,cx,cy-4*U,cx,cy+8,'#33465a',1.5); line(g,cx-4*U,cy,cx+4*U,cy,'#33465a',1.5);
+    g.fillStyle=DIM;mono(g,11);g.fillText('ct',cx+6,cy-4*U+12);g.fillText('x',cx+4*U-14,cy-8);
+    // light line
+    line(g,cx,cy,cx+4*U,cy-4*U,'#243a30',1);line(g,cx,cy,cx-4*U,cy-4*U,'#243a30',1);
+    // hyperbola x^2 - ? ; invariant interval for a spacelike unit rod: x^2 - (ct)^2 = 1 (unit=1)
+    // draw curve of events with interval 1 (spacelike), passing through (1,0)
+    g.strokeStyle=AM;g.lineWidth=2;g.beginPath();
+    var started=false;
+    for(var ct=-3;ct<=3;ct+=0.05){
+      var xx=Math.sqrt(1+ct*ct); var px=cx+xx*U, py=cy-ct*U;
+      if(!started){g.moveTo(px,py);started=true;}else g.lineTo(px,py);
+    }
+    g.stroke();
+    // skewed x' axis: slope beta (line of simultaneity for moving frame): points (x', 0) map to (x'*cosh? )
+    // Use Lorentz: an event on x'-axis (t'=0) has (ct, x) = (gamma*beta*x', gamma*x')... simpler: direction (1, beta) in (x,ct)
+    // x'-axis direction in (x, ct): (1, beta). unit tick at proper x'=1 lands on hyperbola.
+    var dirx=1, dirct=beta, nrm=Math.sqrt(1-beta*beta); // interval of (1,beta) = 1-beta^2
+    // scale so interval=1 -> multiply by 1/sqrt(1-beta^2)=gamma
+    var ux=gamma*dirx, uct=gamma*dirct; // unit-tick event coords (x,ct)
+    // draw x'-axis
+    line(g,cx-4*U*dirx*1,cy+4*U*dirct*1,cx+4*U*dirx,cy-4*U*dirct,VI,2);
+    // draw ct'-axis (worldline of moving origin): direction (beta,1)
+    line(g,cx-4*U*beta,cy-4*U*(-1)*0+ (4*U),cx+4*U*beta,cy-4*U,'#5a4a2a',1.5);
+    // rest-frame rod: from origin to (1,0): length 1
+    line(g,cx,cy,cx+U,cy,CY,4);
+    dot(g,cx+U,cy,4,CY);
+    g.fillStyle=CY;mono(g,11);g.fillText('rod (rest = 1)',cx+U+6,cy+16);
+    // unit tick on x'-axis on the hyperbola
+    var tx=cx+ux*U, ty=cy-uct*U;
+    dot(g,tx,ty,4,VI);
+    g.fillStyle=VI;g.fillText("1 unit in moving frame",tx+6,ty-6);
+    // contracted length measured in moving frame
+    var Lc=1/gamma;
+    $('c4r').innerHTML='At <b>'+beta.toFixed(2)+' c</b>, &gamma; = <b class="am">'+gamma.toFixed(3)+
+      '</b>. The moving frame measures the rod as <b class="vi">'+Lc.toFixed(3)+
+      '</b> of its rest length (length contraction). Yet the <b class="am">amber curve</b> — all events at '+
+      'interval 1 from the origin — is <b>identical</b> in every frame. Axes shear; the invariant does not.';
+  }
+  r.addEventListener('input',draw); draw();
+})();
+
+/* ============ 05 LIGHTCONE ============ */
+(function(){
+  var rx=$('r5x'),rt=$('r5t');
+  function draw(){
+    var f=fit($('c5')),g=f.g,w=f.w,h=f.h;
+    var cx=w/2, cy=h/2, U=Math.min((w-80)/8,(h-80)/8);
+    var x=rx.value/10, t=rt.value/10;
+    $('o5x').textContent=(x>=0?'+':'')+x.toFixed(1); $('o5t').textContent=(t>=0?'+':'')+t.toFixed(1);
+    var R=Math.min(cx-20,cy-20);
+    // shade elsewhere (outside cone)
+    g.fillStyle='rgba(232,106,106,0.06)';
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R,cy-R);g.lineTo(cx+R,cy+R);g.closePath();g.fill();
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx-R,cy-R);g.lineTo(cx-R,cy+R);g.closePath();g.fill();
+    // future & past cone shading
+    g.fillStyle='rgba(91,200,232,0.06)';
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R,cy-R);g.lineTo(cx-R,cy-R);g.closePath();g.fill();
+    g.fillStyle='rgba(136,150,168,0.05)';
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+R,cy+R);g.lineTo(cx-R,cy+R);g.closePath();g.fill();
+    // cone lines
+    line(g,cx-R,cy-R,cx+R,cy+R,'#2a3a30',1.5);line(g,cx+R,cy-R,cx-R,cy+R,'#2a3a30',1.5);
+    // axes
+    line(g,cx,cy-R,cx,cy+R,LINE,1);line(g,cx-R,cy,cx+R,cy,LINE,1);
+    mono(g,11);g.fillStyle=CY;g.fillText('FUTURE',cx-22,cy-R+16);
+    g.fillStyle=DIM;g.fillText('PAST',cx-16,cy+R-6);g.fillText('elsewhere',cx+R-70,cy-6);g.fillText('elsewhere',30,cy-6);
+    // O
+    dot(g,cx,cy,5,AM);g.fillStyle=AM;mono(g,13);g.fillText('O',cx+8,cy+16);
+    // P
+    var px=cx+x*U, py=cy-t*U;
+    px=clamp(px,cx-R,cx+R);py=clamp(py,cy-R,cy+R);
+    dot(g,px,py,6,CY);g.fillStyle=CY;g.fillText('P',px+8,py-6);
+    // classification: interval s^2 = t^2 - x^2  (c=1)
+    var s2=t*t-x*x, kind, col, msg;
+    if(Math.abs(s2)<0.15){kind='LIGHTLIKE';col=GN;msg='P lies on the lightcone — only a light ray connects O and P.';}
+    else if(s2>0){kind='TIMELIKE — CAUSAL';col=CY;msg=(t>0?'O can cause P':'P can cause O')+'. <b>Every</b> observer agrees on this order.';}
+    else{kind='SPACELIKE — ELSEWHERE';col=RD;msg='No signal can bridge O and P. They cannot influence each other, and observers <b>disagree</b> about which came first.';}
+    $('c5r').innerHTML='Interval s&sup2; = t&sup2; &minus; x&sup2; = <b>'+s2.toFixed(2)+
+      '</b> &rarr; <b style="color:'+col+'">'+kind+'</b>. '+msg;
+  }
+  rx.addEventListener('input',draw);rt.addEventListener('input',draw);draw();
+})();
+
+/* ============ 06 BLOCK UNIVERSE ============ */
+(function(){
+  var r=$('r6');
+  // fixed set of events in the block (x in [-3,3], t in [-3,3])
+  var EV=[];
+  (function(){var seed=7;function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+    for(var i=0;i<26;i++){EV.push({x:(rnd()*2-1)*3, t:(rnd()*2-1)*3});}})();
+  function draw(){
+    var f=fit($('c6')),g=f.g,w=f.w,h=f.h;
+    var cx=w/2, cy=h/2, U=Math.min((w-80)/7,(h-70)/7);
+    var beta=r.value/100; $('o6').textContent=(beta>=0?'+':'')+beta.toFixed(2)+' c';
+    // block outline (the loaf)
+    g.strokeStyle=LINE;g.lineWidth=1;
+    g.strokeRect(cx-3*U,cy-3*U,6*U,6*U);
+    mono(g,11);g.fillStyle=DIM;g.fillText('space →',cx+3*U-60,cy+3*U+18);
+    g.save();g.translate(cx-3*U-10,cy);g.rotate(-Math.PI/2);g.fillText('time ↑',0,0);g.restore();
+    // slice of "now": line of simultaneity slope beta, through center
+    var dx=3*U, dy=beta*3*U;
+    // shade a band around the slice
+    g.strokeStyle=AM;g.lineWidth=2.5;line(g,cx-dx,cy+dy,cx+dx,cy-dy,AM,2.5);
+    g.fillStyle=AM;g.fillText('this observer’s NOW',cx+dx-120,cy-dy-8);
+    // events: lit if near the slice (|t - beta*x| small in event coords)
+    var lit=0;
+    for(var i=0;i<EV.length;i++){
+      var e=EV[i], ex=cx+e.x*U, ey=cy-e.t*U;
+      var d=Math.abs(e.t - beta*e.x); // distance in "now" coordinate
+      var on = d<0.35;
+      if(on){dot(g,ex,ey,5,AM);lit++;}
+      else{dot(g,ex,ey,3,'#33465a');}
+    }
+    $('c6r').innerHTML='Every dot is an event, <b>permanently baked into the block</b>. '+
+      '<b class="am">'+lit+'</b> of them are "now" for the observer at <b>'+(beta>=0?'+':'')+beta.toFixed(2)+
+      ' c</b>. Tilt the slice and a different set lights up — nothing in the loaf moved. '+
+      'The flow of time is the sweep of the cut, not a change in the bread.';
+  }
+  r.addEventListener('input',draw);draw();
+})();
+
+})();
+</script>
+</body>
+</html>

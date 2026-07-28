@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overtone — an interactive course in waves, superposition, and Fourier</title>
+<meta name="description" content="The single most surprising fact in physics hides in plain sound: every signal, no matter how complicated — a violin, a heartbeat, a spoken word, the shape of a mountain — is exactly a sum of pure tones. Waves from the ground up: the sine as the atom of vibration, why waves add instead of collide, how any shape is built from sines, the spectrum as a thing's true identity, why a flute and a violin at the same pitch sound different, and the tradeoff between knowing when and knowing what that becomes quantum uncertainty.">
+<style>
+  :root{
+    --bg:#0A0910; --card:#14101B; --panel:#0D0A13; --ink:#F3ECF3; --dim:#9A8DA6; --line:#251A30;
+    --ac:#FF5C8A; --aq:#4FD6E0; --am:#E8C15A; --vi:#B08BE8; --gn:#7CD6B0; --wh:#F3ECF3;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--aq)} .s3 h2{color:var(--am)}
+  .s4 h2{color:var(--vi)} .s5 h2{color:var(--gn)} .s6 h2{color:var(--ac)} .s7 h2{color:var(--aq)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(255,92,138,.08)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .aq{color:var(--aq)} .readout .am{color:var(--am)}
+  .readout .gn{color:var(--gn)} .readout .vi{color:var(--vi)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in waves, superposition &amp; Fourier</div>
+  <h1>Overtone<b>.</b></h1>
+  <p class="lede">Here is a claim that sounds like mysticism and is instead a theorem. <em>Every
+    signal in the universe is a sum of pure tones.</em> The jagged trace of an earthquake, the
+    pressure wave of a spoken word, the flicker of a distant star, the profile of a coastline, the
+    voltage in a wire, the note of a cello — each one, however complicated, is <em>exactly</em>
+    equal to a stack of simple sine waves added together, and there is only one such stack. That
+    stack is the thing's <em>spectrum</em>: its true name, the recipe you could read off and rebuild
+    it from. Once you have this idea you stop hearing music and start hearing arithmetic; you look at
+    any wiggle in the world and know it is secretly a chord. Everything below is a wave you can
+    build, break apart, and push on with your own hands — until <em>everything is made of waves</em>
+    stops being a slogan and becomes something you can see.</p>
+  <nav class="toc">
+    <a href="#s1">01 The atom of vibration</a><a href="#s2">02 Waves add, they don't collide</a>
+    <a href="#s3">03 Any shape from sines</a><a href="#s4">04 The spectrum is the truth</a>
+    <a href="#s5">05 Why a flute isn't a violin</a><a href="#s6">06 When vs. what</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 SINE ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE PURE TONE</div>
+  <h2>There is one shape every vibration is built from, and it is the sine.</h2>
+  <p class="thesis">Pluck a string, ring a glass, swing a pendulum, let a mass bob on a spring —
+    whenever something is pushed back toward rest by a force proportional to how far it has strayed,
+    it traces the <em>same</em> curve through time. Not a triangle, not a sawtooth: a sine. It is the
+    single most fundamental motion in physics, the one nature defaults to, and it has exactly three
+    knobs — how tall (<em>amplitude</em>), how fast (<em>frequency</em>), and where in its cycle it
+    starts (<em>phase</em>). Master these three numbers and you have the alphabet from which every
+    other wave in this course is spelled.</p>
+
+  <p class="body">Below is a single pure tone. Amplitude sets its loudness — the height of the swing.
+    Frequency sets its pitch — how many full cycles fit across the window. Phase slides the whole
+    wave sideways without changing its shape at all. Everything richer than this — a square wave, a
+    struck piano, a human vowel — is going to turn out to be nothing more than a pile of these,
+    each with its own three numbers, added up.</p>
+
+  <div class="inst">
+    <p class="hint">Three knobs, one curve. This is the only wave that can't be simplified further.</p>
+    <canvas id="c1" class="sim" height="260"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Amplitude <output id="o1a">0.80</output></label>
+        <input type="range" id="r1a" min="5" max="100" value="80"></div>
+      <div class="ctrl"><label>Frequency <output id="o1f">3</output></label>
+        <input type="range" id="r1f" min="1" max="12" value="3"></div>
+      <div class="ctrl"><label>Phase <output id="o1p">0&deg;</output></label>
+        <input type="range" id="r1p" min="0" max="360" value="0"></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>The sine is the hydrogen atom of waves — the one you build the rest from.</b>
+    <span class="why">It is the unique motion that keeps its shape under the laws of vibration:
+    differentiate it, delay it, echo it, and you get another sine of the same frequency. That
+    self-reproducing property is exactly why the whole edifice of Fourier stands on it, and on
+    nothing else.</span></div>
+</section>
+
+<!-- ============ 02 SUPERPOSITION ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / SUPERPOSITION</div>
+  <h2>When two waves meet they do not collide. They add, point by point.</h2>
+  <p class="thesis">Two billiard balls cannot occupy the same spot; they crash. Two waves can, and
+    they don't. Where both are high the medium rises higher; where one is high and the other low they
+    cancel. The rule is almost insultingly simple — at every instant, the total is just the
+    <em>sum</em> of the parts — and yet it is the hinge the entire subject swings on. Because if
+    waves add, then any pile of waves is itself a wave, and, run backwards, any wave might be a pile.
+    Superposition is the door; Fourier is what lies through it.</p>
+
+  <p class="body">Here are two pure tones drawn faintly, and their sum drawn bold. Slide the second
+    tone's frequency. When the two are far apart the sum looks busy and complex. But bring the second
+    close to the first and something eerie appears: the loudness itself throbs, swelling and fading in
+    a slow pulse called <em>beats</em> — a third rhythm nobody put in, born purely from two tones
+    drifting in and out of step. Its rate is exactly the <em>difference</em> of the two frequencies.</p>
+
+  <div class="inst">
+    <p class="hint">Two faint tones, one bold sum. Slide them close and watch beats appear from nothing.</p>
+    <canvas id="c2" class="sim" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Tone A frequency <output id="o2a">5</output></label>
+        <input type="range" id="r2a" min="1" max="16" value="5"></div>
+      <div class="ctrl"><label>Tone B frequency <output id="o2b">7</output></label>
+        <input type="range" id="r2b" min="1" max="16" value="7"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Beat rate = |A &minus; B|. Equal frequencies &rarr; no beat.</span></div>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>Adding waves is linear — and linearity is what makes the world decomposable.</b>
+    <span class="why">Because the sum of waves is a wave and nothing is lost in the adding, a
+    complicated signal can be taken apart into simple pieces without residue. Almost every "analysis"
+    in science — of light, sound, structures, circuits, even quantum states — is this same move:
+    superpose to combine, decompose to understand.</span></div>
+</section>
+
+<!-- ============ 03 FOURIER SYNTHESIS ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / SYNTHESIS</div>
+  <h2>Stack enough sines and you can build any shape at all — even a perfect corner.</h2>
+  <p class="thesis">This is the theorem that ought to be famous. Take a shape that looks nothing like
+    a sine — a square wave, all flat tops and vertical cliffs, or a sawtooth with its brutal drop.
+    Fourier's astonishing claim is that you can reproduce it, to any accuracy you like, by adding up
+    pure sine waves of the right frequencies and heights. Sharp corners out of smooth curves. A
+    vertical edge out of things that have no edges. It seems impossible — and then you watch it
+    happen, one harmonic at a time.</p>
+
+  <p class="body">Pick a target shape. The slider adds <em>harmonics</em> — sines at 1&times;, 2&times;,
+    3&times;… the base frequency, each with the precise height the recipe demands. With one term you
+    have a lone sine. Add the rest and the ripples hurry to line up: fattening the flats, steepening
+    the walls, hammering the wobble down toward the true shape. It never <em>quite</em> gets the
+    corner — a stubborn overshoot lingers at every jump, the famous <em>Gibbs ear</em>, the sound of
+    infinity being approximated by a finite orchestra. But everywhere else, the match becomes exact.</p>
+
+  <div class="inst">
+    <p class="hint">Add pure sines one at a time and watch a square edge assemble itself.</p>
+    <canvas id="c3" class="sim" height="300"></canvas>
+    <div class="btnrow">
+      <button id="b3sq" class="on">Square</button>
+      <button id="b3saw">Sawtooth</button>
+      <button id="b3tri">Triangle</button>
+      <div class="ctrl" style="flex:1;min-width:200px"><label>Harmonics <output id="o3">1</output></label>
+        <input type="range" id="r3" min="1" max="40" value="1"></div>
+    </div>
+    <div class="readout" id="c3r"></div>
+  </div>
+
+  <div class="rule"><b>Any repeating signal is a sum of harmonics — sines at whole-number multiples of one pitch.</b>
+    <span class="why">This is not an approximation scheme bolted on from outside; it is an identity.
+    The shape and its stack of sines are two spellings of the same thing. Which means a waveform
+    carries a hidden list of numbers — how much of each harmonic — and that list is about to turn out
+    to be more fundamental than the wiggle itself.</span></div>
+</section>
+
+<!-- ============ 04 SPECTRUM / ANALYSIS ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / ANALYSIS</div>
+  <h2>Run it backwards: a wiggle hands you the exact recipe that made it.</h2>
+  <p class="thesis">Section 03 went forwards — recipe to waveform. The miracle is that the road runs
+    both ways. Hand Fourier <em>any</em> waveform and a fixed procedure will hand you back the one and
+    only stack of sines that produces it: how much of each frequency is present, to the last decimal.
+    This backwards trip is the <em>Fourier transform</em>, and it is arguably the most-used piece of
+    mathematics on Earth — inside every phone call, MP3, JPEG, MRI, Wi-Fi radio, and telescope. It
+    takes a signal that lives in <em>time</em> and rewrites it as a signal that lives in
+    <em>frequency</em>: the <em>spectrum</em>.</p>
+
+  <p class="body">Build a signal on the left by dialing the height of each harmonic. The bars on the
+    right are <em>not</em> your slider values echoed back — they are computed the hard way, by
+    numerically transforming the finished waveform, sampling the wiggle and asking it how much of each
+    frequency it contains. They come back matching your dials exactly. That is the whole point: the
+    recipe was recoverable from the wiggle alone. The time picture and the frequency picture are the
+    same object seen from two sides.</p>
+
+  <div class="inst">
+    <p class="hint">Left: the waveform you built. Right: its spectrum, recovered by transforming the wiggle itself.</p>
+    <canvas id="c4" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Harmonic 1 <output id="o4_1">100</output></label>
+        <input type="range" id="r4_1" min="0" max="100" value="100"></div>
+      <div class="ctrl"><label>Harmonic 2 <output id="o4_2">0</output></label>
+        <input type="range" id="r4_2" min="0" max="100" value="0"></div>
+      <div class="ctrl"><label>Harmonic 3 <output id="o4_3">55</output></label>
+        <input type="range" id="r4_3" min="0" max="100" value="55"></div>
+      <div class="ctrl"><label>Harmonic 4 <output id="o4_4">0</output></label>
+        <input type="range" id="r4_4" min="0" max="100" value="0"></div>
+      <div class="ctrl"><label>Harmonic 5 <output id="o4_5">35</output></label>
+        <input type="range" id="r4_5" min="0" max="100" value="35"></div>
+      <div class="ctrl"><label>Harmonic 6 <output id="o4_6">0</output></label>
+        <input type="range" id="r4_6" min="0" max="100" value="0"></div>
+    </div>
+    <div class="readout" id="c4r"></div>
+  </div>
+
+  <div class="rule"><b>The spectrum is a signal's true identity. The waveform is just one of its disguises.</b>
+    <span class="why">Two recordings that look utterly different in time can share a spectrum and sound
+    identical; the ear, it turns out, largely hears the spectrum, not the wiggle. To compress, filter,
+    denoise, or recognize almost anything, the first move is nearly always the same: leave the time
+    domain, go to the frequency domain, and do your work where the signal keeps its real books.</span></div>
+</section>
+
+<!-- ============ 05 TIMBRE ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / TIMBRE</div>
+  <h2>A flute and a violin play the same note. Their spectra are why you can tell them apart.</h2>
+  <p class="thesis">Play middle C on a flute and on a violin and you hear the same <em>pitch</em> —
+    because both are built on the same fundamental frequency, the harmonic that sets the note. Yet no
+    one confuses them. The difference is <em>timbre</em>, color, and it lives entirely in the
+    overtones: which higher harmonics are present, and how loud. A flute is nearly a pure sine, a
+    handful of gentle overtones. A violin is a bright buzz packed with them. A clarinet, by the
+    physics of a tube closed at one end, all but skips the even harmonics. Same pitch, different
+    recipe — and the recipe is the instrument's voice.</p>
+
+  <p class="body">Choose an instrument. The fundamental never moves — every preset plays the same
+    note — but the spectrum on the right changes completely, and with it the waveform on the left and
+    the character you'd hear. One number summarizes it: the <em>spectral centroid</em>, the
+    center-of-mass of the overtones, which is very nearly what your ear calls
+    <em>brightness</em>. Dark and round, or bright and biting, is a fact about where the energy sits
+    in the spectrum.</p>
+
+  <div class="inst">
+    <p class="hint">Same pitch every time. Only the overtone recipe — and so the brightness — changes.</p>
+    <canvas id="c5" class="sim" height="300"></canvas>
+    <div class="btnrow">
+      <button id="b5a" class="on">Pure / flute</button>
+      <button id="b5b">Clarinet</button>
+      <button id="b5c">Violin</button>
+      <button id="b5d">Brass</button>
+    </div>
+    <div class="readout" id="c5r"></div>
+  </div>
+
+  <div class="rule"><b>Pitch is the fundamental; timbre is the pattern of overtones stacked above it.</b>
+    <span class="why">This is why a synthesizer can imitate any instrument: reproduce the spectrum and
+    you reproduce the voice. And it is why the same idea names things far beyond music — the "color"
+    of a light, the "texture" of a vibration, the signature of a star — all of them a distribution of
+    energy across frequency, read like a fingerprint.</span></div>
+</section>
+
+<!-- ============ 06 UNCERTAINTY ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / WHEN VS. WHAT</div>
+  <h2>You can know exactly when, or exactly what pitch — never both. That tradeoff becomes quantum uncertainty.</h2>
+  <p class="thesis">A pure tone has a perfectly definite pitch — a single sharp spike in the spectrum.
+    But to <em>have</em> a single frequency it must ring on forever; a sine that stops is no longer
+    pure. Conversely, a sharp click — a signal pinned to one instant — is maximally definite in time,
+    but its spectrum is smeared across <em>all</em> frequencies at once. You cannot have both. The
+    more tightly a signal is localized in time, the more broadly its spectrum must spread, and the
+    product of the two spreads can never drop below a fixed floor.</p>
+
+  <p class="body">Below is a <em>wave packet</em>: a pure tone fading in and out under a bell-shaped
+    envelope. Narrow the envelope and the packet becomes a brief blip, sharp in time — watch its
+    spectrum on the right bloom wide. Widen it toward a long steady tone and the spectrum collapses to
+    a spike. The product of the time-width and the frequency-width refuses to shrink past a limit. This
+    is not a quirk of sound. It is a theorem about waves — and because a particle <em>is</em> a wave,
+    the very same inequality, with Planck's constant attached, is Heisenberg's uncertainty principle.
+    Position and momentum trade off for the identical reason that <em>when</em> and <em>what pitch</em> do.</p>
+
+  <div class="inst">
+    <p class="hint">Squeeze the packet in time and its spectrum fans out. The product has a floor.</p>
+    <canvas id="c6" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Packet width (time) <output id="o6">0.16</output></label>
+        <input type="range" id="r6" min="6" max="40" value="16"></div>
+      <div class="ctrl"><label>Carrier pitch <output id="o6f">12</output></label>
+        <input type="range" id="r6f" min="6" max="22" value="12"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">&Delta;t &times; &Delta;f can shrink no further. Sound&rsquo;s law; also matter&rsquo;s.</span></div>
+    </div>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>Sharp in time means broad in frequency. There is no signal sharp in both.</b>
+    <span class="why">The same mathematics that stops a musician from playing an instantaneous note of
+    definite pitch stops an electron from having a definite place and definite momentum at once.
+    Uncertainty was never mysticism about observers disturbing things; it is a plain fact about what a
+    wave <em>is</em>, and everything is a wave.</span></div>
+</section>
+
+<!-- ============ 07 PRACTICE ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>What to do the next time the world hands you a wiggle.</h2>
+  <p class="thesis">Fourier is less a technique than a change of citizenship: you learn to live in two
+    countries — the domain of <em>time</em> and the domain of <em>frequency</em> — and to cross the
+    border whenever one side is easier than the other. A handful of reflexes come with the passport.</p>
+
+  <p class="body"><b style="color:var(--ink)">When a signal looks hopeless, change domains.</b> A
+    tangle in time is often a few clean spikes in frequency, and vice versa. Noise you can't see in a
+    waveform stands out instantly as a stray peak in its spectrum; a filter that would be a nightmare
+    to describe in time is a single scissor-cut in frequency. Before wrestling a signal where it is,
+    ask what it looks like on the other side of the transform.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you meet something complicated, look for its
+    spectrum.</b> The move that tamed sound tames almost everything periodic or wavy: the vibration of
+    a bridge, the cycle of an economy, the light of a galaxy, the rhythm of a heart. Decompose it into
+    simple recurring components and the dominant few usually tell the story the raw trace was hiding.</p>
+
+  <p class="body"><b style="color:var(--ink)">When someone promises you sharpness in both when and
+    what, disbelieve them.</b> A trader's indicator can't be both instant and smooth; a spectrogram
+    can't have fine pitch and fine timing at once; a measurement can't pin both a wave's location and
+    its wavelength. The tradeoff is a law, not a limitation of effort. Spend your certainty where it
+    matters and accept the blur everywhere else.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you want to build something rich, stack simple
+    parts.</b> This is the deepest transfer, the same lesson the fractals told in another key: enormous
+    complexity need not come from a complicated cause. A square wave, a vowel, a symphony — each is
+    just pure tones, chosen and stacked. Reach for a small set of clean components and let addition do
+    the work.</p>
+
+  <div class="rule"><b>Everything that vibrates is a chord. Learn to hear the notes.</b>
+    <span class="why">You have spent your life inside a world of superposed waves — light, sound,
+    matter, the quantum fields underneath all of it — mistaking the sum for something simple and the
+    parts for something hidden. They were never hidden. Any wiggle, taken apart, is a stack of pure
+    tones, and now you know how to read the stack.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #FF5C8A3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#FF5C8A;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../bedrock/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF5C8A1F"><span style="color:#4FC3E8">Bedrock</span><span style="opacity:.62"> &mdash; signals and sampling</span></a>
+    <a href="../filigree/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF5C8A1F"><span style="color:#CB8CFF">Filigree</span><span style="opacity:.62"> &mdash; a sum of parts</span></a>
+    <a href="../horizons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF5C8A1F"><span style="color:#5BC8E8">Horizons</span><span style="opacity:.62"> &mdash; the fabric is waves</span></a>
+    <a href="../manifold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF5C8A1F"><span style="color:#C7D6EA">Manifold</span><span style="opacity:.62"> &mdash; orthogonal by default</span></a>
+    <a href="../mirror/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF5C8A1F"><span style="color:#3BE8B0">Mirror</span><span style="opacity:.62"> &mdash; the shapes that keep their shape</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#FF5C8A">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Overtone</b> — the sixth of the physics-and-form floor
+  of an open collection of interactive explanations. Sources &amp; further wonder: Joseph Fourier,
+  <em>Th&eacute;orie analytique de la chaleur</em> (1822); Hermann von Helmholtz, <em>On the
+  Sensations of Tone</em> (1863); Lord Rayleigh, <em>The Theory of Sound</em>; the Gibbs phenomenon
+  (J. W. Gibbs, 1899); Dennis Gabor's 1946 theory of time&ndash;frequency and the acoustic
+  uncertainty relation; and the Cooley&ndash;Tukey FFT (1965) that put all of this inside every
+  device you own. Every wave here is generated live — the spectra in 04 and 06 are computed by an
+  actual discrete Fourier transform of the drawn waveform, not read back from the sliders.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+// ---- shared helpers ----
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+// discrete Fourier transform: real samples -> magnitude of bins 0..K (amplitude-normalized *2/N)
+function dftMag(samples,K){
+  var N=samples.length, out=[];
+  for(var k=0;k<=K;k++){
+    var re=0, im=0, w=-2*Math.PI*k/N;
+    for(var n=0;n<N;n++){ re+=samples[n]*Math.cos(w*n); im+=samples[n]*Math.sin(w*n); }
+    out.push(2*Math.sqrt(re*re+im*im)/N);
+  }
+  return out;
+}
+function axis(g,W,H){ g.strokeStyle='#2a1f36'; g.lineWidth=1; g.beginPath(); g.moveTo(0,H/2); g.lineTo(W,H/2); g.stroke(); }
+
+// ============ 01 PURE TONE ============
+(function(){
+  var cv=R('c1'), ra=R('r1a'),oa=R('o1a'), rf=R('r1f'),of=R('o1f'), rp=R('r1p'),op=R('o1p'), out=R('c1r');
+  function draw(){
+    var g=fit(cv,260), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H); axis(g,W,H);
+    var A=+ra.value/100, f=+rf.value, ph=+rp.value*Math.PI/180;
+    oa.textContent=A.toFixed(2); of.textContent=f; op.textContent=(+rp.value)+'°';
+    var amp=H*0.40;
+    g.strokeStyle='#FF5C8A'; g.lineWidth=2; g.beginPath();
+    for(var x=0;x<=W;x++){
+      var t=x/W, y=H/2 - A*amp*Math.sin(2*Math.PI*f*t + ph);
+      (x?g.lineTo(x,y):g.moveTo(x,y));
+    }
+    g.stroke();
+    out.innerHTML='y(t) = <b class="ac">'+A.toFixed(2)+'</b> &middot; sin(2&pi; &middot; <b class="ac">'+f+
+      '</b> &middot; t + <b class="ac">'+(+rp.value)+'&deg;</b>) &nbsp; '+
+      '&mdash; <b>'+f+'</b> full cycle'+(f>1?'s':'')+' across the window'+
+      '<br><span style="color:#6a5f74">Amplitude is loudness, frequency is pitch, phase just slides it &mdash; the shape never changes.</span>';
+  }
+  [ra,rf,rp].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 02 SUPERPOSITION ============
+(function(){
+  var cv=R('c2'), ra=R('r2a'),oa=R('o2a'), rb=R('r2b'),ob=R('o2b'), out=R('c2r');
+  function draw(){
+    var g=fit(cv,280), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H); axis(g,W,H);
+    var fa=+ra.value, fb=+rb.value; oa.textContent=fa; ob.textContent=fb;
+    var amp=H*0.20;
+    // faint components
+    g.lineWidth=1;
+    g.strokeStyle='rgba(79,214,224,.40)'; g.beginPath();
+    for(var x=0;x<=W;x++){var t=x/W,y=H/2 - amp*Math.sin(2*Math.PI*fa*t);(x?g.lineTo(x,y):g.moveTo(x,y));}
+    g.stroke();
+    g.strokeStyle='rgba(176,139,232,.40)'; g.beginPath();
+    for(x=0;x<=W;x++){t=x/W;y=H/2 - amp*Math.sin(2*Math.PI*fb*t);(x?g.lineTo(x,y):g.moveTo(x,y));}
+    g.stroke();
+    // bold sum
+    g.strokeStyle='#FF5C8A'; g.lineWidth=2; g.beginPath();
+    for(x=0;x<=W;x++){t=x/W;y=H/2 - amp*(Math.sin(2*Math.PI*fa*t)+Math.sin(2*Math.PI*fb*t));(x?g.lineTo(x,y):g.moveTo(x,y));}
+    g.stroke();
+    // beat envelope
+    var beat=Math.abs(fa-fb);
+    if(beat>0){
+      g.strokeStyle='rgba(232,193,90,.55)'; g.lineWidth=1; g.setLineDash([4,4]);
+      g.beginPath();
+      for(x=0;x<=W;x++){t=x/W;var env=2*amp*Math.abs(Math.cos(Math.PI*beat*t));(x?g.lineTo(x,H/2-env):g.moveTo(x,H/2-env));}
+      g.stroke();
+      g.beginPath();
+      for(x=0;x<=W;x++){t=x/W;env=2*amp*Math.abs(Math.cos(Math.PI*beat*t));(x?g.lineTo(x,H/2+env):g.moveTo(x,H/2+env));}
+      g.stroke(); g.setLineDash([]);
+    }
+    out.innerHTML='Tone A = <span class="aq">'+fa+'</span>, Tone B = <span class="vi">'+fb+'</span> &nbsp; '+
+      'Beat rate = |'+fa+' &minus; '+fb+'| = <b class="am">'+beat+'</b> pulse'+(beat===1?'':'s')+' / window'+
+      '<br><span style="color:#6a5f74">'+(beat===0?
+        'Identical tones &mdash; they reinforce perfectly, no throb.':
+        beat<=2?'Close tones &mdash; the amber envelope is the slow beat nobody added.':
+        'Far apart &mdash; the sum is busy; no slow throb, just a complex tone.')+'</span>';
+  }
+  [ra,rb].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 03 SYNTHESIS ============
+(function(){
+  var cv=R('c3'), rr=R('r3'), o=R('o3'), out=R('c3r');
+  var bsq=R('b3sq'), bsaw=R('b3saw'), btri=R('b3tri');
+  var mode='square';
+  function target(t){ // t in [0,1) -> ideal shape in [-1,1]
+    var x=t;
+    if(mode==='square') return x<0.5?1:-1;
+    if(mode==='saw') return 1-2*x;
+    // triangle
+    return x<0.5? (4*x-1) : (3-4*x);
+  }
+  function partial(t,N){
+    var ph=2*Math.PI*t, s=0, k;
+    if(mode==='square'){ for(k=1;k<=2*N;k+=2) s+=Math.sin(k*ph)/k; return s*4/Math.PI; }
+    if(mode==='saw'){ for(k=1;k<=N;k++) s+=Math.pow(-1,k+1)*Math.sin(k*ph)/k; return s*2/Math.PI; }
+    // triangle: odd harmonics, 1/k^2, alternating sign
+    var i=0; for(k=1;k<=2*N;k+=2){ s+=Math.pow(-1,i)*Math.sin(k*ph)/(k*k); i++; } return s*8/(Math.PI*Math.PI);
+  }
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H); axis(g,W,H);
+    var N=+rr.value; o.textContent=N;
+    var amp=H*0.36;
+    // faint target
+    g.strokeStyle='rgba(154,141,166,.45)'; g.lineWidth=1; g.beginPath();
+    for(var x=0;x<=W;x++){var t=x/W,y=H/2-amp*target(t);(x?g.lineTo(x,y):g.moveTo(x,y));}
+    g.stroke();
+    // partial sum, track overshoot
+    var maxv=0;
+    g.strokeStyle='#E8C15A'; g.lineWidth=2; g.beginPath();
+    for(x=0;x<=W;x++){t=x/W;var v=partial(t,N); if(Math.abs(v)>maxv)maxv=Math.abs(v); y=H/2-amp*v;(x?g.lineTo(x,y):g.moveTo(x,y));}
+    g.stroke();
+    var over=mode==='triangle'?0:Math.max(0,(maxv-1)/2*100); // overshoot as % of the full jump (Gibbs ≈ 9%)
+    var names={square:'square',saw:'sawtooth',triangle:'triangle'};
+    var terms=mode==='saw'?N:N; // count of nonzero sines actually used
+    out.innerHTML='Target: <b>'+names[mode]+'</b> &nbsp; Sines added: <b class="am">'+N+'</b> &nbsp; '+
+      (mode==='triangle'
+        ? 'Converges fast &mdash; smooth corners, no overshoot.'
+        : 'Overshoot at the jump: <b class="ac">'+over.toFixed(1)+'%</b> '+(N>4?'(&asymp; Gibbs&rsquo; 9%, and it never vanishes)':''))+
+      '<br><span style="color:#6a5f74">Each added harmonic is a pure sine at a whole-number multiple of the base pitch.</span>';
+  }
+  function setMode(m,btn){ mode=m; [bsq,bsaw,btri].forEach(function(b){b.classList.remove('on');}); btn.classList.add('on'); draw(); }
+  bsq.addEventListener('click',function(){setMode('square',bsq);});
+  bsaw.addEventListener('click',function(){setMode('saw',bsaw);});
+  btri.addEventListener('click',function(){setMode('triangle',btri);});
+  rr.addEventListener('input',draw);
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 04 ANALYSIS / SPECTRUM ============
+(function(){
+  var K=6, cv=R('c4'), out=R('c4r'), rs=[], os=[];
+  for(var i=1;i<=K;i++){ rs.push(R('r4_'+i)); os.push(R('o4_'+i)); }
+  var N=256;
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var amps=rs.map(function(r){return +r.value/100;});
+    for(var i=0;i<K;i++) os[i].textContent=rs[i].value;
+    // build one-period sample buffer
+    var samp=new Array(N);
+    for(var n=0;n<N;n++){ var t=n/N, v=0; for(var k=1;k<=K;k++) v+=amps[k-1]*Math.sin(2*Math.PI*k*t); samp[n]=v; }
+    var half=W*0.52, gap=W*0.06, specX=half+gap, specW=W-specX-6;
+    // --- left: waveform ---
+    g.strokeStyle='#2a1f36'; g.lineWidth=1; g.beginPath(); g.moveTo(0,H/2); g.lineTo(half,H/2); g.stroke();
+    var norm=0; for(k=1;k<=K;k++) norm+=amps[k-1]; norm=Math.max(1,norm);
+    var amp=H*0.40/norm;
+    g.strokeStyle='#B08BE8'; g.lineWidth=2; g.beginPath();
+    for(var x=0;x<=half;x++){ var tt=x/half, vv=0; for(k=1;k<=K;k++) vv+=amps[k-1]*Math.sin(2*Math.PI*k*tt); (x?g.lineTo(x,H/2-vv*amp):g.moveTo(x,H/2-vv*amp)); }
+    g.stroke();
+    g.fillStyle='#6a5f74'; g.font='10px ui-monospace,monospace'; g.fillText('TIME →',6,H-8);
+    // --- right: spectrum from DFT of samp ---
+    var mag=dftMag(samp,K); // mag[k] recovers amps[k-1]
+    var base=H-24, colW=specW/K, maxBar=H*0.72;
+    g.strokeStyle='#2a1f36'; g.beginPath(); g.moveTo(specX,base); g.lineTo(W-6,base); g.stroke();
+    for(k=1;k<=K;k++){
+      var bx=specX+(k-1)*colW+colW*0.22, bw=colW*0.56;
+      var hh=mag[k]*maxBar;
+      g.fillStyle='#4FD6E0'; g.fillRect(bx,base-hh,bw,hh);
+      g.fillStyle='#6a5f74'; g.font='10px ui-monospace,monospace';
+      g.fillText(k+'f', bx+bw/2-6, base+14);
+    }
+    g.fillStyle='#6a5f74'; g.fillText('FREQUENCY →',specX,H-8);
+    // verify recovery
+    var maxErr=0; for(k=1;k<=K;k++){ var e=Math.abs(mag[k]-amps[k-1]); if(e>maxErr)maxErr=e; }
+    var present=[]; for(k=1;k<=K;k++){ if(amps[k-1]>0.005) present.push(k+'f'); }
+    out.innerHTML='Recovered spectrum (via DFT of the wiggle): '+
+      present.map(function(p,idx){return '<span class="aq">'+p+'</span>';}).join(' + ')+
+      (present.length?'':'<span style="color:#6a5f74">silence</span>')+
+      ' &nbsp; max mismatch vs. your dials: <b class="ac">'+maxErr.toFixed(3)+'</b>'+
+      '<br><span style="color:#6a5f74">The bars are computed from the waveform alone, yet land exactly on the heights you set. That is analysis.</span>';
+  }
+  rs.forEach(function(r){r.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 05 TIMBRE ============
+(function(){
+  var cv=R('c5'), out=R('c5r');
+  var btns={a:R('b5a'),b:R('b5b'),c:R('b5c'),d:R('b5d')};
+  // harmonic amplitude recipes (index 0 = fundamental)
+  var recipes={
+    a:{name:'Pure / flute', amps:[1,0.28,0.12,0.05,0.03,0.02,0.01,0.01], note:'almost a single sine — dark, round, hollow'},
+    b:{name:'Clarinet', amps:[1,0.04,0.6,0.03,0.35,0.02,0.22,0.05], note:'odd harmonics dominate — the closed-tube signature'},
+    c:{name:'Violin', amps:[1,0.7,0.55,0.45,0.38,0.3,0.24,0.2], note:'a full ladder of overtones — bright, buzzing, rich'},
+    d:{name:'Brass', amps:[0.6,1,0.85,0.7,0.55,0.4,0.3,0.22], note:'the 2nd harmonic even beats the fundamental — blaring, forward'}
+  };
+  var cur='a';
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var rec=recipes[cur], amps=rec.amps, K=amps.length;
+    var half=W*0.52, gap=W*0.06, specX=half+gap, specW=W-specX-6;
+    // waveform (2 periods so timbre shape is visible)
+    g.strokeStyle='#2a1f36'; g.lineWidth=1; g.beginPath(); g.moveTo(0,H/2); g.lineTo(half,H/2); g.stroke();
+    var norm=0; for(var k=0;k<K;k++) norm+=amps[k]; norm=Math.max(1,norm);
+    var amp=H*0.40/norm;
+    g.strokeStyle='#7CD6B0'; g.lineWidth=2; g.beginPath();
+    for(var x=0;x<=half;x++){ var t=x/half*2, v=0; for(k=0;k<K;k++) v+=amps[k]*Math.sin(2*Math.PI*(k+1)*t); (x?g.lineTo(x,H/2-v*amp):g.moveTo(x,H/2-v*amp)); }
+    g.stroke();
+    g.fillStyle='#6a5f74'; g.font='10px ui-monospace,monospace'; g.fillText('TIME →',6,H-8);
+    // spectrum bars + spectral centroid
+    var base=H-24, colW=specW/K, maxBar=H*0.72, amax=Math.max.apply(0,amps);
+    g.strokeStyle='#2a1f36'; g.beginPath(); g.moveTo(specX,base); g.lineTo(W-6,base); g.stroke();
+    var num=0,den=0;
+    for(k=0;k<K;k++){
+      var bx=specX+k*colW+colW*0.2, bw=colW*0.6, hh=amps[k]/amax*maxBar;
+      g.fillStyle=(k===0?'#FF5C8A':'#7CD6B0'); g.fillRect(bx,base-hh,bw,hh);
+      num+=(k+1)*amps[k]; den+=amps[k];
+      g.fillStyle='#6a5f74'; g.font='9px ui-monospace,monospace'; g.fillText((k+1),bx+bw/2-3,base+13);
+    }
+    g.fillStyle='#6a5f74'; g.fillText('OVERTONE # →',specX,H-8);
+    var centroid=num/den;
+    out.innerHTML='<b>'+rec.name+'</b> &nbsp; same fundamental (pink bar) every time &nbsp; '+
+      'brightness = spectral centroid <b class="gn">'+centroid.toFixed(2)+'</b>&times; the fundamental'+
+      '<br><span style="color:#6a5f74">'+rec.note+'. Higher centroid = brighter, more biting tone.</span>';
+  }
+  function pick(key){ cur=key; for(var k in btns) btns[k].classList.remove('on'); btns[key].classList.add('on'); draw(); }
+  btns.a.addEventListener('click',function(){pick('a');});
+  btns.b.addEventListener('click',function(){pick('b');});
+  btns.c.addEventListener('click',function(){pick('c');});
+  btns.d.addEventListener('click',function(){pick('d');});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 06 UNCERTAINTY / WAVE PACKET ============
+(function(){
+  var cv=R('c6'), rw=R('r6'),ow=R('o6'), rf=R('r6f'),of=R('o6f'), out=R('c6r');
+  var N=512;
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var sigma=+rw.value/100;      // envelope width, fraction of half-window (0.06..0.70)
+    var fc=+rf.value;             // carrier cycles across window
+    ow.textContent=sigma.toFixed(2); of.textContent=fc;
+    var half=W*0.52, gap=W*0.06, specX=half+gap, specW=W-specX-6;
+    // sample the packet over t in [-1,1]
+    var samp=new Array(N);
+    for(var n=0;n<N;n++){ var t=(n/(N-1))*2-1; var env=Math.exp(-(t*t)/(2*sigma*sigma)); samp[n]=env*Math.cos(2*Math.PI*fc*t); }
+    // --- left: packet + envelope ---
+    g.strokeStyle='#2a1f36'; g.lineWidth=1; g.beginPath(); g.moveTo(0,H/2); g.lineTo(half,H/2); g.stroke();
+    var amp=H*0.40;
+    g.strokeStyle='rgba(232,193,90,.5)'; g.lineWidth=1; g.beginPath();
+    for(var x=0;x<=half;x++){ var tt=(x/half)*2-1; var e=Math.exp(-(tt*tt)/(2*sigma*sigma)); (x?g.lineTo(x,H/2-e*amp):g.moveTo(x,H/2-e*amp)); }
+    g.stroke();
+    g.beginPath(); for(x=0;x<=half;x++){ tt=(x/half)*2-1; e=Math.exp(-(tt*tt)/(2*sigma*sigma)); (x?g.lineTo(x,H/2+e*amp):g.moveTo(x,H/2+e*amp)); } g.stroke();
+    g.strokeStyle='#FF5C8A'; g.lineWidth=2; g.beginPath();
+    for(x=0;x<=half;x++){ tt=(x/half)*2-1; var env=Math.exp(-(tt*tt)/(2*sigma*sigma)); var v=env*Math.cos(2*Math.PI*fc*tt); (x?g.lineTo(x,H/2-v*amp):g.moveTo(x,H/2-v*amp)); }
+    g.stroke();
+    g.fillStyle='#6a5f74'; g.font='10px ui-monospace,monospace'; g.fillText('TIME →',6,H-8);
+    // --- right: spectrum (magnitude, positive-frequency bins) ---
+    var Kbins=48, mag=dftMag(samp,Kbins);
+    var mmax=Math.max.apply(0,mag)||1;
+    var base=H-24, plotW=specW, maxBar=H*0.74;
+    g.strokeStyle='#2a1f36'; g.beginPath(); g.moveTo(specX,base); g.lineTo(W-6,base); g.stroke();
+    g.strokeStyle='#4FD6E0'; g.lineWidth=2; g.beginPath();
+    for(var kb=0;kb<=Kbins;kb++){ var px=specX+(kb/Kbins)*plotW; var py=base-(mag[kb]/mmax)*maxBar; (kb?g.lineTo(px,py):g.moveTo(px,py)); }
+    g.stroke();
+    g.fillStyle='#6a5f74'; g.fillText('FREQUENCY →',specX,H-8);
+    // measure spectral width (std around centroid, weighted by magnitude)
+    var sum=0,csum=0; for(kb=0;kb<=Kbins;kb++){ sum+=mag[kb]; csum+=kb*mag[kb]; }
+    var cen=csum/sum, varsum=0; for(kb=0;kb<=Kbins;kb++){ varsum+=mag[kb]*(kb-cen)*(kb-cen); }
+    var df=Math.sqrt(varsum/sum);
+    // Δt = actual RMS width of the envelope over the window (saturates when the packet fills it,
+    // so the product stays honest even as σ grows toward the window edge)
+    var esum=0,etsum=0;
+    for(n=0;n<N;n++){ var tn=(n/(N-1))*2-1, en=Math.exp(-(tn*tn)/(2*sigma*sigma)); esum+=en*en; etsum+=en*en*tn*tn; }
+    var dt=Math.sqrt(etsum/esum);
+    var prod=dt*df;
+    out.innerHTML='&Delta;t (packet width) = <b class="am">'+dt.toFixed(2)+'</b> &nbsp; '+
+      '&Delta;f (spectrum width) = <b class="aq">'+df.toFixed(2)+'</b> bins &nbsp; '+
+      'product &Delta;t &middot; &Delta;f = <b class="ac">'+prod.toFixed(2)+'</b>'+
+      '<br><span style="color:#6a5f74">Squeeze the packet (&Delta;t down) and the spectrum fans out (&Delta;f up). The product barely moves — it cannot fall below a floor.</span>';
+  }
+  [rw,rf].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+</script>
+</body>
+</html>

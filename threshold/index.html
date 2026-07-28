@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threshold — an interactive course in percolation, critical points, and phase transitions</title>
+<meta name="description" content="Fill a grid at random, one site at a time, and nothing about the rule ever changes — yet at exactly p ≈ 0.5927 a lattice-spanning cluster snaps into existence. Percolation is the simplest system in mathematics with a genuine phase transition, and it teaches the whole subject: an order parameter that sits at zero and then lifts off, transitions that sharpen into a true step only as the lattice grows, a power-law zoo of cluster sizes exactly at the critical point, structure at every scale, and the same critical signature reappearing in magnets, fluids, and conductive films. Every curve here is measured live from real lattices — the threshold, the exponent, and the sharpening are computed, not drawn.">
+<style>
+  :root{
+    --bg:#06080D; --card:#0C1220; --panel:#080D16; --ink:#EAF0FA; --dim:#7C8BA6; --line:#16203A;
+    --ac:#4D8DFF; --am:#F2A93B; --jd:#3BE8B0; --co:#FF5E5E; --wh:#EAF0FA;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--am)} .s3 h2{color:var(--jd)}
+  .s4 h2{color:var(--co)} .s5 h2{color:var(--ac)} .s6 h2{color:var(--am)} .s7 h2{color:var(--jd)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(77,141,255,.09)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .am{color:var(--am)} .readout .jd{color:var(--jd)}
+  .readout .co{color:var(--co)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in percolation, critical points &amp; phase transitions</div>
+  <h1>Threshold<b>.</b></h1>
+  <p class="lede">Cool water by a hundredth of a degree and nothing happens — until one particular
+    hundredth, at which it becomes a solid. Add metal grains to an insulating film and it stays an
+    insulator — until one particular grain density, at which current flows end to end. In system
+    after system, a knob turned <em>smoothly</em> produces a change that arrives <em>all at
+    once</em>, at one exact value, as if the material had been keeping a secret appointment. Nothing
+    special happens locally at that value: each molecule, each grain, obeys the same little rule on
+    either side of it. The sharpness belongs to no part — <em>it is a property of the crowd</em>.
+    Mathematics owns a minimal machine that produces this behavior from almost nothing:
+    <em>percolation</em>, a grid whose sites are filled independently at random with probability
+    <em>p</em>. One knob, no forces, no motion — and hiding inside it, a genuine phase transition at
+    <em>p</em> &asymp; 0.5927, complete with a critical point, power laws, and structure at every
+    scale. Below, the whole subject is built out of that grid, and every number — the threshold, the
+    exponent, the sharpening — is measured live, not drawn.</p>
+  <nav class="toc">
+    <a href="#s1">01 One knob, one lattice</a><a href="#s2">02 The order parameter</a>
+    <a href="#s3">03 Why sharpness needs size</a><a href="#s4">04 The power law at the point</a>
+    <a href="#s5">05 Structure at every scale</a><a href="#s6">06 The same shape elsewhere</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE LATTICE ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE LATTICE</div>
+  <h2>Fill a grid at random and a lattice-wide bridge snaps into existence near p = 0.5927.</h2>
+  <p class="thesis">Here is the entire rule: take an <em>N</em>&times;<em>N</em> grid and declare
+    each site <em>occupied</em> with probability <em>p</em>, independently — a coin toss per square,
+    nothing more. Neighboring occupied sites (up, down, left, right) join into <em>clusters</em>.
+    The question that generates the whole subject: is there a cluster that <em>spans</em> the
+    lattice, connecting the top edge to the bottom? Think of the occupied sites as conducting grains
+    in an insulating sheet, or open pores in rock: spanning means current flows, water seeps
+    through.</p>
+
+  <p class="body">Slide <em>p</em>. Below about 0.55 you get scattered islands — many small clusters,
+    none of consequence. Above about 0.63, one giant cluster owns the grid. In between sits the
+    interesting country: the largest cluster (in <span style="color:var(--am)">amber</span>) grows
+    ragged and tentacular, and at some point — different for each random filling, but always near the
+    same place — it touches both edges at once and turns <span style="color:var(--ac)">blue</span>.
+    Deal a few fresh lattices at the same <em>p</em> and watch how abruptly &ldquo;never spans&rdquo;
+    becomes &ldquo;always spans&rdquo; as you cross the narrow band around 0.5927. Every cluster here
+    is found by the machine, flood-filling the actual grid you see.</p>
+
+  <div class="inst">
+    <p class="hint">Amber: the largest cluster. It turns blue the instant it connects top to bottom.</p>
+    <canvas id="c1" class="sim" height="380"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Occupation p <output id="o1p">0.55</output></label>
+        <input type="range" id="r1p" min="0" max="100" value="55"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b1new">Deal a fresh lattice</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">96&times;96 sites, each occupied independently with probability p.</span></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>The local rule never changes. The global question — is there a bridge? — changes its answer once.</b>
+    <span class="why">Each site is decided by its own private coin; no site knows what any other
+    did. Connectivity across the whole lattice is not written anywhere in the rule — it is a
+    question only the assembled crowd can answer, and the crowd answers it with a suddenness the
+    coin knows nothing about. That gap, between a smooth local rule and an abrupt global answer, is
+    what this course is about.</span></div>
+</section>
+
+<!-- ============ 02 ORDER PARAMETER ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE ORDER PARAMETER</div>
+  <h2>Measure the giant cluster at every p and the curve does something no smooth rule should: it kinks.</h2>
+  <p class="thesis">Physics has a name for &ldquo;the number that is zero in one phase and not in
+    the other&rdquo;: the <em>order parameter</em>. For percolation it is the fraction of the
+    lattice belonging to the spanning cluster. Below the threshold that fraction is essentially
+    zero — the biggest cluster is a puddle, a vanishing sliver of the grid. Above it, a finite
+    fraction of <em>all</em> sites suddenly belongs to one connected object. The transition between
+    those regimes is not gradual drift. It is a takeoff.</p>
+
+  <p class="body">The machine below does the honest experiment: for each <em>p</em> from 0.40 to
+    0.75 it deals a dozen independent 64&times;64 lattices, flood-fills each one, and records two
+    things — how often a spanning cluster exists (<span style="color:var(--ac)">blue</span>), and
+    what fraction of the grid the largest cluster occupies (<span style="color:var(--jd)">jade</span>),
+    averaged over the deals. Watch the blue curve: flat near zero, flat near one, and in between a
+    climb so steep it crosses its halfway mark in a few hundredths of <em>p</em>. The dashed line
+    marks the known infinite-lattice threshold, <em>p<sub>c</sub></em> = 0.592746&hellip;; the
+    measured crossing lands beside it, found by the sweep itself.</p>
+
+  <div class="inst">
+    <p class="hint">Every point: 12 fresh lattices, dealt, flood-filled, averaged. Nothing is traced.</p>
+    <canvas id="c2" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b2run">Re-run the sweep</button>
+    </div>
+    <div class="readout" id="c2r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>An order parameter turns &ldquo;which phase am I in?&rdquo; into a number you can plot — and the plot has a corner.</b>
+    <span class="why">This is the standard diagnostic for every phase transition in physics: the
+    magnetization of iron, the density gap between liquid and vapor, the superfluid fraction of
+    helium. In each case a quantity that has every right to vary smoothly instead hugs zero, turns
+    a corner at a critical value of the knob, and lifts off. Percolation shows the corner in its
+    purest form — produced by coin tosses alone.</span></div>
+</section>
+
+<!-- ============ 03 FINITE-SIZE SCALING ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / FINITE-SIZE SCALING</div>
+  <h2>The transition is a ramp on a small lattice and a cliff on a big one. Sharpness is bought with size.</h2>
+  <p class="thesis">Here is the honest fine print on every &ldquo;abrupt&rdquo; transition: on any
+    <em>finite</em> lattice it is not truly abrupt. A 16&times;16 grid crosses from never-spanning
+    to always-spanning over a wide, lazy ramp — small systems are noisy, and a lucky handful of
+    sites can bridge sixteen rows. But rerun the identical experiment at 32, 64, 128, and the ramp
+    visibly steepens, each doubling of the lattice squeezing the transition region tighter around
+    the same center. The mathematical limit of this squeezing is the true phase transition: an
+    actual discontinuity in behavior, achieved only at infinite size.</p>
+
+  <p class="body">The machine sweeps the spanning probability at four lattice sizes and overlays
+    the curves. It also measures the <em>width</em> of each transition — the distance in <em>p</em>
+    between 10% and 90% spanning odds — and prints it per size. Theory says that width shrinks as a
+    power of the lattice size (as <em>L</em><sup>&minus;3/4</sup> in two dimensions); the measured
+    widths march down accordingly. This is why a kettle freezes at <em>a</em> temperature while a
+    nanocluster of thirty water molecules melts over a mushy range, and why &ldquo;sharp&rdquo; is
+    an achievement of large numbers, not of any single part.</p>
+
+  <div class="inst">
+    <p class="hint">Same rule, four sizes. The curves pivot around one point and sharpen toward a step.</p>
+    <canvas id="c3" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b3run">Re-run all four sizes</button>
+    </div>
+    <div class="readout" id="c3r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>A phase transition is infinitely sharp only for infinitely many parts. Finite systems get a ramp whose steepness grows with size.</b>
+    <span class="why">This is the deepest correction to the naive picture. The discontinuity is not
+    stored in any molecule; it is the <em>limit</em> of a collective effect, approached as the
+    number of parts grows. Turn it around and it becomes a measuring instrument: from how fast the
+    curves sharpen with L, physicists extract critical exponents of the infinite system they could
+    never simulate — a technique called finite-size scaling, and the daily bread of computational
+    physics.</span></div>
+</section>
+
+<!-- ============ 04 POWER LAW ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / THE POWER LAW</div>
+  <h2>Exactly at the critical point, cluster sizes obey a power law — no typical size exists at all.</h2>
+  <p class="thesis">Away from the threshold, clusters have a characteristic scale. Below
+    <em>p<sub>c</sub></em> they are small islands with a typical size, and clusters much larger than
+    it are exponentially rare; on a log-log plot their abundance curve sags and dies. <em>At</em> the
+    critical point the cutoff walks off to infinity and something stranger remains: the number of
+    clusters of size <em>s</em> falls as a pure power, <em>n<sub>s</sub></em> &sim;
+    <em>s</em><sup>&minus;&tau;</sup> — a straight line on log-log axes. Power laws have no typical
+    scale: doubling <em>s</em> divides the abundance by the same factor whether <em>s</em> is ten or
+    ten thousand. Asking &ldquo;how big is a typical cluster?&rdquo; stops having an answer.</p>
+
+  <p class="body">The machine deals sixty 128&times;128 lattices at your chosen <em>p</em>, counts
+    every cluster (excluding the giant one, which belongs to the other phase), and plots the
+    abundance of each size on log-log axes. It then fits the exponent by least squares on the
+    measured distribution over the mid-range of sizes. At <em>p</em> = <em>p<sub>c</sub></em> the
+    points hold a straight line across nearly three decades and the fitted &tau; lands near the
+    exact value for two dimensions, the Fisher exponent &tau; = 187/91 = 2.0549&hellip; — a fraction
+    of two integers, known exactly, for a model made of coin flips. Off the critical point, watch
+    the line break: the tail collapses and the fit steepens sharply.</p>
+
+  <div class="inst">
+    <p class="hint">Log-log axes. Straight line = power law = no typical size. Only p_c holds the line.</p>
+    <canvas id="c4" class="sim" height="330"></canvas>
+    <div class="btnrow">
+      <button id="b4lo">Below &nbsp;p=0.45</button>
+      <button id="b4pc" class="on">Critical &nbsp;p=0.5927</button>
+      <button id="b4hi">Above &nbsp;p=0.70</button>
+    </div>
+    <div class="readout" id="c4r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>A power law is the signature of criticality: the system has lost its ruler.</b>
+    <span class="why">Everywhere else in the phase diagram, a scale — the typical cluster size —
+    organizes the picture, and averages describe things honestly. At the critical point that scale
+    is gone, fluctuations of every size coexist, and the &ldquo;average cluster&rdquo; is a
+    fiction dominated by rare monsters. When a measured distribution walks a straight line across
+    decades of log-log paper, suspect that you are not looking at typical behavior plus noise —
+    you are looking at a system poised at a threshold.</span></div>
+</section>
+
+<!-- ============ 05 CORRELATION LENGTH ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / CORRELATION LENGTH</div>
+  <h2>Approach the critical point and the clusters swell without bound; pass it and they collapse again.</h2>
+  <p class="thesis">There is a cleaner way to say what makes the critical point special: measure how
+    <em>far</em> the lattice can feel itself. Define the correlation length as the typical radius of
+    the (finite) clusters — the distance over which knowing one site is occupied tells you something
+    about another. Deep below threshold that reach is a couple of sites. Deep above it, the giant
+    cluster has absorbed almost everything, and the <em>leftover</em> finite clusters are again
+    tiny. But as <em>p</em> approaches the critical value from either side, the reach grows — and in
+    the infinite lattice it diverges, the two-sided spike that is the true fingerprint of a critical
+    point.</p>
+
+  <p class="body">The machine sweeps <em>p</em> and, at each value, measures the radius of gyration
+    of every finite cluster on a dozen 64&times;64 lattices — the root-mean-square distance of a
+    cluster's sites from its own center — and averages them weighted by cluster size, the standard
+    estimator. The curve rises from around three sites, spikes just below <em>p<sub>c</sub></em>
+    (capped only by the edge of the finite grid), and falls off a cliff on the far side as the giant
+    cluster swallows its food. At the peak, the lattice is correlated across its entire width:
+    structure at every scale, which is exactly the condition under which section 04's power law can
+    exist.</p>
+
+  <div class="inst">
+    <p class="hint">Mean finite-cluster radius vs p. The spike at p_c is the point feeling its whole width.</p>
+    <canvas id="c5" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b5run">Re-run the sweep</button>
+    </div>
+    <div class="readout" id="c5r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>Criticality is when the correlation length reaches the size of the system — and local descriptions stop being descriptions.</b>
+    <span class="why">Away from the critical point you can understand the lattice a neighborhood at
+    a time; distant regions are strangers, and averages over small patches tell the truth. At the
+    critical point every site is, through some tendril, in conversation with sites arbitrarily far
+    away. This is why critical opalescence turns a clear fluid milky at its critical point — density
+    fluctuations at every scale up to the wavelength of light, all at once — and why no small sample
+    of a critical system can stand in for the whole.</span></div>
+</section>
+
+<!-- ============ 06 UNIVERSALITY ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / THE SAME SHAPE ELSEWHERE</div>
+  <h2>A magnet run on completely different rules produces the same signature: smooth knob, sudden order.</h2>
+  <p class="thesis">Percolation is static — coins, frozen in place. Now take a system with genuine
+    dynamics: the two-dimensional Ising magnet, the textbook model of ferromagnetism. Each lattice
+    site holds a tiny magnet pointing up or down. Neighbors prefer to agree; temperature jiggles
+    them at random. One knob — temperature <em>T</em> — sets the fight between agreement and
+    jiggle. The order parameter is the <em>magnetization</em>: the imbalance between up and down
+    across the whole lattice. Onsager solved this model exactly in 1944: below a critical
+    temperature <em>T<sub>c</sub></em> = 2/ln(1+&radic;2) &asymp; 2.269, the lattice orders and the
+    magnetization is finite; above it, order melts to zero. Smoothly turned knob; globally sudden
+    answer. The same shape as the grid of coins — arrived at by utterly different rules.</p>
+
+  <p class="body">The lattice below runs live Metropolis dynamics: each instant, random sites
+    consider flipping, accepting flips that lower the energy always and unfavorable ones with the
+    Boltzmann probability e<sup>&minus;&Delta;E/T</sup>. Drag the temperature. Cold, the lattice
+    heals into a single color and |m| pins near 1 — a permanent magnet. Hot, it boils into
+    salt-and-pepper and |m| collapses toward 0 — the order is gone, though every local rule is
+    unchanged. Near 2.269, watch the in-between: islands of both colors at every size, flickering —
+    the Ising model's own critical point, with its own power laws and diverging correlation length,
+    sharing the very same mathematics of scale-invariance that the percolation grid showed as
+    frozen geometry.</p>
+
+  <div class="inst">
+    <p class="hint">Live Metropolis dynamics. T_c ≈ 2.269. Cross it slowly and watch order melt.</p>
+    <canvas id="c6" class="sim" height="380"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Temperature T <output id="o6t">1.50</output></label>
+        <input type="range" id="r6t" min="100" max="400" value="150"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b6cold">Cold start (aligned)</button>
+        <button id="b6hot">Hot start (random)</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">96&times;96 spins &middot; Metropolis: accept if &Delta;E&le;0, else with prob e^(&minus;&Delta;E/T)</span></div>
+    </div>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>Different microscopic rules, identical critical behavior. Near the threshold, the details wash out.</b>
+    <span class="why">This is universality, the deepest result of the field: systems that share
+    nothing but dimensionality and symmetry share their critical exponents exactly. Water at its
+    liquid-vapor critical point and a uniaxial magnet at its Curie point have the same measured
+    exponents to the third decimal. Near a critical point the correlation length dwarfs every
+    microscopic scale, so the microscopic details stop mattering — which is precisely why a toy
+    grid of coin flips can teach real physics.</span></div>
+</section>
+
+<!-- ============ 07 PRACTICE ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>What to do the next time a smooth knob produces a sudden answer.</h2>
+  <p class="thesis">Percolation is a toy, but the reflexes it installs are not. Critical phenomena
+    come with a small kit of instincts about thresholds, scale, and the limits of averaging — worth
+    carrying into any encounter with a system made of many interacting parts.</p>
+
+  <p class="body"><b style="color:var(--ink)">When a global property appears abruptly, don't hunt
+    for an abrupt cause.</b> The instinct is to ask what changed at the threshold — what new force
+    switched on, what special event occurred. Often the answer is: nothing. The local rule was
+    identical on both sides; what changed was a connectivity condition that the crowd crossed. Ask
+    &ldquo;what almost-spanning structure was quietly assembling?&rdquo; before asking &ldquo;what
+    struck?&rdquo;</p>
+
+  <p class="body"><b style="color:var(--ink)">Near a threshold, sensitivity is enormous — and so is
+    leverage.</b> Away from <em>p<sub>c</sub></em>, adding a few occupied sites does nothing
+    measurable. Near it, the same few sites can be the difference between insulator and conductor,
+    sealed rock and connected pore space. The derivative of the global property with respect to the
+    knob diverges at the critical point. If small pushes are producing outsized responses, take it
+    as evidence about <em>where you are standing</em>, not about the size of the pushes.</p>
+
+  <p class="body"><b style="color:var(--ink)">At a critical point, retire the average.</b> An
+    average is a faithful summary only when a typical scale exists. In a power-law world the mean
+    is dominated by rare huge events, the variance may not converge, and &ldquo;the typical
+    cluster&rdquo; describes nothing that occurs. When a measured distribution runs straight on
+    log-log paper, switch tools: think in exponents, tails, and scales, not in means and standard
+    deviations.</p>
+
+  <p class="body"><b style="color:var(--ink)">Respect the fine print on sharpness: it is a
+    large-N privilege.</b> True discontinuity lives only in the infinite system. Small systems get
+    ramps, hysteresis, and mush — and that width is information, not noise: it tells you the
+    system's effective size, and finite-size scaling turns it into measurements of the ideal limit.
+    The forest-fire model, the standard cellular automaton of this family, burns through a random
+    forest end to end only above the same kind of density threshold, ramp and all — the exact
+    geometry of section 03, wearing different clothes.</p>
+
+  <div class="rule"><b>Phase transitions are what crowds can do that no member can: change identity all at once.</b>
+    <span class="why">You came in knowing that water freezes at a temperature. You leave knowing
+    what kind of fact that is: not a property of any water molecule, but a theorem about large
+    assemblies — that local rules plus large numbers manufacture global sharpness, that the sharp
+    place is marked by power laws and unbounded correlation, and that at that one point, and only
+    there, the system belongs to no scale at all. One grid of coin flips contains the whole
+    story.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #4D8DFF3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#4D8DFF;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../aeons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#E09A55">Aeons</span><span style="opacity:.62"> &mdash; no typical size</span></a>
+    <a href="../cascade/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#B6E82B">Cascade</span><span style="opacity:.62"> &mdash; one knob, two worlds</span></a>
+    <a href="../drift/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#06ACF9">Drift</span><span style="opacity:.62"> &mdash; how transport percolates</span></a>
+    <a href="../filigree/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#CB8CFF">Filigree</span><span style="opacity:.62"> &mdash; every scale at once</span></a>
+    <a href="../mirror/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#3BE8B0">Mirror</span><span style="opacity:.62"> &mdash; order breaks a symmetry</span></a>
+    <a href="../strange-loop/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#5FD4C4">Strange Loop</span><span style="opacity:.62"> &mdash; local rules, global shape</span></a>
+    <a href="../weave/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4D8DFF1F"><span style="color:#E8B24A">Weave</span><span style="opacity:.62"> &mdash; connection has a critical point</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#4D8DFF">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Threshold</b> — a course on percolation and critical
+  phenomena, in an open collection of interactive explanations. Sources &amp; further wonder:
+  S.&nbsp;R. Broadbent &amp; J.&nbsp;M. Hammersley, &ldquo;Percolation processes&rdquo; (1957), where the
+  model was born; Dietrich Stauffer &amp; Amnon Aharony, <em>Introduction to Percolation Theory</em>
+  (2nd&nbsp;ed., 1994), source of the exponents used here (&tau; = 187/91, &nu; = 4/3); Harry Kesten's
+  proof that the bond-percolation threshold on the square lattice is exactly &frac12; (1980);
+  M.&nbsp;E.&nbsp;J. Newman &amp; R.&nbsp;M. Ziff's precision measurement of the site threshold,
+  <em>p<sub>c</sub></em> = 0.59274621 (2000); Lars Onsager's exact solution of the 2D Ising model
+  (1944); and Kenneth Wilson's renormalization group (1971), which explains why the details wash
+  out. Every curve on this page is measured from lattices dealt and flood-filled on the spot —
+  the threshold, the widths, and the fitted exponent will wobble slightly each run, because they
+  are real.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+
+// ---- shared percolation machinery ----
+var SCRATCH={};
+function scratch(L){
+  if(!SCRATCH[L]) SCRATCH[L]={label:new Int32Array(L*L), stack:new Int32Array(L*L), occ:new Uint8Array(L*L)};
+  return SCRATCH[L];
+}
+function fillLattice(occ,L,p){ for(var i=0,N=L*L;i<N;i++) occ[i]=Math.random()<p?1:0; }
+// iterative flood fill; returns cluster sizes, largest, and spanning label (top row -> bottom row)
+function labelClusters(occ,L,sc){
+  var N=L*L, label=sc.label, stack=sc.stack, sizes=[], nlab=0, i;
+  for(i=0;i<N;i++) label[i]=-1;
+  for(i=0;i<N;i++){
+    if(!occ[i]||label[i]>=0) continue;
+    var top=0; stack[top++]=i; label[i]=nlab; var sz=0;
+    while(top>0){
+      var c=stack[--top]; sz++;
+      var x=c%L, y=(c-x)/L;
+      if(x>0   && occ[c-1]&&label[c-1]<0){label[c-1]=nlab;stack[top++]=c-1;}
+      if(x<L-1 && occ[c+1]&&label[c+1]<0){label[c+1]=nlab;stack[top++]=c+1;}
+      if(y>0   && occ[c-L]&&label[c-L]<0){label[c-L]=nlab;stack[top++]=c-L;}
+      if(y<L-1 && occ[c+L]&&label[c+L]<0){label[c+L]=nlab;stack[top++]=c+L;}
+    }
+    sizes.push(sz); nlab++;
+  }
+  var seenTop=new Uint8Array(nlab), span=-1, x2;
+  for(x2=0;x2<L;x2++){ var l=label[x2]; if(l>=0) seenTop[l]=1; }
+  for(x2=0;x2<L;x2++){ var l2=label[(L-1)*L+x2]; if(l2>=0&&seenTop[l2]){span=l2;break;} }
+  var largest=0, li=-1;
+  for(var k=0;k<nlab;k++) if(sizes[k]>largest){largest=sizes[k];li=k;}
+  return {label:label,sizes:sizes,nlab:nlab,span:span,largest:largest,largestIdx:li};
+}
+var PC=0.592746;
+// linear interpolation of the p where a measured curve first crosses `level`
+function crossing(ps,ys,level){
+  for(var i=1;i<ys.length;i++){
+    if(ys[i-1]<level&&ys[i]>=level){
+      var f=(level-ys[i-1])/(ys[i]-ys[i-1]);
+      return ps[i-1]+f*(ps[i]-ps[i-1]);
+    }
+  }
+  return NaN;
+}
+// least-squares slope of ys vs xs
+function lsq(xs,ys){
+  var n=xs.length,sx=0,sy=0,sxx=0,sxy=0,i;
+  for(i=0;i<n;i++){sx+=xs[i];sy+=ys[i];sxx+=xs[i]*xs[i];sxy+=xs[i]*ys[i];}
+  return (n*sxy-sx*sy)/(n*sxx-sx*sx);
+}
+// ---- DOM sections below ----
+
+// ============ 01 THE LATTICE ============
+(function(){
+  var cv=R('c1'), rp=R('r1p'), op=R('o1p'), out=R('c1r'), bnew=R('b1new');
+  var L=96, sc=scratch(L), occ=sc.occ, seedOrder=new Float64Array(L*L);
+  // one fixed random field: site i is occupied iff seedOrder[i] < p, so sliding p
+  // grows the SAME lattice monotonically instead of re-rolling everything.
+  function reseed(){ for(var i=0;i<L*L;i++) seedOrder[i]=Math.random(); }
+  function draw(){
+    var g=fit(cv,380), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var p=+rp.value/100; op.textContent=p.toFixed(2);
+    for(var i=0;i<L*L;i++) occ[i]=seedOrder[i]<p?1:0;
+    var r=labelClusters(occ,L,sc);
+    var side=Math.min(W-16,H-16), cell=side/L, x0=(W-side)/2, y0=(H-side)/2;
+    g.fillStyle='#0A1322'; g.fillRect(x0,y0,side,side);
+    for(i=0;i<L*L;i++){
+      var l=r.label[i]; if(l<0) continue;
+      var x=i%L, y=(i-x)/L;
+      if(l===r.span) g.fillStyle='#4D8DFF';
+      else if(l===r.largestIdx) g.fillStyle='#F2A93B';
+      else g.fillStyle='#33415E';
+      g.fillRect(x0+x*cell, y0+y*cell, cell+0.4, cell+0.4);
+    }
+    g.strokeStyle='#16203A'; g.strokeRect(x0,y0,side,side);
+    var frac=r.largest/(L*L), spans=r.span>=0;
+    out.innerHTML='p = <b>'+p.toFixed(2)+'</b> &nbsp; clusters found: <b>'+r.nlab+'</b>'+
+      ' &nbsp; largest = <b class="'+(spans?'ac':'am')+'">'+r.largest+'</b> sites ('+(frac*100).toFixed(1)+'% of the grid)'+
+      ' &nbsp;&rarr;&nbsp; '+(spans?'<b class="ac">SPANS top to bottom</b>':'<b class="am">does not span</b>')+
+      '<br><span style="color:#57647E">'+
+      (p<0.5?'Scattered islands. Even the largest cluster is a local affair.':
+       p<0.63?'The critical country. Deal fresh lattices here &mdash; spanning is a coin toss whose bias moves fast with p.':
+       'One giant component owns the lattice; the leftovers are crumbs.')+
+      ' The known threshold is p<sub>c</sub> &asymp; 0.5927.</span>';
+  }
+  rp.addEventListener('input',draw);
+  bnew.addEventListener('click',function(){ reseed(); draw(); });
+  window.addEventListener('resize',draw);
+  reseed(); setTimeout(draw,0); draw();
+})();
+
+// ============ 02 ORDER PARAMETER SWEEP ============
+(function(){
+  var cv=R('c2'), out=R('c2r'), brun=R('b2run');
+  var L=64, TRIALS=12, P0=0.40, P1=0.75, STEP=0.005;
+  var ps=[], span=[], mfrac=[], idx=0, timer=null;
+  var sc=scratch(L);
+  function begin(){
+    ps=[]; span=[]; mfrac=[]; idx=0;
+    for(var p=P0;p<=P1+1e-9;p+=STEP) ps.push(p);
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(idx<ps.length && Date.now()-t0<28){
+      var p=ps[idx], sp=0, m=0;
+      for(var t=0;t<TRIALS;t++){
+        fillLattice(sc.occ,L,p);
+        var r=labelClusters(sc.occ,L,sc);
+        if(r.span>=0) sp++;
+        m+=r.largest/(L*L);
+      }
+      span.push(sp/TRIALS); mfrac.push(m/TRIALS); idx++;
+    }
+    draw();
+    if(idx>=ps.length){ clearInterval(timer); timer=null; }
+  }
+  function draw(){
+    var g=fit(cv,320), W=cv.width, H=cv.height, m=36;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#16203A'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    var PX=function(p){return m+(p-P0)/(P1-P0)*(W-2*m);}, PY=function(v){return H-m-v*(H-2*m);};
+    // known threshold
+    g.strokeStyle='rgba(255,94,94,.5)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(PX(PC),m); g.lineTo(PX(PC),H-m); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#57647E'; g.font='10px ui-monospace,monospace';
+    g.fillText('p_c = 0.5927 (known)',PX(PC)+5,m+14);
+    g.fillText('0.40',m-8,H-m+14); g.fillText('0.75',W-m-16,H-m+14);
+    g.fillText('p →',W/2-10,H-m+14); g.fillText('1',m-14,PY(1)+4); g.fillText('0',m-14,PY(0)+4);
+    // curves
+    var sets=[[span,'#4D8DFF',2.2],[mfrac,'#3BE8B0',1.6]];
+    for(var s=0;s<sets.length;s++){
+      var ys=sets[s][0]; g.strokeStyle=sets[s][1]; g.lineWidth=sets[s][2]; g.beginPath();
+      for(var i=0;i<ys.length;i++){ var px=PX(ps[i]),py=PY(ys[i]); (i?g.lineTo(px,py):g.moveTo(px,py)); }
+      g.stroke();
+    }
+    g.fillStyle='#4D8DFF'; g.fillText('P(spanning cluster exists)',m+8,m+16);
+    g.fillStyle='#3BE8B0'; g.fillText('fraction of sites in largest cluster',m+8,m+30);
+    if(idx>=ps.length){
+      var pc=crossing(ps,span,0.5);
+      var m45=mfrac[Math.round((0.45-P0)/STEP)], m70=mfrac[Math.round((0.70-P0)/STEP)];
+      out.innerHTML='sweep done: <b>'+ps.length+'</b> values of p &times; '+TRIALS+' lattices each (L='+L+')'+
+        '<br>measured crossing (P_span = &frac12;) at p = <b class="ac">'+pc.toFixed(4)+'</b>'+
+        ' &nbsp; vs known p<sub>c</sub> = <b class="co">0.5927</b> &nbsp; &Delta; = <b>'+Math.abs(pc-PC).toFixed(4)+'</b>'+
+        '<br><span style="color:#57647E">Largest-cluster fraction: '+(m45*100).toFixed(1)+'% of the grid at p=0.45 &rarr; '+
+        (m70*100).toFixed(1)+'% at p=0.70. The takeoff happens in the few hundredths around the dashed line.</span>';
+    } else {
+      out.innerHTML='measuring&hellip; '+idx+' / '+ps.length+' values of p ('+TRIALS+' fresh lattices each)';
+    }
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 03 FINITE-SIZE SCALING ============
+(function(){
+  var cv=R('c3'), out=R('c3r'), brun=R('b3run');
+  var SIZES=[16,32,64,128], TRIALS=[36,24,14,8], COLS=['#F2A93B','#3BE8B0','#4D8DFF','#FF5E5E'];
+  var P0=0.40, P1=0.78, STEP=0.01, ps=[];
+  for(var p0=P0;p0<=P1+1e-9;p0+=STEP) ps.push(p0);
+  var curves=[], si=0, idx=0, timer=null;
+  function begin(){
+    curves=[[],[],[],[]]; si=0; idx=0;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(si<SIZES.length && Date.now()-t0<28){
+      var L=SIZES[si], sc=scratch(L), sp=0;
+      for(var t=0;t<TRIALS[si];t++){
+        fillLattice(sc.occ,L,ps[idx]);
+        if(labelClusters(sc.occ,L,sc).span>=0) sp++;
+      }
+      curves[si].push(sp/TRIALS[si]);
+      if(++idx>=ps.length){ idx=0; si++; }
+    }
+    draw();
+    if(si>=SIZES.length){ clearInterval(timer); timer=null; }
+  }
+  function width(ys){ var a=crossing(ps,ys,0.1), b=crossing(ps,ys,0.9); return (isNaN(a)||isNaN(b))?NaN:b-a; }
+  function draw(){
+    var g=fit(cv,320), W=cv.width, H=cv.height, m=36;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#16203A'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    var PX=function(p){return m+(p-P0)/(P1-P0)*(W-2*m);}, PY=function(v){return H-m-v*(H-2*m);};
+    g.strokeStyle='rgba(234,240,250,.25)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(PX(PC),m); g.lineTo(PX(PC),H-m); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#57647E'; g.font='10px ui-monospace,monospace';
+    g.fillText('p_c',PX(PC)+4,m+12);
+    g.fillText('0.40',m-8,H-m+14); g.fillText('0.78',W-m-18,H-m+14);
+    g.fillText('P(span) ↑',m+6,m+14);
+    for(var s=0;s<SIZES.length;s++){
+      var ys=curves[s]; if(!ys||!ys.length) continue;
+      g.strokeStyle=COLS[s]; g.lineWidth=1.8; g.beginPath();
+      for(var i=0;i<ys.length;i++){ var px=PX(ps[i]),py=PY(ys[i]); (i?g.lineTo(px,py):g.moveTo(px,py)); }
+      g.stroke();
+      g.fillStyle=COLS[s]; g.fillText('L='+SIZES[s],W-m-52,m+16+s*14);
+    }
+    if(si>=SIZES.length){
+      var ws=[], txt=[];
+      for(var k=0;k<SIZES.length;k++){ var w=width(curves[k]); ws.push(w);
+        txt.push('<span style="color:'+COLS[k]+'">L='+SIZES[k]+': '+(isNaN(w)?'&mdash;':w.toFixed(3))+'</span>'); }
+      var ratio=(ws[0]&&ws[3])?(ws[0]/ws[3]):NaN;
+      out.innerHTML='transition width (p at 90% spanning &minus; p at 10%): '+txt.join(' &nbsp; ')+
+        '<br>the L=128 transition is <b class="co">'+(isNaN(ratio)?'&mdash;':ratio.toFixed(1)+'&times;')+'</b> narrower than L=16'+
+        ' &nbsp; <span style="color:#57647E">(theory: width &prop; L<sup>&minus;3/4</sup> &rarr; ratio &asymp; (128/16)<sup>3/4</sup> = 4.8)</span>'+
+        '<br><span style="color:#57647E">All four curves pivot around the same point. Extrapolate the squeeze to L&rarr;&infin; and the ramp becomes a true step: the phase transition.</span>';
+    } else {
+      out.innerHTML='measuring&hellip; lattice size L='+(SIZES[si]||'')+' ('+(si+1)+'/4), '+idx+' / '+ps.length+' values of p';
+    }
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 04 CLUSTER-SIZE DISTRIBUTION ============
+(function(){
+  var cv=R('c4'), out=R('c4r');
+  var btns=[[R('b4lo'),0.45],[R('b4pc'),PC],[R('b4hi'),0.70]];
+  var L=128, TRIALS=60, N=L*L;
+  var counts=null, done=0, curP=PC, timer=null, result=null;
+  function begin(p){
+    curP=p; counts=new Float64Array(N+1); done=0; result=null;
+    for(var b=0;b<3;b++) btns[b][0].classList.toggle('on',btns[b][1]===p);
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+    draw();
+  }
+  function tick(){
+    var sc=scratch(L), t0=Date.now();
+    while(done<TRIALS && Date.now()-t0<28){
+      fillLattice(sc.occ,L,curP);
+      var r=labelClusters(sc.occ,L,sc);
+      for(var k=0;k<r.sizes.length;k++){
+        if(k===r.largestIdx) continue; // the giant cluster belongs to the other phase
+        counts[r.sizes[k]]++;
+      }
+      done++;
+    }
+    if(done>=TRIALS){ clearInterval(timer); timer=null; analyse(); }
+    draw();
+  }
+  function analyse(){
+    // log-binned points for the plot
+    var pts=[], b0=1;
+    while(b0<N){
+      var b1=Math.max(b0+1,Math.floor(b0*1.6)), sum=0, wsum=0;
+      for(var s=b0;s<b1&&s<=N;s++){ sum+=counts[s]; wsum+=counts[s]*s; }
+      if(sum>0) pts.push([wsum/sum, sum/((b1-b0)*TRIALS*N)]);
+      b0=b1;
+    }
+    // exponent: least squares on the measured cumulative distribution N(>=s) ~ s^(1-tau),
+    // fitted over the mid-range s in [30, L^2/12] — steadier than binned densities.
+    var cum=new Float64Array(N+2);
+    for(var s2=N;s2>=1;s2--) cum[s2]=cum[s2+1]+counts[s2];
+    var lo=30, hi=Math.floor(N/12), xs=[], ys=[];
+    for(var s3=lo;s3<=hi;s3++) if(cum[s3]>0){ xs.push(Math.log(s3)); ys.push(Math.log(cum[s3]/(TRIALS*N))); }
+    var tau=xs.length>4?(1-lsq(xs,ys)):NaN;
+    result={pts:pts,tau:tau,lo:lo,hi:hi,npts:xs.length};
+  }
+  function draw(){
+    var g=fit(cv,330), W=cv.width, H=cv.height, m=42;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#16203A'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    g.fillStyle='#57647E'; g.font='10px ui-monospace,monospace';
+    g.fillText('log s (cluster size) →',W/2-56,H-m+16);
+    g.fillText('log n_s ↑',m+6,m+14);
+    var LX0=0, LX1=Math.log(N), LY0=Math.log(1/(TRIALS*N))-1, LY1=Math.log(0.05);
+    var PX=function(s){return m+(Math.log(s)-LX0)/(LX1-LX0)*(W-2*m);};
+    var PY=function(n){return H-m-(Math.log(n)-LY0)/(LY1-LY0)*(H-2*m);};
+    // decade ticks
+    var sup=['¹','²','³','⁴'];
+    for(var d=1;d<=4;d++){ var sv=Math.pow(10,d); if(sv<N){ g.fillText('10'+sup[d-1],PX(sv)-6,H-m+16); } }
+    if(result){
+      var col=(curP===PC)?'#FF5E5E':'#7C8BA6';
+      // fitted guide line with slope -tau through the fit-range points
+      if(!isNaN(result.tau)){
+        var anchor=null;
+        for(var q=0;q<result.pts.length;q++) if(result.pts[q][0]>=60&&result.pts[q][0]<=400){anchor=result.pts[q];break;}
+        if(anchor){
+          g.strokeStyle='rgba(77,141,255,.7)'; g.lineWidth=1.4; g.setLineDash([5,4]); g.beginPath();
+          var sA=8, sB=N/8;
+          var nA=anchor[1]*Math.pow(sA/anchor[0],-result.tau), nB=anchor[1]*Math.pow(sB/anchor[0],-result.tau);
+          g.moveTo(PX(sA),PY(nA)); g.lineTo(PX(sB),PY(nB)); g.stroke(); g.setLineDash([]);
+        }
+      }
+      for(var i=0;i<result.pts.length;i++){
+        var pt=result.pts[i], px=PX(pt[0]), py=PY(pt[1]);
+        if(py<m-4||py>H-m+4) continue;
+        g.fillStyle=col; g.beginPath(); g.arc(px,py,3,0,7); g.fill();
+      }
+      g.fillStyle='#4D8DFF'; g.fillText('fitted power law, slope −τ',W-m-170,m+16);
+      var atPC=(curP===PC);
+      out.innerHTML='p = <b>'+curP.toFixed(4)+'</b> &nbsp; '+TRIALS+' lattices, L='+L+', every cluster counted'+
+        '<br>fitted exponent &tau; = <b class="'+(atPC?'ac':'am')+'">'+(isNaN(result.tau)?'&mdash;':result.tau.toFixed(3))+'</b>'+
+        ' (least squares, sizes '+result.lo+'&ndash;'+result.hi+') &nbsp; exact 2D value: &tau; = 187/91 = <b class="co">2.0549</b>'+
+        '<br><span style="color:#57647E">'+
+        (atPC?'The points ride the dashed line across the decades: a scale-free distribution. Re-deal (click the button again) and the fit wobbles around 2.05 &mdash; it is a measurement.':
+         'The tail has collapsed &mdash; large clusters are exponentially rare, the points sag away from any straight line, and the forced fit comes out far too steep. A typical size exists here; only at p<sub>c</sub> does it not.')+
+        '</span>';
+    } else {
+      out.innerHTML='measuring&hellip; '+done+' / '+TRIALS+' lattices at p = '+curP.toFixed(4);
+    }
+  }
+  for(var b=0;b<3;b++)(function(b){ btns[b][0].addEventListener('click',function(){ begin(btns[b][1]); }); })(b);
+  window.addEventListener('resize',draw);
+  setTimeout(function(){ begin(PC); },0);
+})();
+
+// ============ 05 CORRELATION LENGTH ============
+(function(){
+  var cv=R('c5'), out=R('c5r'), brun=R('b5run');
+  var L=64, TRIALS=20, P0=0.30, P1=0.80, STEP=0.01;
+  var ps=[], xi=[], idx=0, timer=null;
+  for(var p0=P0;p0<=P1+1e-9;p0+=STEP) ps.push(p0);
+  function measure(p){
+    var sc=scratch(L), num=0, den=0;
+    for(var t=0;t<TRIALS;t++){
+      fillLattice(sc.occ,L,p);
+      var r=labelClusters(sc.occ,L,sc);
+      var n=r.nlab;
+      // a cluster counts as "infinite" if it spans in EITHER direction
+      var seenL=new Uint8Array(n), spanH=new Int32Array(n), e;
+      for(e=0;e<L;e++){ var lL=r.label[e*L]; if(lL>=0) seenL[lL]=1; }
+      for(e=0;e<L;e++){ var lR=r.label[e*L+L-1]; if(lR>=0&&seenL[lR]) spanH[lR]=1; }
+      var sx=new Float64Array(n), sy=new Float64Array(n),
+          sxx=new Float64Array(n), syy=new Float64Array(n), cnt=new Float64Array(n);
+      for(var i=0;i<L*L;i++){
+        var l=r.label[i]; if(l<0) continue;
+        var x=i%L, y=(i-x)/L;
+        sx[l]+=x; sy[l]+=y; sxx[l]+=x*x; syy[l]+=y*y; cnt[l]++;
+      }
+      for(var k=0;k<n;k++){
+        if(k===r.span||spanH[k]) continue;  // finite clusters only
+        var c=cnt[k]; if(c<2) continue;
+        var rg2=(sxx[k]-sx[k]*sx[k]/c + syy[k]-sy[k]*sy[k]/c)/c;
+        num+=c*Math.sqrt(rg2); den+=c;     // size-weighted mean radius of gyration
+      }
+    }
+    return den>0?num/den:0;
+  }
+  function begin(){
+    xi=[]; idx=0;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(idx<ps.length && Date.now()-t0<28){ xi.push(measure(ps[idx])); idx++; }
+    draw();
+    if(idx>=ps.length){ clearInterval(timer); timer=null; }
+  }
+  function draw(){
+    var g=fit(cv,320), W=cv.width, H=cv.height, m=36;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#16203A'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    var ymax=Math.max(22,Math.max.apply(null,xi.length?xi:[1])*1.1);
+    var PX=function(p){return m+(p-P0)/(P1-P0)*(W-2*m);}, PY=function(v){return H-m-v/ymax*(H-2*m);};
+    g.strokeStyle='rgba(255,94,94,.5)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(PX(PC),m); g.lineTo(PX(PC),H-m); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#57647E'; g.font='10px ui-monospace,monospace';
+    g.fillText('p_c',PX(PC)+4,m+12);
+    g.fillText('0.30',m-8,H-m+14); g.fillText('0.80',W-m-18,H-m+14);
+    g.fillText('mean finite-cluster radius (sites) ↑',m+6,m+14);
+    g.strokeStyle='#4D8DFF'; g.lineWidth=2; g.beginPath();
+    for(var i=0;i<xi.length;i++){ var px=PX(ps[i]),py=PY(xi[i]); (i?g.lineTo(px,py):g.moveTo(px,py)); }
+    g.stroke();
+    if(idx>=ps.length){
+      var pk=0, pkp=0; for(i=0;i<xi.length;i++) if(xi[i]>pk){pk=xi[i];pkp=ps[i];}
+      var lo=xi[0], hiV=xi[xi.length-1];
+      out.innerHTML='peak radius <b class="ac">'+pk.toFixed(1)+'</b> sites at p = <b class="ac">'+pkp.toFixed(2)+'</b>'+
+        ' (known p<sub>c</sub> = <b class="co">0.5927</b>; the finite grid caps and slightly shifts the spike)'+
+        '<br>far below (p=0.30): <b>'+lo.toFixed(1)+'</b> sites &nbsp; far above (p=0.80): <b>'+hiV.toFixed(1)+'</b> sites &mdash; short reach on both sides'+
+        '<br><span style="color:#57647E">On an infinite lattice this peak is a divergence: &xi; &prop; |p&minus;p<sub>c</sub>|<sup>&minus;4/3</sup>. On our 64-wide grid it grows until it feels the walls. Above p<sub>c</sub> the giant cluster (excluded here) eats the big finite clusters, so the reach collapses again.</span>';
+    } else {
+      out.innerHTML='measuring&hellip; '+idx+' / '+ps.length+' values of p ('+TRIALS+' lattices each, every finite cluster measured)';
+    }
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 06 ISING MAGNET ============
+(function(){
+  var cv=R('c6'), out=R('c6r'), rt=R('r6t'), ot=R('o6t'), bcold=R('b6cold'), bhot=R('b6hot');
+  var L=96, N=L*L, spins=new Int8Array(N), T=1.5, TC=2.0/Math.log(1+Math.SQRT2);
+  var off=document.createElement('canvas'); off.width=L; off.height=L;
+  var og=off.getContext('2d'), img=og.createImageData(L,L);
+  function coldStart(){ for(var i=0;i<N;i++) spins[i]=1; }
+  function hotStart(){ for(var i=0;i<N;i++) spins[i]=Math.random()<0.5?1:-1; }
+  function sweep(){
+    // one Monte Carlo sweep: N random single-spin Metropolis attempts (periodic boundaries)
+    var e4=Math.exp(-4/T), e8=Math.exp(-8/T);
+    for(var n=0;n<N;n++){
+      var i=(Math.random()*N)|0, x=i%L, y=(i-x)/L;
+      var nb=spins[(x+1)%L+y*L]+spins[(x+L-1)%L+y*L]+spins[x+((y+1)%L)*L]+spins[x+((y+L-1)%L)*L];
+      var dE=2*spins[i]*nb;
+      if(dE<=0) spins[i]=-spins[i];
+      else if(dE===4){ if(Math.random()<e4) spins[i]=-spins[i]; }
+      else if(Math.random()<e8) spins[i]=-spins[i];
+    }
+  }
+  function magnet(){ var s=0; for(var i=0;i<N;i++) s+=spins[i]; return s/N; }
+  function draw(){
+    var g=fit(cv,380), W=cv.width, H=cv.height;
+    var d=img.data;
+    for(var i=0;i<N;i++){
+      var o=i*4;
+      if(spins[i]>0){ d[o]=77; d[o+1]=141; d[o+2]=255; }   // up: electric blue
+      else { d[o]=10; d[o+1]=16; d[o+2]=30; }              // down: near-black
+      d[o+3]=255;
+    }
+    og.putImageData(img,0,0);
+    g.imageSmoothingEnabled=false;
+    g.clearRect(0,0,W,H);
+    var side=Math.min(W-16,H-16), x0=(W-side)/2, y0=(H-side)/2;
+    g.drawImage(off,x0,y0,side,side);
+    g.strokeStyle='#16203A'; g.strokeRect(x0,y0,side,side);
+    var mm=Math.abs(magnet());
+    var state=T<TC-0.15?'ordered — a permanent magnet':T>TC+0.25?'disordered — order melted':'critical neighborhood — islands at every scale';
+    var cls=T<TC-0.15?'jd':T>TC+0.25?'co':'am';
+    out.innerHTML='T = <b>'+T.toFixed(2)+'</b> &nbsp; (T<sub>c</sub> = 2/ln(1+&radic;2) = <b class="co">'+TC.toFixed(3)+'</b>, Onsager 1944)'+
+      ' &nbsp; |magnetization| = <b class="ac">'+mm.toFixed(3)+'</b>'+
+      '<br><b class="'+cls+'">'+state+'</b> &nbsp; <span style="color:#57647E">measured live from the '+N.toLocaleString()+' spins each frame. '+
+      'The flip rule never changes with T except through one number in an exponent &mdash; the same smooth knob, and the same sudden collective answer.</span>';
+  }
+  rt.addEventListener('input',function(){ T=+rt.value/100; ot.textContent=T.toFixed(2); });
+  bcold.addEventListener('click',coldStart);
+  bhot.addEventListener('click',hotStart);
+  coldStart();
+  setInterval(function(){ sweep(); sweep(); draw(); },40);
+  window.addEventListener('resize',draw);
+})();
+</script>
+</body>
+</html>

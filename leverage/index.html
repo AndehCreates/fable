@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leverage — systems thinking from zero to one hundred</title>
+<meta name="description" content="Ten live-model stations climbing from bathtubs and reinforcing-versus-balancing loops through goal-seeking, chase dynamics, tipping points between two stability basins, path dependence, the tragedy of the commons, and shifting-the-burden traps, ending at Donella Meadows' twelve places to intervene in a system and the warning that a measure targeted stops being a good measure.">
+<style>
+  :root{
+    --bg:#081020; --panel:#0D1830; --panel2:#101E3A; --line:#1D3050; --grid:#152442;
+    --text:#E8EEF9; --dim:#8FA3C0; --cyan:#55D6FF; --magenta:#FF5FA8; --amber:#FFC65C;
+    --green:#62E58F; --red:#FF6B6B;
+  }
+  *{box-sizing:border-box}
+  body{ margin:0; background:var(--bg); color:var(--text); line-height:1.65;
+    font-family:Georgia,"Times New Roman",serif; }
+  .disp{ font-family:"Arial Narrow","Avenir Next Condensed","Helvetica Neue",Arial,sans-serif; }
+  .mono{ font-family:"Cascadia Code",ui-monospace,Consolas,monospace; font-variant-numeric:tabular-nums; }
+  main{ max-width:860px; margin:0 auto; padding:0 22px 140px; }
+
+  #hud{ position:fixed; top:14px; right:14px; z-index:10; background:var(--panel);
+    border:1px solid var(--line); padding:8px 14px; font-family:"Cascadia Code",ui-monospace,monospace;
+    font-size:12px; letter-spacing:.12em; color:var(--dim); }
+  #hud b{ color:var(--cyan); font-size:16px; }
+  #hud.done b{ color:var(--green); }
+
+  header{ min-height:80vh; display:flex; flex-direction:column; justify-content:center; padding:70px 0 40px; }
+  .kicker{ font-family:"Cascadia Code",ui-monospace,monospace; font-size:12px; letter-spacing:.35em;
+    text-transform:uppercase; color:var(--magenta); }
+  h1{ font-family:"Arial Narrow","Avenir Next Condensed",sans-serif; font-weight:700;
+    font-size:clamp(56px,11vw,128px); line-height:.88; margin:.15em 0; text-transform:uppercase;
+    letter-spacing:-.01em; }
+  h1 i{ font-style:normal; color:var(--cyan); }
+  .lede{ max-width:58ch; font-size:18px; color:var(--dim); }
+  .lede b{ color:var(--text); }
+
+  section{ margin-top:130px; scroll-margin-top:40px; }
+  .lvl{ display:flex; align-items:baseline; gap:14px; }
+  .lvl .n{ font-family:"Cascadia Code",ui-monospace,monospace; font-size:13px; color:var(--magenta);
+    letter-spacing:.2em; }
+  .lvl .plus{ font-family:"Cascadia Code",ui-monospace,monospace; font-size:12px; color:var(--green);
+    border:1px solid var(--green); padding:1px 8px; border-radius:12px; }
+  h2{ font-family:"Arial Narrow","Avenir Next Condensed",sans-serif; font-weight:700; text-transform:uppercase;
+    font-size:clamp(32px,5.5vw,50px); letter-spacing:.01em; margin:.2em 0 .25em; line-height:1; }
+  .thesis{ color:var(--dim); max-width:60ch; font-size:16.5px; margin:0 0 26px; }
+  .thesis em{ color:var(--text); font-style:normal; font-weight:700; }
+  p.body{ color:var(--dim); max-width:62ch; font-size:16px; }
+  p.body b{ color:var(--text); }
+
+  .inst{ background:var(--panel); border:1px solid var(--line); padding:18px; }
+  canvas{ width:100%; display:block; background:var(--bg); border:1px solid var(--grid); }
+  .ctrls{ display:grid; gap:16px 26px; margin-top:16px; }
+  @media(min-width:640px){ .ctrls{ grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); } }
+  .ctrl label{ display:flex; justify-content:space-between; font-size:11.5px; text-transform:uppercase;
+    letter-spacing:.14em; color:var(--dim); font-family:"Cascadia Code",ui-monospace,monospace; }
+  .ctrl output{ color:var(--cyan); }
+  input[type=range]{ width:100%; appearance:none; height:2px; background:var(--line); margin:12px 0 0; outline:none;}
+  input[type=range]::-webkit-slider-thumb{ appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--cyan); cursor:pointer; border:3px solid var(--bg); box-shadow:0 0 0 1px var(--cyan); }
+  input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 3px var(--cyan); }
+  button{ font-family:"Cascadia Code",ui-monospace,monospace; text-transform:uppercase; letter-spacing:.1em;
+    font-size:12.5px; background:none; border:1px solid var(--cyan); color:var(--cyan); padding:8px 16px;
+    cursor:pointer; }
+  button:hover{ background:var(--cyan); color:var(--bg); }
+  button.on{ background:var(--cyan); color:var(--bg); }
+  button.mag{ border-color:var(--magenta); color:var(--magenta); }
+  button.mag:hover,button.mag.on{ background:var(--magenta); color:var(--bg); }
+  .hint{ font-size:13.5px; color:var(--dim); margin:14px 0 0; max-width:64ch; }
+  .hint b{ color:var(--cyan); }
+  .readout{ display:flex; gap:24px; flex-wrap:wrap; margin-top:14px; font-family:"Cascadia Code",ui-monospace,monospace; }
+  .readout div{ font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
+  .readout div b{ display:block; font-size:20px; color:var(--text); font-weight:600; letter-spacing:0; }
+  .readout .warn b{ color:var(--red); } .readout .ok b{ color:var(--green); } .readout .cy b{ color:var(--cyan); }
+
+  .law{ border-left:3px solid var(--magenta); background:var(--panel2); padding:14px 18px; margin:26px 0;
+    max-width:64ch; font-size:15.5px; color:var(--dim); }
+  .law b{ color:var(--text); }
+
+  .cards{ display:grid; gap:14px; margin-top:20px; }
+  @media(min-width:700px){ .cards{ grid-template-columns:1fr 1fr; } }
+  .card{ background:var(--panel); border:1px solid var(--line); padding:16px 18px; }
+  .card h3{ margin:0 0 2px; font-family:"Arial Narrow",sans-serif; text-transform:uppercase;
+    letter-spacing:.06em; font-size:18px; color:var(--cyan); }
+  .card .loop{ font-family:"Cascadia Code",ui-monospace,monospace; font-size:11px; color:var(--magenta);
+    letter-spacing:.08em; }
+  .card p{ font-size:14px; color:var(--dim); margin:8px 0 10px; }
+  .card p b{ color:var(--text); }
+  .card canvas{ height:56px; }
+
+  .levers{ display:grid; gap:8px; grid-template-columns:1fr; margin:18px 0; }
+  @media(min-width:640px){ .levers{ grid-template-columns:1fr 1fr; } }
+  .levers button{ text-align:left; display:flex; gap:12px; align-items:baseline; padding:10px 14px;
+    border-color:var(--line); color:var(--dim); text-transform:none; letter-spacing:.02em; font-size:13px; }
+  .levers button .rank{ color:var(--magenta); font-size:12px; min-width:26px; }
+  .levers button:hover{ background:var(--panel2); color:var(--text); }
+  .levers button.on{ background:var(--panel2); border-color:var(--cyan); color:var(--text); }
+  #leverdesc{ background:var(--panel2); border:1px solid var(--line); padding:14px 18px; font-size:14.5px;
+    color:var(--dim); min-height:64px; }
+  #leverdesc b{ color:var(--cyan); }
+  #board{ width:100%; border-collapse:collapse; margin-top:18px; font-family:"Cascadia Code",ui-monospace,monospace; font-size:12.5px; }
+  #board th,#board td{ border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; color:var(--dim); }
+  #board th{ color:var(--text); text-transform:uppercase; letter-spacing:.1em; font-size:11px; }
+  #board td.good{ color:var(--green); } #board td.bad{ color:var(--red); } #board td.name{ color:var(--text); }
+  #sandbox{ display:none; margin-top:18px; border:1px dashed var(--magenta); padding:16px; }
+  #sandbox.open{ display:block; }
+  #sandbox .koan{ color:var(--magenta); font-style:italic; font-size:15px; margin:0 0 14px; }
+
+  footer{ margin-top:150px; border-top:1px solid var(--line); padding-top:30px; color:var(--dim); font-size:15px; }
+</style>
+</head>
+<body>
+
+
+<div id="hud">UNDERSTANDING <b id="hudv">0</b>/100</div>
+
+<main>
+<header>
+  <div class="kicker">a curriculum in ten stations</div>
+  <h1>Lever<i>age</i></h1>
+  <p class="lede">Systems thinking, zero to one hundred. Ten stations, each worth ten points on the meter
+  in the corner — which is itself a stock, filled by the flow of your attention. Every station has a
+  <b>live model you can push on</b>. By 100 you will know why most interventions fail, why the ones that work
+  feel counterintuitive, and where Donella Meadows said to stand when you want to move a system.</p>
+</header>
+
+<!-- ── 1 ── -->
+<section data-lvl="1">
+  <div class="lvl"><span class="n">STATION 01</span><span class="plus">+10</span></div>
+  <h2>Everything is a bathtub</h2>
+  <p class="thesis">A system's memory lives in its <em>stocks</em> — water in a tub, CO₂ in the air, trust in a
+  friendship, code in a repo, anger in a customer. Stocks change <em>only</em> through flows in and flows out.
+  You cannot legislate a stock. You can only touch its taps.</p>
+  <div class="inst">
+    <canvas id="c1" height="240"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>inflow <output id="o1a">50</output></label><input type="range" id="s1a" min="0" max="100" value="50"></div>
+      <div class="ctrl"><label>outflow <output id="o1b">50</output></label><input type="range" id="s1b" min="0" max="100" value="50"></div>
+    </div>
+    <div class="readout">
+      <div>stock<b id="r1">150</b></div>
+      <div id="r1s" class="cy">trend<b>STEADY</b></div>
+    </div>
+    <p class="hint">Notice the thing everyone gets wrong: set inflow to 100, then cut it back to 55 — with outflow 50.
+    The stock <b>keeps rising</b>. "We reduced emissions" is a statement about a flow. The climate is a stock.</p>
+  </div>
+  <div class="law"><b>The bathtub test:</b> most people, including trained scientists, predict a stock will track its
+  inflow's shape. It doesn't — it tracks the <b>accumulated difference</b> of the flows. If you internalize only one
+  idea today, take this one.</div>
+</section>
+
+<!-- ── 2 ── -->
+<section data-lvl="2">
+  <div class="lvl"><span class="n">STATION 02</span><span class="plus">+10</span></div>
+  <h2>Two loops rule the world</h2>
+  <p class="thesis">Wire a stock's flow back to the stock itself and you get feedback. There are only two kinds.
+  <em>Reinforcing</em> (more begets more): compound interest, virality, rumors, cancer. <em>Balancing</em>
+  (deviation begets correction): thermostats, hunger, market prices, grief. Every system you will ever meet
+  is a braid of these two.</p>
+  <div class="inst">
+    <canvas id="c2" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>loop strength <output id="o2">0.10</output></label><input type="range" id="s2" min="2" max="40" value="10"></div>
+    </div>
+    <div class="readout">
+      <div>reinforcing doubles every<b id="r2a">7.3 steps</b></div>
+      <div>balancing halves the gap every<b id="r2b">6.6 steps</b></div>
+    </div>
+    <p class="hint">The <b style="color:var(--magenta)">magenta</b> curve is reinforcing (starts at 5, feeds on itself).
+    The <b>cyan</b> curve is balancing (starts at 95, seeks the dashed goal). Same strength, opposite characters:
+    one has a <b>doubling time</b>, the other a <b>settling time</b>. Ask of any trend: which loop is driving,
+    and what will eventually oppose it?</p>
+  </div>
+</section>
+
+<!-- ── 3 ── -->
+<section data-lvl="3">
+  <div class="lvl"><span class="n">STATION 03</span><span class="plus">+10</span></div>
+  <h2>One equation, four personalities</h2>
+  <p class="thesis">Braid the two loops — growth that feeds on itself <em>and</em> a limit that pushes back — and you
+  get the logistic curve: the S that draws every startup, every epidemic, every technology adoption. But turn the
+  growth knob and the <em>same equation</em> stops settling: it overshoots, rings, and finally locks into a permanent
+  boom-bust cycle. Behavior lives in the structure, not in the parts.</p>
+  <div class="inst">
+    <canvas id="c3" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>growth rate r <output id="o3">0.80</output></label><input type="range" id="s3" min="10" max="240" value="80"></div>
+    </div>
+    <div class="readout"><div id="r3" class="ok">regime<b>S-CURVE</b></div></div>
+    <p class="hint">Sweep r slowly: smooth S-curve → overshoot &amp; ring (r≈1.8) → permanent boom-bust cycle (r&gt;2).
+    Nobody changed the system. Only the gain. Push this same equation harder still and it stops repeating
+    altogether — that road, and the strange order waiting at the end of it, is
+    <a href="../cascade/">Cascade</a>.</p>
+  </div>
+  <div class="law"><b>Why this matters:</b> when you see oscillation or chaos, the instinct is to hunt for the external
+  shock that "caused" it. Often there is none. <b>A system's own structure generates its behavior</b> — this is the
+  central claim of system dynamics, and this little equation is the proof.</div>
+</section>
+
+<!-- ── 4 ── -->
+<section data-lvl="4">
+  <div class="lvl"><span class="n">STATION 04</span><span class="plus">+10</span></div>
+  <h2>The eternal chase</h2>
+  <p class="thesis">Couple two stocks so each feeds back on the other — rabbits and foxes, inventory and orders,
+  hosts and parasites, cops and speeders — and you get the oldest rhythm in nature: <em>predator-prey cycles</em>.
+  The predator peak always trails the prey peak. Neither side ever wins. The lag <em>is</em> the music.</p>
+  <div class="inst">
+    <canvas id="c4" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>prey fertility <output id="o4a">1.0</output></label><input type="range" id="s4a" min="4" max="20" value="10"></div>
+      <div class="ctrl"><label>predation <output id="o4b">0.020</output></label><input type="range" id="s4b" min="8" max="45" value="20"></div>
+    </div>
+    <p class="hint">Left: populations over time (<b style="color:var(--green)">prey</b>, <b style="color:var(--magenta)">predator</b>).
+    Right: the same data as an orbit — each lap is one full cycle. Crank predation and watch the orbit swell:
+    <b>more aggressive exploitation makes the swings wilder, not the predator richer</b>. Boom-bust in inventory
+    management ("the beer game") is exactly this loop wearing a suit.</p>
+  </div>
+</section>
+
+<!-- ── 5 ── -->
+<section data-lvl="5">
+  <div class="lvl"><span class="n">STATION 05</span><span class="plus">+10</span></div>
+  <h2>Two valleys, one ball</h2>
+  <p class="thesis">Many systems don't sit on a line — they rest in one of several <em>basins of attraction</em>:
+  a lake is clear or turbid, an ecosystem forest or savanna, a team trusting or political, an argument civil or not.
+  Small shocks are absorbed. Then the landscape itself tilts, one valley grows shallow, and a shock that was
+  survivable last year <em>tips you over the ridge</em>.</p>
+  <div class="inst">
+    <canvas id="c5" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>tilt (slow pressure) <output id="o5a">0.00</output></label><input type="range" id="s5a" min="-40" max="40" value="0"></div>
+      <div class="ctrl"><label>noise (daily shocks) <output id="o5b">0.20</output></label><input type="range" id="s5b" min="0" max="100" value="20"></div>
+      <div class="ctrl" style="align-self:end"><button id="b5">kick the ball</button></div>
+    </div>
+    <div class="readout">
+      <div id="r5" class="cy">basin<b>LEFT</b></div>
+      <div>crossings<b id="r5c">0</b></div>
+    </div>
+    <p class="hint">Tilt the landscape slowly and watch the left valley get shallow <b>before anything visibly happens</b> —
+    the ball wanders wider and returns slower. That "critical slowing down" is measurable in real lakes, brains,
+    and markets, and it's one of the few early warnings a tipping point ever gives you.</p>
+  </div>
+</section>
+
+<!-- ── 6 ── -->
+<section data-lvl="6">
+  <div class="lvl"><span class="n">STATION 06</span><span class="plus">+10</span></div>
+  <h2>The door that locks behind you</h2>
+  <p class="thesis">Cross a tipping point and try to walk it back: you'll find the return threshold is <em>not where
+  you fell</em>. A lake flips to algae at some nutrient load, but stays green until you cut the load far, far below
+  that. Same for burnout, reputations, inflation expectations, and civil wars. This asymmetry is
+  <em>hysteresis</em> — the system remembers.</p>
+  <div class="inst">
+    <canvas id="c6" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>nutrient load <output id="o6">0.00</output></label><input type="range" id="s6" min="0" max="200" value="0"></div>
+    </div>
+    <div class="readout"><div id="r6" class="ok">lake<b>CLEAR</b></div></div>
+    <p class="hint">Drag the load up slowly and watch your dot ride the lower branch of the curve — until it
+    <b>jumps</b> to the upper branch. Now drag back down: it will not jump back where it jumped up. You must retreat
+    almost to zero. The middle branch of the S is the unstable ridge from the last station, drawn as a line.
+    <b>Prevention and cure are not the same price.</b></p>
+  </div>
+</section>
+
+<!-- ── 7 ── -->
+<section data-lvl="7">
+  <div class="lvl"><span class="n">STATION 07</span><span class="plus">+10</span></div>
+  <h2>The commons</h2>
+  <p class="thesis">Now add people. Six boats on one fishery. Each boat's catch depends on its own effort — and on a
+  stock everyone shares. Every fisher reasons correctly: <em>my restraint won't save the fish if others don't
+  restrain too</em>. Individually rational, collectively ruinous. No villain required.</p>
+  <div class="inst">
+    <canvas id="c7" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>your effort <output id="o7a">2.0</output></label><input type="range" id="s7a" min="0" max="100" value="20"></div>
+      <div class="ctrl"><label>others' greed <output id="o7b">0.4</output></label><input type="range" id="s7b" min="0" max="100" value="40"></div>
+      <div class="ctrl" style="align-self:end"><button id="b7">quota: OFF</button> <button id="b7r" class="mag">restock</button></div>
+    </div>
+    <div class="readout">
+      <div>fish stock<b id="r7f">80</b></div>
+      <div>your lifetime catch<b id="r7y">0</b></div>
+      <div>fleet lifetime catch<b id="r7t">0</b></div>
+    </div>
+    <p class="hint">Play it honestly: try to out-fish the AI boats by raising your effort. They respond to abundance,
+    you all race, the stock craters, <b>everyone's</b> catch rate goes to zero. Restock and try with the
+    <b>quota on</b> (total effort capped near maximum sustainable yield): your ceiling is lower but the river of fish
+    never stops. The game didn't need better people. It needed a different rule.</p>
+  </div>
+  <div class="law"><b>Elinor Ostrom's correction:</b> real communities escape this trap constantly — with boundaries,
+  monitoring, graduated sanctions, and rules the users write themselves. The tragedy isn't inevitable;
+  it's what happens <b>by default</b> when structure is left unmanaged.</div>
+</section>
+
+<!-- ── 8 ── -->
+<section data-lvl="8">
+  <div class="lvl"><span class="n">STATION 08</span><span class="plus">+10</span></div>
+  <h2>Shifting the burden</h2>
+  <p class="thesis">Every problem offers two loops: a fast one that treats the <em>symptom</em> and a slow one that
+  builds the <em>capability</em> that removes the cause. The trap: symptom relief works immediately, so you use it,
+  so the capability atrophies, so you need more relief. Painkillers for a bad back. Hotfixes for bad architecture.
+  Overtime for understaffing. Caffeine for sleep.</p>
+  <div class="inst">
+    <canvas id="c8" height="280"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>quick fix dose <output id="o8a">0.8</output></label><input type="range" id="s8a" min="0" max="100" value="80"></div>
+      <div class="ctrl"><label>root investment <output id="o8b">0.1</output></label><input type="range" id="s8b" min="0" max="100" value="10"></div>
+      <div class="ctrl" style="align-self:end"><button id="b8" class="mag">quit cold turkey</button> <button id="b8r">reset</button></div>
+    </div>
+    <div class="readout">
+      <div>felt symptom<b id="r8s">—</b></div>
+      <div>true problem<b id="r8p">—</b></div>
+      <div>capability<b id="r8c">—</b></div>
+    </div>
+    <p class="hint">Run the defaults a while: the <b style="color:var(--amber)">felt symptom</b> stays comfortable while the
+    <b style="color:var(--red)">true problem</b> climbs and <b>capability</b> rots to zero. Now hit "quit cold turkey" and
+    meet the debt. Then reset, flip the sliders (dose low, investment high) and watch it get worse-before-better —
+    the signature of every real cure.</p>
+  </div>
+</section>
+
+<!-- ── 9 ── -->
+<section data-lvl="9">
+  <div class="lvl"><span class="n">STATION 09</span><span class="plus">+10</span></div>
+  <h2>Field guide to recurring traps</h2>
+  <p class="thesis">Systems people keep a bestiary — <em>archetypes</em>, structures so common you should recognize
+  them on sight, like a doctor recognizes measles. You've now met three (limits to growth, the commons, shifting
+  the burden). Here are four more, each with its telltale curve.</p>
+  <div class="cards">
+    <div class="card"><h3>Escalation</h3><div class="loop">R + R, coupled through fear</div>
+      <p>Each side's stock sets the other's goal: arms races, price wars, one-upping siblings, reply-all flame wars.
+      Nothing external drives the growth — <b>the rivalry itself is the engine</b>. Exit: unilateral, visible de-escalation
+      or a shared cap.</p><canvas id="ca1" height="56"></canvas></div>
+    <div class="card"><h3>Success to the successful</h3><div class="loop">R, winner-take-all</div>
+      <p>Whoever is slightly ahead gets more resources, which puts them further ahead: star pupils, first-page search
+      results, rich-get-richer. Two identical players, 5% head start, total divergence. <b>The gap is structural,
+      not meritocratic.</b></p><canvas id="ca2" height="56"></canvas></div>
+    <div class="card"><h3>Policy resistance</h3><div class="loop">B vs B vs B, tug-of-war</div>
+      <p>Every actor pulls the same stock toward a different goal, so it sits in a dead zone that satisfies no one —
+      while <b>effort expended climbs without limit</b>: drug wars, price controls, org-chart turf. Exit: align goals,
+      don't add force.</p><canvas id="ca3" height="56"></canvas></div>
+    <div class="card"><h3>Eroding goals</h3><div class="loop">B, with a leaky reference</div>
+      <p>When performance sags, it's cheaper to lower the standard than to fix the system. Each small "just this once"
+      resets normal. Boiled frogs, slipped ship dates, "acceptable" outage budgets. <b>The drift is invisible from
+      inside.</b></p><canvas id="ca4" height="56"></canvas></div>
+  </div>
+</section>
+
+<!-- ── 10 ── -->
+<section data-lvl="10">
+  <div class="lvl"><span class="n">STATION 10</span><span class="plus">+10</span></div>
+  <h2>The twelve levers</h2>
+  <p class="thesis">In 1997 Donella Meadows wrote down the <em>places to intervene in a system</em>, ranked from
+  weakest to strongest — and noted that most policy energy goes to the weak end. Below is one world: a fishery with
+  a hungry, self-financing fleet. Left alone it booms, collapses around year 25, and never comes back.
+  <em>Pull each lever. Same ocean, twelve different futures.</em></p>
+  <div class="inst">
+    <canvas id="c10" height="300"></canvas>
+    <div class="levers" id="leverbtns"></div>
+    <div id="leverdesc">Select a lever. The simulation reruns 200 years instantly; the scoreboard remembers every world you've tried.</div>
+    <table id="board"><thead><tr><th>lever</th><th>200-yr catch</th><th>final stock</th><th>collapse</th></tr></thead><tbody></tbody></table>
+    <div id="sandbox">
+      <p class="koan">“The highest lever is to stay unattached to paradigms altogether — to realize the model itself was a choice.”
+      So: the model is yours now. These were the constants I hid from you.</p>
+      <div class="ctrls">
+        <div class="ctrl"><label>regeneration r <output id="oX1">0.40</output></label><input type="range" id="sX1" min="10" max="80" value="40"></div>
+        <div class="ctrl"><label>greed (reinvestment) <output id="oX2">0.020</output></label><input type="range" id="sX2" min="0" max="60" value="20"></div>
+        <div class="ctrl"><label>perception delay <output id="oX3">5 yr</output></label><input type="range" id="sX3" min="0" max="15" value="5"></div>
+        <div class="ctrl"><label>fish price <output id="oX4">1.0</output></label><input type="range" id="sX4" min="2" max="30" value="10"></div>
+      </div>
+    </div>
+    <p class="hint">Watch the pattern in the scoreboard: <b>parameters buy years, structure buys futures.</b>
+    And notice the honest surprises — a well-placed buffer (№11) or a well-sensed rule (№5) can outperform its rank.
+    Meadows' list ranks <b>generic</b> leverage; any particular system has its own physics. That's why you model
+    before you legislate.</p>
+  </div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #55D6FF3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#55D6FF;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../cascade/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #55D6FF1F"><span style="color:#B6E82B">Cascade</span><span style="opacity:.62"> &mdash; feedback, tightened</span></a>
+    <a href="../invariants/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #55D6FF1F"><span style="color:#E5B457">Invariants</span><span style="opacity:.62"> &mdash; principles constrain systems</span></a>
+    <a href="../overload/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #55D6FF1F"><span style="color:#FF7A4D">Overload</span><span style="opacity:.62"> &mdash; feedback and saturation</span></a>
+    <a href="../payoff/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #55D6FF1F"><span style="color:#D8A93F">Payoff</span><span style="opacity:.62"> &mdash; incentives inside systems</span></a>
+    <a href="../weave/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #55D6FF1F"><span style="color:#E8B24A">Weave</span><span style="opacity:.62"> &mdash; where to push a network</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#55D6FF">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <h2 class="disp" style="font-size:clamp(24px,4vw,34px)">100 — now forget the number</h2>
+  <p class="body">The meter was a stock, filled by a flow, read through a delay, chased by a goal — and the moment
+  a measure becomes a target it stops being a good measure (Goodhart's law: the final boss of station 09).
+  What should remain when the score fades: <b>look for the stocks, trace the loops, respect the delays, ask which
+  basin you're in, and when you want change — climb the lever list before you push.</b></p>
+  <p class="body">Fourth movement of the <span class="mono">fable</span> series, after
+  <span class="mono">delta-map</span>, <span class="mono">strange-loop</span>, and <span class="mono">overload</span>.
+  Further reading: Meadows, <i>Thinking in Systems</i>; Senge, <i>The Fifth Discipline</i>; Sterman, <i>Business Dynamics</i>;
+  Scheffer, <i>Critical Transitions in Nature and Society</i>.</p>
+  <p class="body" style="margin-top:18px"><a href="../" style="color:var(--cyan)">&larr; back to the collection</a></p>
+</footer>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function fit(c){ const d=devicePixelRatio||1, w=c.clientWidth, h=+c.getAttribute("height");
+  const W=Math.max(1,Math.round(w*d)), H=Math.round(h*d);
+  if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
+  const x=c.getContext("2d"); x.setTransform(d,0,0,d,0,0);
+  x.clearRect(0,0,w,h);
+  return [x,w,h]; }
+const CY="#55D6FF",MG="#FF5FA8",AM="#FFC65C",GN="#62E58F",RD="#FF6B6B",DM="#8FA3C0",GR="#152442",TX="#E8EEF9";
+function frame(x,gx,gy,gw,gh){ x.strokeStyle=GR; x.lineWidth=1; x.strokeRect(gx,gy,gw,gh); }
+function poly(x,pts,col,w){ x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));
+  x.strokeStyle=col; x.lineWidth=w||2; x.stroke(); }
+let rnState=42; function rnd(){ rnState=(rnState*1664525+1013904223)>>>0; return rnState/4294967296; }
+function randn(){ return (rnd()+rnd()+rnd()+rnd()+rnd()+rnd()-3)/1; }
+
+/* HUD — the meter is a stock */
+(()=>{
+  let best=0;
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){ best=Math.max(best,+e.target.dataset.lvl*10);
+      $("hudv").textContent=best;
+      if(best>=100){ $("hud").classList.add("done"); $("hud").innerHTML="UNDERSTANDING <b>100</b>/100 — now forget the number"; }
+    }});
+  },{threshold:.25});
+  document.querySelectorAll("section[data-lvl]").forEach(s=>io.observe(s));
+})();
+
+/* 01 bathtub */
+(()=>{
+  const c=$("c1"); let stock=150, hist=[];
+  setInterval(()=>{
+    const inn=+$("s1a").value, out=+$("s1b").value;
+    $("o1a").textContent=inn; $("o1b").textContent=out;
+    stock=Math.max(0,Math.min(600,stock+(inn-out)*.06));
+    hist.push(stock); if(hist.length>260)hist.shift();
+    $("r1").textContent=Math.round(stock);
+    const net=inn-out, rs=$("r1s");
+    rs.className=net>0?"warn":net<0?"ok":"cy";
+    rs.innerHTML="trend<b>"+(net>0?"RISING":net<0?"FALLING":"STEADY")+"</b>";
+    const [x,W,H]=fit(c);
+    const tw=100,tx=16,ty=26,th=H-52;
+    x.strokeStyle=DM;x.lineWidth=2;x.strokeRect(tx,ty,tw,th);
+    x.fillStyle=CY+"44"; const f=Math.min(1,stock/600);
+    x.fillRect(tx+2,ty+th-(th-4)*f-2,tw-4,(th-4)*f);
+    x.fillStyle=DM;x.font="11px Consolas,monospace";
+    x.fillText("the stock",tx,ty-9);
+    const gx=tx+tw+40,gw=W-gx-14,gy=26,gh=H-52; frame(x,gx,gy,gw,gh);
+    poly(x,hist.map((v,i)=>[gx+gw*i/259,gy+gh-gh*Math.min(1,v/600)]),CY,2);
+    x.fillStyle=DM;x.fillText("stock over time — accumulation, not echo",gx,gy-9);
+  },50);
+})();
+
+/* 02 two loops */
+(()=>{
+  const c=$("c2");
+  function draw(){
+    const g=+$("s2").value/100;
+    $("o2").textContent=g.toFixed(2);
+    $("r2a").textContent=(Math.log(2)/Math.log(1+g)).toFixed(1)+" steps";
+    $("r2b").textContent=(Math.log(2)/-Math.log(1-g)).toFixed(1)+" steps";
+    const [x,W,H]=fit(c);
+    const gx=40,gy=18,gw=W-gx-14,gh=H-52; frame(x,gx,gy,gw,gh);
+    const N=60;
+    let r=5,b=95,R=[],B=[];
+    for(let i=0;i<N;i++){ R.push(r); B.push(b); r=Math.min(200,r*(1+g)); b=b+g*(50-b); }
+    // goal line
+    const yof=v=>gy+gh-gh*Math.min(100,v)/100;
+    x.setLineDash([4,4]); x.beginPath(); x.moveTo(gx,yof(50)); x.lineTo(gx+gw,yof(50));
+    x.strokeStyle=DM; x.lineWidth=1; x.stroke(); x.setLineDash([]);
+    poly(x,R.map((v,i)=>[gx+gw*i/(N-1),yof(v)]),MG,2.5);
+    poly(x,B.map((v,i)=>[gx+gw*i/(N-1),yof(v)]),CY,2.5);
+    x.font="12px Consolas,monospace";
+    x.fillStyle=MG; x.fillText("reinforcing: more → more",gx+8,gy+16);
+    x.fillStyle=CY; x.fillText("balancing: gap → correction",gx+8,yof(50)-10);
+    x.fillStyle=DM; x.fillText("goal",gx+gw-40,yof(50)+14);
+  }
+  $("s2").addEventListener("input",draw);
+  new ResizeObserver(draw).observe(c); draw();
+})();
+
+/* 03 logistic regimes */
+(()=>{
+  const c=$("c3");
+  function draw(){
+    const r=+$("s3").value/100;
+    $("o3").textContent=r.toFixed(2);
+    const lbl=r<1?"S-CURVE":r<1.95?"OVERSHOOT & SETTLE":"PERMANENT 2-CYCLE";
+    const el=$("r3"); el.className=r<1.95?"ok":"cy";
+    el.innerHTML="regime<b>"+lbl+"</b>";
+    const [x,W,H]=fit(c);
+    const gx=36,gy=16,gw=W-gx-12,gh=H-48; frame(x,gx,gy,gw,gh);
+    const N=90, K=100, yof=v=>gy+gh-gh*Math.max(0,Math.min(140,v))/140;
+    x.setLineDash([4,4]); x.beginPath(); x.moveTo(gx,yof(K)); x.lineTo(gx+gw,yof(K));
+    x.strokeStyle=DM; x.stroke(); x.setLineDash([]);
+    x.fillStyle=DM; x.font="11px Consolas,monospace"; x.fillText("carrying capacity K",gx+8,yof(K)-6);
+    function run(x0,col,w){ let v=x0,pts=[];
+      for(let i=0;i<N;i++){ pts.push([gx+gw*i/(N-1),yof(v)]); v=v+r*v*(1-v/K); v=Math.max(0,v); }
+      poly(x,pts,col,w); }
+    run(5,CY,2.5);
+    // NOTE: the chaotic tail of this equation (r>2.57, and the two-runs-diverging demo that
+    // goes with it) lives in cascade/ — the course that does it properly. Leverage keeps only
+    // the regimes that are its own systems lesson: S-curve, overshoot, and standing cycle.
+  }
+  $("s3").addEventListener("input",draw);
+  new ResizeObserver(draw).observe(c); draw();
+})();
+
+/* 04 predator-prey */
+(()=>{
+  const c=$("c4");
+  let H=60,P=25,histH=[],histP=[],orbit=[];
+  setInterval(()=>{
+    const a=+$("s4a").value/10, b=+$("s4b").value/1000;
+    $("o4a").textContent=a.toFixed(1); $("o4b").textContent=b.toFixed(3);
+    for(let k=0;k<6;k++){
+      const dH=a*H-b*H*P, dP=.5*b*H*P-.7*P;
+      H=Math.max(.5,H+dH*.02); P=Math.max(.5,P+dP*.02);
+      H=Math.min(400,H); P=Math.min(400,P);
+    }
+    histH.push(H);histP.push(P);orbit.push([H,P]);
+    if(histH.length>300){histH.shift();histP.shift();}
+    if(orbit.length>900)orbit.shift();
+    const [x,W,Ht]=fit(c);
+    const spl=W*.62;
+    const gx=34,gy=16,gw=spl-gx-10,gh=Ht-48; frame(x,gx,gy,gw,gh);
+    const yof=v=>gy+gh-gh*Math.min(1,v/260);
+    poly(x,histH.map((v,i)=>[gx+gw*i/299,yof(v)]),GN,2);
+    poly(x,histP.map((v,i)=>[gx+gw*i/299,yof(v)]),MG,2);
+    x.fillStyle=DM;x.font="11px Consolas,monospace";x.fillText("populations over time",gx,gy-5);
+    const ox=spl+14, ow=W-ox-12, oy=16, oh=Ht-48; frame(x,ox,oy,ow,oh);
+    poly(x,orbit.map(p=>[ox+ow*Math.min(1,p[0]/260),oy+oh-oh*Math.min(1,p[1]/260)]),CY,1.2);
+    x.fillStyle=DM;x.fillText("phase orbit",ox,oy-5);
+  },33);
+})();
+
+/* 05 double well */
+(()=>{
+  const c=$("c5");
+  let X=-1, flips=0, lastB=-1;
+  $("b5").onclick=()=>{ X+= (X<0?1:-1)*.9; };
+  setInterval(()=>{
+    const tilt=+$("s5a").value/100, noise=+$("s5b").value/100;
+    $("o5a").textContent=tilt.toFixed(2); $("o5b").textContent=noise.toFixed(2);
+    for(let k=0;k<4;k++){
+      X += (X - X*X*X + tilt)*.04 + randn()*noise*.12;
+      X=Math.max(-1.9,Math.min(1.9,X));
+    }
+    const bnow=X<0?-1:1;
+    if(bnow!==lastB){ flips++; lastB=bnow; }
+    $("r5c").textContent=Math.max(0,flips-1);
+    const el=$("r5"); el.className="cy"; el.innerHTML="basin<b>"+(bnow<0?"LEFT":"RIGHT")+"</b>";
+    const [x,W,H]=fit(c);
+    const gx=20,gy=16,gw=W-40,gh=H-46;
+    const V=v=>v*v*v*v/4 - v*v/2 - tilt*v;
+    let pts=[], vmin=1e9,vmax=-1e9;
+    for(let i=0;i<=200;i++){ const xx=-1.9+3.8*i/200, vv=V(xx); vmin=Math.min(vmin,vv);vmax=Math.max(vmax,vv);
+      pts.push([xx,vv]); }
+    const px=v=>gx+gw*(v+1.9)/3.8,
+          py=v=>gy+8+gh*.86*(1-(v-vmin)/(vmax-vmin+.001));
+    // ground fill below the landscape, so the valleys read as valleys
+    x.beginPath();
+    pts.forEach((p,i)=>{ const X2=px(p[0]),Y2=py(p[1]); i?x.lineTo(X2,Y2):x.moveTo(X2,Y2); });
+    x.lineTo(px(1.9),gy+gh+8); x.lineTo(px(-1.9),gy+gh+8); x.closePath();
+    x.fillStyle="#101E3A"; x.fill();
+    poly(x,pts.map(p=>[px(p[0]),py(p[1])]),DM,2);
+    // ball rests on the surface
+    x.beginPath(); x.arc(px(X),py(V(X))-9,8,0,7); x.fillStyle=CY; x.fill();
+    x.beginPath(); x.arc(px(X)-2.5,py(V(X))-11.5,2.5,0,7); x.fillStyle="#CFF3FF"; x.fill();
+    x.fillStyle=DM; x.font="11px Consolas,monospace";
+    x.fillText("the landscape — valleys are stable states, the ridge is the tipping point",gx,H-8);
+  },33);
+})();
+
+/* 06 hysteresis lake */
+(()=>{
+  const c=$("c6");
+  let A=0.05, trail=[];
+  setInterval(()=>{
+    const load=+$("s6").value/1000;
+    $("o6").textContent=load.toFixed(3);
+    for(let k=0;k<10;k++) A=Math.max(0,A+(load-.55*A+A*A/(1+A*A))*.05);
+    trail.push([load,A]); if(trail.length>500)trail.shift();
+    const turbid=A>.8, el=$("r6");
+    el.className=turbid?"warn":"ok"; el.innerHTML="lake<b>"+(turbid?"TURBID":"CLEAR")+"</b>";
+    const [x,W,H]=fit(c);
+    const gx=44,gy=16,gw=W-gx-14,gh=H-56; frame(x,gx,gy,gw,gh);
+    const px=l=>gx+gw*Math.min(1,l/.2), py=a=>gy+gh-gh*Math.min(1,a/2.2);
+    // equilibrium curve: load_eq(A)=.55A − A²/(1+A²)
+    let curve=[];
+    for(let i=0;i<=300;i++){ const a=2.2*i/300, l=.55*a-a*a/(1+a*a);
+      if(l>=-0.005&&l<=.21) curve.push([px(Math.max(0,l)),py(a)]); }
+    poly(x,curve,GR,2); poly(x,curve,DM+"55",2);
+    // trail
+    trail.forEach((p,i)=>{ x.globalAlpha=i/trail.length*.9+.1;
+      x.fillStyle=p[1]>.8?GN:CY; x.fillRect(px(p[0])-1.5,py(p[1])-1.5,3,3); });
+    x.globalAlpha=1;
+    // current dot
+    const cur=trail[trail.length-1];
+    x.beginPath(); x.arc(px(cur[0]),py(cur[1]),6,0,7); x.fillStyle=cur[1]>.8?GN:CY; x.fill();
+    x.fillStyle=DM; x.font="11px Consolas,monospace";
+    x.fillText("nutrient load →",gx+gw-100,H-10); x.save();
+    x.translate(14,gy+gh/2); x.rotate(-Math.PI/2); x.fillText("algae →",0,0); x.restore();
+  },50);
+})();
+
+/* 07 commons */
+(()=>{
+  const c=$("c7");
+  let F=80, ai=[2,2,2,2,2], you=0, fleet=0, hist=[], quota=false;
+  $("b7").onclick=e=>{ quota=!quota; e.target.textContent="quota: "+(quota?"ON":"OFF");
+    e.target.classList.toggle("on",quota); };
+  $("b7r").onclick=()=>{ F=80; ai=[2,2,2,2,2]; };
+  setInterval(()=>{
+    const yourE=+$("s7a").value/10, greed=+$("s7b").value/100;
+    $("o7a").textContent=yourE.toFixed(1); $("o7b").textContent=greed.toFixed(1);
+    // AI adapt to abundance
+    ai=ai.map(e=>{ const cpe=.02*F;
+      return Math.max(.2,Math.min(10, cpe>.6 ? e+greed*.08 : e*.985)); });
+    let E=yourE+ai.reduce((a,b)=>a+b,0), scale=1;
+    if(quota&&E>8) scale=8/E;
+    const yc=.02*yourE*scale*F, ac=.02*ai.reduce((a,b)=>a+b,0)*scale*F;
+    F=Math.max(.2,Math.min(100,F+.35*F*(1-F/100)-(yc+ac)*.35));
+    you+=yc*.35; fleet+=(yc+ac)*.35;
+    hist.push([F,(yc+ac)*10]); if(hist.length>280)hist.shift();
+    $("r7f").textContent=F.toFixed(0);
+    $("r7y").textContent=you.toFixed(0);
+    $("r7t").textContent=fleet.toFixed(0);
+    const [x,W,H]=fit(c);
+    const gx=36,gy=16,gw=W-gx-12,gh=H-48; frame(x,gx,gy,gw,gh);
+    const yof=v=>gy+gh-gh*Math.min(1,v/100);
+    poly(x,hist.map((p,i)=>[gx+gw*i/279,yof(p[0])]),CY,2.5);
+    poly(x,hist.map((p,i)=>[gx+gw*i/279,yof(p[1])]),AM,1.5);
+    x.font="12px Consolas,monospace";
+    x.fillStyle=CY; x.fillText("fish stock",gx+8,gy+16);
+    x.fillStyle=AM; x.fillText("total catch rate ×10",gx+8,gy+32);
+  },66);
+})();
+
+/* 08 shifting the burden */
+(()=>{
+  const c=$("c8");
+  let P=60,C=5,hist=[];
+  function reset(){ P=60;C=5;hist=[]; }
+  $("b8r").onclick=reset;
+  $("b8").onclick=()=>{ $("s8a").value=0; };
+  setInterval(()=>{
+    const q=+$("s8a").value/100, inv=+$("s8b").value/100;
+    $("o8a").textContent=q.toFixed(1); $("o8b").textContent=inv.toFixed(1);
+    C=Math.max(0,C+(inv*1.2-.06*C-.25*q*C)*.07);
+    P=Math.max(0,Math.min(150,P+(1.2-.16*C)*.07));
+    const S=P*(1-.8*q);
+    hist.push([P,S,C]); if(hist.length>300)hist.shift();
+    $("r8s").textContent=S.toFixed(0);
+    $("r8p").textContent=P.toFixed(0);
+    $("r8c").textContent=C.toFixed(1);
+    const [x,W,H]=fit(c);
+    const gx=36,gy=16,gw=W-gx-12,gh=H-48; frame(x,gx,gy,gw,gh);
+    const yof=v=>gy+gh-gh*Math.min(1,v/150);
+    poly(x,hist.map((p,i)=>[gx+gw*i/299,yof(p[0])]),RD,2);
+    poly(x,hist.map((p,i)=>[gx+gw*i/299,yof(p[1])]),AM,2);
+    poly(x,hist.map((p,i)=>[gx+gw*i/299,yof(p[2]*7)]),CY,2);
+    x.font="12px Consolas,monospace";
+    x.fillStyle=RD; x.fillText("true problem",gx+8,gy+16);
+    x.fillStyle=AM; x.fillText("felt symptom",gx+8,gy+32);
+    x.fillStyle=CY; x.fillText("capability ×7",gx+8,gy+48);
+  },50);
+})();
+
+/* 09 archetype sparklines */
+(()=>{
+  function spark(id,series,cols){
+    const c=$(id);
+    const draw=()=>{ const [x,W,H]=fit(c);
+      const all=series.flat(), mx=Math.max(...all), mn=Math.min(...all);
+      const pt=(s,i)=>[4+(W-10)*i/(s.length-1), H-6-(H-12)*(s[i]-mn)/(mx-mn+1e-9)];
+      series.forEach((s,si)=>{
+        poly(x,s.map((v,i)=>pt(s,i)),cols[si],1.8);
+        const [ex,ey]=pt(s,s.length-1);
+        x.beginPath(); x.arc(ex,ey,3,0,7); x.fillStyle=cols[si]; x.fill();
+      }); };
+    new ResizeObserver(draw).observe(c); draw();
+  }
+  // escalation
+  { let a=1,b=1.2,A=[],B=[]; for(let i=0;i<40;i++){A.push(a);B.push(b); a=b*1.12; b=a*1.12;}
+    spark("ca1",[A,B],[CY,MG]); }
+  // success to successful
+  { let a=1,b=.95,A=[],B=[]; for(let i=0;i<60;i++){A.push(a);B.push(b);
+      const sh=a/(a+b); a*=1+.09*sh; b*=1+.09*(1-sh);} spark("ca2",[A,B],[CY,MG]); }
+  // policy resistance: state flat, effort climbing
+  { let s=40,e=0,S=[],E=[]; for(let i=0;i<60;i++){S.push(s);E.push(e);
+      s+= .3*(80-s)-.26*(s-30); e+=2.2;} spark("ca3",[S,E],[CY,MG]); }
+  // eroding goals
+  { let g=80,p=40,G=[],Pp=[]; for(let i=0;i<60;i++){G.push(g);Pp.push(p);
+      p+=.08*(g-p)-1.5; g+=.06*(p-g);} spark("ca4",[G,Pp],[MG,CY]); }
+})();
+
+/* 10 twelve levers */
+(()=>{
+  const c=$("c10");
+  const LEVERS=[
+    {id:0, name:"BASELINE — do nothing", desc:"The unmanaged fishery. A self-financing fleet chases a delayed profit signal. Boom by year 15, bust by 25, dead sea forever. Every lever below edits <b>this same world</b>."},
+    {id:12,name:"12 · Constants & parameters", sub:"trim the subsidy 20%",
+      desc:"The weakest lever and the most popular: adjust a number. Cutting fleet subsidies 20% slows investment… and buys the ocean about four extra years. <b>Parameters rarely change what a system does — only when.</b>"},
+    {id:11,name:"11 · Buffers", sub:"marine reserve (15% of habitat)",
+      desc:"Enlarge the stabilizing stock. A no-take reserve means part of the population is never touchable — a floor under collapse. Watch it punch above its rank here: <b>in stock-collapse systems, buffers are lifesavers.</b>"},
+    {id:10,name:"10 · Physical structure", sub:"hard cap: 20 boats ever",
+      desc:"Change what's physically possible — ports, pipes, plant. A licensing wall caps the fleet at 20 hulls. Crude, politically brutal, but structure outlasts intentions."},
+    {id:9, name:"9 · Delays", sub:"1-year investment lag instead of 5",
+      desc:"The fleet reacts to profit from five years ago — that momentum is what drives the overshoot. Shorten the lag to one year and the boom self-corrects before it kills the stock. <b>Overshoot is usually a delay wearing a mask.</b>"},
+    {id:8, name:"8 · Balancing feedback", sub:"quota from (noisy) surveys",
+      desc:"Add a corrective loop: annual quota computed from stock surveys — which are noisy and lag reality. The loop fights the crash and mostly wins. Imperfect feedback still beats no feedback."},
+    {id:7, name:"7 · Reinforcing feedback", sub:"tax profits 60%",
+      desc:"Weaken the engine of growth itself: heavy profit tax means catch can't compound into more boats as fast. Slower boom, gentler landing. <b>Slowing a reinforcing loop is usually stronger than resisting it downstream.</b>"},
+    {id:6, name:"6 · Information flows", sub:"fleet sees the true stock, now",
+      desc:"Change who knows what, when. No new rules — just real-time, trusted stock data wired into investment decisions. The famous Amsterdam trick: move the electricity meter to the hallway and usage drops. Information is cheap and potent."},
+    {id:5, name:"5 · Rules", sub:"enforced quota on measured stock",
+      desc:"Change the incentives and enforce them: a binding quota that targets a healthy stock level, with real monitoring. Rules define the game — note how it rivals levers ranked above it. <b>(Ostrom's whole point.)</b>"},
+    {id:4, name:"4 · Self-organization", sub:"community rule that rewrites itself",
+      desc:"The system gains the power to change its own structure: when fishers see stock falling they collectively slash effort — and if they ever witness a collapse, they <b>tighten their own trigger</b>. Rules that learn beat rules that don't."},
+    {id:3, name:"3 · Goals", sub:"steady livelihood, not maximum profit",
+      desc:"Change what the system is <i>for</i>. The fleet stops maximizing catch and targets a stable 85 tons/yr forever. Every loop below reorganizes itself around the new goal — no quota needed."},
+    {id:2, name:"2 · Paradigm", sub:"the ocean is a trust, not a mine",
+      desc:"Change the idea the system springs from. If fish are principal and only the interest is harvestable, you never take the stock below its most productive level. All twelve futures were available all along; <b>this one was a thought away.</b>"},
+    {id:1, name:"1 · Transcend paradigms", sub:"the model was a choice",
+      desc:"Meadows' last lever: stay unattached even to your best paradigm. Concretely — remember that <b>this simulation is also just a model</b>. Unlock the constants I chose and see how the 'laws' were assumptions."},
+  ];
+  let active=0, tried={};
+  const tb=$("board").querySelector("tbody");
+  function run(L,sand){
+    const r=sand?+$("sX1").value/100:.4, K=1000, q=.01,
+          price=sand?+$("sX4").value/10:1, cost=2.0,
+          invB=sand?+$("sX2").value/1000:.02;
+    let F=800,B=10,prof=[],sum=0,collapse=null,commT=550,cool=0;
+    const inv=L===12?invB*.8:L===7?invB*.4:invB;
+    const delay=sand?+$("sX3").value:(L===6?0:L===9?1:5);
+    const reserve=L===11?150:0, Bcap=L===10?20:1e9;
+    const out=[];
+    for(let t=0;t<200;t++){
+      let effort=B;
+      if(L===4){ if(F<commT&&cool<=0)cool=10; if(cool>0){effort*=.25;cool--;} }
+      let h=q*effort*Math.max(0,F-reserve);
+      const regen=r*F*(1-F/K)*(F/(F+120));
+      if(L===8||L===5){ const est=L===5?F:Math.max(0,F*(1-.15*Math.sin(t)));
+        h=Math.min(h,Math.max(0, est>500 ? regen+(est-500)*.2 : .5*regen)); }
+      if(L===2){ h=Math.max(0,Math.min(h, F+regen-600)); }
+      if(L===3){ h=Math.min(h,85); }
+      F=Math.max(0,F+regen-h);
+      prof.push(price*h-cost*B);
+      const pd=prof[Math.max(0,prof.length-1-delay)];
+      if(L===3){ if(B>10&&h<80)B*=.99; else if(F>550)B*=1.01; }
+      else if(L===4&&cool>0){ B*=.99; }
+      else { if(pd>0)B=Math.min(Bcap,B+inv*pd); else B*=.93; }
+      sum+=h; if(F<50){ if(collapse===null)collapse=t; if(L===4)commT=700; }
+      out.push([F,B,h]);
+    }
+    return {hist:out,sum,F,collapse};
+  }
+  function draw(res){
+    const [x,W,H]=fit(c);
+    const gx=40,gy=16,gw=W-gx-12,gh=H-52; frame(x,gx,gy,gw,gh);
+    const yF=v=>gy+gh-gh*Math.min(1,v/1000);
+    poly(x,res.hist.map((p,i)=>[gx+gw*i/199,yF(p[0])]),CY,2.5);
+    poly(x,res.hist.map((p,i)=>[gx+gw*i/199,yF(p[1]*6)]),MG,1.6);
+    poly(x,res.hist.map((p,i)=>[gx+gw*i/199,yF(p[2]*6)]),AM,1.6);
+    if(res.collapse!==null){ const cx=gx+gw*res.collapse/199;
+      x.setLineDash([4,4]); x.beginPath(); x.moveTo(cx,gy); x.lineTo(cx,gy+gh);
+      x.strokeStyle=RD; x.lineWidth=1.5; x.stroke(); x.setLineDash([]);
+      x.fillStyle=RD; x.font="11px Consolas,monospace"; x.fillText("collapse · yr "+res.collapse,Math.min(cx+6,gx+gw-110),gy+14); }
+    x.font="12px Consolas,monospace";
+    x.fillStyle=CY; x.fillText("fish stock",gx+8,gy+gh-40);
+    x.fillStyle=MG; x.fillText("fleet ×6",gx+8,gy+gh-24);
+    x.fillStyle=AM; x.fillText("annual catch ×6",gx+8,gy+gh-8);
+    x.fillStyle=DM; x.fillText("year 0–200",gx+gw-90,gy+gh+16);
+  }
+  function board(lv,res){
+    if(tried[lv.id]) tried[lv.id].remove();
+    const tr=document.createElement("tr");
+    tr.innerHTML="<td class=name>"+lv.name+"</td><td class="+(res.sum>12000?"good":res.sum>6000?"":"bad")+">"
+      +Math.round(res.sum).toLocaleString()+"</td><td class="+(res.F>400?"good":res.F<100?"bad":"")+">"
+      +Math.round(res.F)+"</td><td class="+(res.collapse===null?"good":"bad")+">"
+      +(res.collapse===null?"never":"yr "+res.collapse)+"</td>";
+    tb.appendChild(tr); tried[lv.id]=tr;
+  }
+  function select(lv){
+    active=lv.id;
+    document.querySelectorAll("#leverbtns button").forEach((b,i)=>b.classList.toggle("on",LEVERS[i].id===lv.id));
+    $("leverdesc").innerHTML="<b>"+lv.name+(lv.sub?" — "+lv.sub:"")+"</b><br>"+lv.desc;
+    $("sandbox").classList.toggle("open",lv.id===1);
+    const res=run(lv.id===1?0:lv.id, lv.id===1);
+    draw(res); board(lv,res);
+  }
+  const wrap=$("leverbtns");
+  LEVERS.forEach(lv=>{
+    const b=document.createElement("button");
+    b.innerHTML="<span class=rank>"+(lv.id===0?"—":"№"+lv.id)+"</span><span>"+lv.name.replace(/^\d+ · /,"")+(lv.sub?" <span style='color:var(--dim)'>· "+lv.sub+"</span>":"")+"</span>";
+    b.onclick=()=>select(lv);
+    wrap.appendChild(b);
+  });
+  ["sX1","sX2","sX3","sX4"].forEach(id=>$(id).addEventListener("input",()=>{
+    $("oX1").textContent=(+$("sX1").value/100).toFixed(2);
+    $("oX2").textContent=(+$("sX2").value/1000).toFixed(3);
+    $("oX3").textContent=$("sX3").value+" yr";
+    $("oX4").textContent=(+$("sX4").value/10).toFixed(1);
+    if(active===1){ const res=run(0,true); draw(res); }
+  }));
+  select(LEVERS[0]);
+  new ResizeObserver(()=>select(LEVERS.find(l=>l.id===active))).observe(c);
+})();
+</script>
+</body>
+</html>

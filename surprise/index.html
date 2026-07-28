@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surprise — an interactive course in information</title>
+<meta name="description" content="Information theory as a way of seeing: surprise in bits, entropy, understanding as compression, redundancy against noise, the arrow of time, and life as a structure that swims upstream.">
+<style>
+  :root{
+    --bg:#0A0D13; --card:#10151E; --panel:#0D1219; --ink:#E8ECF4; --dim:#7C8AA0; --line:#1C2431;
+    --cy:#59D6C9; --vi:#9D7BE8; --am:#E8B45A; --gr:#6FC583; --rd:#E06456; --bl:#5B9BD4;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--cy);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,100px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--cy);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--cy)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--cy)} .s2 h2{color:var(--vi)} .s3 h2{color:var(--am)}
+  .s4 h2{color:var(--gr)} .s5 h2{color:var(--rd)} .s6 h2{color:var(--bl)} .s7 h2{color:var(--cy)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--cy)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--cy);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--cy);color:var(--cy)}
+  button.on{border-color:var(--cy);color:var(--cy);background:#0F2321}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .good{color:var(--gr)} .readout .bad{color:var(--rd)} .readout .au{color:var(--cy)}
+
+  .rule{border-left:3px solid var(--cy);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--cy)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in information</div>
+  <h1>Surprise <b>!</b></h1>
+  <p class="lede">In 1948 Claude Shannon did something outrageous: he made <em>surprise</em> a
+    physical quantity, with a unit, that you can meter like electricity. That one move connects
+    your files to your neurons to the reason time flows in only one direction — and to the fact
+    that you, a warm improbable pattern, exist at all. This is information theory as a way of
+    seeing. Every claim below has a meter you can read.</p>
+  <nav class="toc">
+    <a href="#s1">01 The bit</a><a href="#s2">02 Entropy</a><a href="#s3">03 Understanding is compression</a>
+    <a href="#s4">04 Defeating noise</a><a href="#s5">05 The arrow of time</a>
+    <a href="#s6">06 Swimming upstream</a><a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE BIT ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / MEASURING SURPRISE</div>
+  <h2>Surprise has a unit</h2>
+  <p class="thesis">How much does a message tell you? Exactly as much as it surprises you.
+    An event with probability <em>p</em> carries <span class="mono">&minus;log&#8322;(p)</span> bits —
+    one bit per halving of probability. "The sun rose" carries almost nothing.
+    "You won the lottery" carries about 24 bits, and rearranges your week.</p>
+
+  <p class="body">The logarithm isn't decoration; it's what makes information <em>add up</em>.
+    Two independent surprises multiply their probabilities — and logs turn multiplication into
+    addition, so their bits simply sum. Twenty coin flips: twenty bits. That additivity is why
+    you can speak of a file "containing" 5 megabytes at all. Slide the probability and watch the
+    meter: the curve is gentle near certainty and explodes near the impossible, which is why
+    rare events dominate everything from news to insurance to science — one improbable
+    observation can outweigh a thousand expected ones.</p>
+
+  <div class="inst">
+    <p class="hint">Drag the probability of the event you just learned about.</p>
+    <canvas id="c1" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Probability of the event <output id="o1p">50%</output></label>
+        <input type="range" id="r1p" min="1" max="1000" value="500"></div>
+    </div>
+    <div class="readout" id="c1Read"></div>
+  </div>
+
+  <div class="rule"><b>Information is the resolution of uncertainty.</b>
+    <span class="why">A message that was certain in advance carries zero information, no matter how
+    long it is. Meetings, reports, and reassurances that tell you only what you already knew are —
+    in the strict Shannon sense — empty.</span></div>
+</section>
+
+<!-- ============ 02 ENTROPY ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / EXPECTED SURPRISE</div>
+  <h2>Entropy: how much you don't know, in numbers</h2>
+  <p class="thesis">Entropy is simply <em>average surprise</em>: how many bits the next observation
+    will deliver, on expectation. It's a property of your uncertainty, not of the world —
+    a fair coin has 1 bit of entropy, a two-headed coin has 0, and a die you've never seen
+    has as much entropy as your ignorance about it.</p>
+
+  <p class="body">Below is a source with four possible outcomes. Sculpt the distribution and watch
+    the entropy meter. Two things to notice. First, entropy peaks when all outcomes are equally
+    likely — maximal ignorance — and dies as probability concentrates. Second, and this is the
+    operational miracle: the entropy <em>is</em> the compression limit. A source with 1.2 bits of
+    entropy per symbol can be stored at 1.2 bits per symbol and not one bit less, no matter how
+    clever your engineers are. Shannon proved the meter and the storage bill are the same number.</p>
+
+  <div class="inst">
+    <p class="hint">Sculpt the four probabilities (they renormalize). Watch expected surprise.</p>
+    <canvas id="c2" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Outcome A weight <output id="o2a">25</output></label>
+        <input type="range" id="r2a" min="1" max="100" value="25"></div>
+      <div class="ctrl"><label>Outcome B weight <output id="o2b">25</output></label>
+        <input type="range" id="r2b" min="1" max="100" value="25"></div>
+      <div class="ctrl"><label>Outcome C weight <output id="o2c">25</output></label>
+        <input type="range" id="r2c" min="1" max="100" value="25"></div>
+      <div class="ctrl"><label>Outcome D weight <output id="o2d">25</output></label>
+        <input type="range" id="r2d" min="1" max="100" value="25"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b2u">Uniform</button><button id="b2s">Skewed</button><button id="b2c">Near-certain</button></div>
+    </div>
+    <div class="readout" id="c2Read"></div>
+  </div>
+
+  <div class="rule"><b>Entropy is subjective; that's its power.</b>
+    <span class="why">It measures a <em>relationship</em> between a knower and a source. Learning
+    is, literally, entropy reduction — every genuine bit of evidence halves the space of worlds
+    you might be living in.</span></div>
+</section>
+
+<!-- ============ 03 COMPRESSION ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / PREDICTION = COMPRESSION</div>
+  <h2>Understanding is compression</h2>
+  <p class="thesis">Here is the reframe I most want you to keep: <em>to understand something is to
+    be able to compress it.</em> A theory is a short program that regenerates many observations.
+    A law of physics is centuries of astronomy in one line. If you can't say it shorter than the
+    data, you haven't understood it — you've memorized it.</p>
+
+  <p class="body">Watch a small predictor read text one letter at a time, always betting on what
+    comes next from the patterns it has seen so far. The chart plots its surprise per letter as it
+    reads. On English, surprise starts near the ignorant maximum (~4.8 bits per letter) and falls
+    as the model discovers that <em>q</em> begets <em>u</em> and <em>th</em> begets <em>e</em> —
+    each drop in the curve is a regularity captured, a piece of the text's "theory" learned.
+    On a repeating pattern it collapses toward zero: total understanding, near-total compression.
+    On random letters it never falls: there is nothing to understand. This identity —
+    prediction = compression = understanding — is not a metaphor. It's the operating
+    principle of your cortex and of the language models you talk to.</p>
+
+  <div class="inst">
+    <p class="hint">Feed the predictor a source. Falling curve = learning. Flat curve = noise.</p>
+    <canvas id="c3" class="sim" height="330"></canvas>
+    <div class="btnrow" id="srcPick"></div>
+    <div class="readout" id="c3Read"></div>
+  </div>
+
+  <div class="rule"><b>Compression is the test of understanding.</b>
+    <span class="why">Can you predict the next line, the next objection, the next data point?
+    Then you've compressed the domain. If your "knowledge" doesn't shorten your description of
+    the world, it's trivia. This is also why teaching reveals ignorance: explanation is
+    compression performed in public.</span></div>
+</section>
+
+<!-- ============ 04 NOISE ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / REDUNDANCY</div>
+  <h2>How to speak through a storm</h2>
+  <p class="thesis">Every channel is noisy — wires, air, DNA, gossip, memory. Shannon's second
+    astonishment: noise does not put a ceiling on <em>accuracy</em>, only on <em>rate</em>.
+    Add redundancy in the right way and you can push error as close to zero as you like,
+    through any channel, forever.</p>
+
+  <p class="body">Send the image below through a channel that flips each bit with some probability.
+    Unprotected, it arrives shredded. Now repeat each bit and let the receiver take a majority
+    vote: three copies, five, seven. Watch legibility return — bought with bandwidth. Nature
+    discovered this first: the genetic code's redundancy, the brain's population coding, and the
+    fact that "the" is three letters when one would do (English is ~50% redundant, which is why
+    y_u c_n re_d th_s). When something must survive — a spacecraft command, a memory, a norm,
+    a friendship — the engineering answer is never "be more careful." It's redundancy.</p>
+
+  <div class="inst">
+    <p class="hint">Raise the noise until the message dies, then buy it back with repetition.</p>
+    <canvas id="c4" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Channel noise (bit-flip) <output id="o4n">15%</output></label>
+        <input type="range" id="r4n" min="0" max="45" value="15"></div>
+      <div class="ctrl"><label>Repetitions per bit <output id="o4k">1</output></label>
+        <input type="range" id="r4k" min="1" max="9" value="1" step="2"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end"><button id="b4re">Resend</button></div>
+    </div>
+    <div class="readout" id="c4Read"></div>
+  </div>
+
+  <div class="rule"><b>Reliability is bought, not hoped for.</b>
+    <span class="why">Against noise, virtue doesn't scale; redundancy does. Backups, checklists,
+    repeated messages, overlapping institutions. And note the price is rate: a system with no
+    slack is a system with no error correction.</span></div>
+</section>
+
+<!-- ============ 05 ARROW OF TIME ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / WHY TIME FLOWS</div>
+  <h2>The arrow of time is made of counting</h2>
+  <p class="thesis">The laws of motion don't care about direction — run any collision backwards and
+    it's still legal physics. So why do eggs break and never unbreak? Because <em>disorder is what
+    there is more of</em>. There are astronomically more ways to be mixed than to be sorted, so
+    "forward in time" just means "toward the states that outnumber the others."</p>
+
+  <p class="body">The box below holds a gas, started in one corner — a rare, low-entropy
+    arrangement. Let it run: it spreads, the entropy meter climbs, and it never goes back.
+    Now press <em>reverse velocities</em>. Every particle retraces its path, entropy runs
+    <em>downhill</em>, and the gas re-forms its corner — the film runs backwards, and it's
+    perfectly legal. Physics has no arrow. Then try the second button: reverse with a whisper of
+    noise, one part in ten thousand. The retracing shatters within moments. That fragility is the
+    arrow of time: the past is a needle in a haystack of futures, and only a <em>perfect</em>
+    memory of the microstate can find it. Nothing in the universe keeps that memory — so the
+    haystack always wins.</p>
+
+  <div class="inst">
+    <p class="hint">Let it mix. Reverse it — and un-mix time. Then add the whisper of noise.</p>
+    <canvas id="c5" class="sim" height="380"></canvas>
+    <div class="btnrow">
+      <button id="b5re">Restart in corner</button>
+      <button id="b5rv">Reverse velocities</button>
+      <button id="b5rn">Reverse + whisper of noise</button>
+    </div>
+    <div class="readout" id="c5Read">The gas begins in a corner — one of the rare arrangements. Watch the entropy trace as it spreads.</div>
+  </div>
+
+  <div class="rule"><b>Irreversibility is statistics, not law.</b>
+    <span class="why">Nothing forbids the shattered cup from reassembling; it's just outvoted,
+    by a number with more zeros than there are atoms in the universe. When you see any one-way
+    process — aging, diffusion, forgetting, the cooling of coffee — you are watching arithmetic.</span></div>
+</section>
+
+<!-- ============ 06 LIFE ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / AGAINST THE CURRENT</div>
+  <h2>You are a structure that swims upstream</h2>
+  <p class="thesis">If the universe slides relentlessly toward disorder, what are <em>you</em>?
+    A protest? No — a loophole, and a lawful one. The second law only says entropy rises
+    <em>in total</em>. It permits pockets of order, as long as they pay for it by exporting
+    even more disorder somewhere else. Life is the technology of that export.</p>
+
+  <p class="body">Every living thing is a whirlpool: not a substance but a <em>pattern</em>,
+    holding its improbable shape while matter streams through it. You replace most of your atoms
+    within years; the you that persists is information — a self-maintaining message passed
+    forward through its own repair machinery. And the pump that keeps you improbable runs on
+    information too: a cell sorts useful molecules from useless ones the way Maxwell's demon
+    sorts fast from slow — by <em>measuring</em>, and paying the entropy bill for every
+    measurement (Landauer: erasing one bit has a minimum physical cost — information isn't
+    <em>like</em> a physical thing, it <em>is</em> one). Photosynthesis buys low entropy from
+    sunlight; you buy it from plants; the Earth ships the resulting disorder to the cold sky as
+    infrared. The whole biosphere is a four-billion-year-old bucket brigade passing order inward
+    and entropy outward — and evolution is the (blind) compression algorithm that learned it,
+    encoding what worked into genomes: the longest continuously maintained message in existence.</p>
+
+  <div class="rule"><b>Order is never free; it is always purchased.</b>
+    <span class="why">Anything that maintains structure — a cell, a company, a friendship, a
+    tidy room, a self — has an entropy bill, paid in energy and attention. Neglect isn't
+    neutral; it's the current. When something falls apart "by itself," it was never being held
+    together by itself.</span></div>
+
+  <div class="rule"><b>You are not the matter; you are the message.</b>
+    <span class="why">The atoms are rented. What persists — in cells, in minds, in cultures —
+    is pattern, error-corrected and recopied. This is why writing, teaching, and institutions
+    matter so disproportionately: they are how patterns outlive their first substrate.</span></div>
+</section>
+
+<!-- ============ 07 CARRYING IT OUT ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / PRACTICE</div>
+  <h2>Carrying it out</h2>
+  <p class="thesis">Once you meter the world in bits, familiar things reorganize.</p>
+
+  <div class="rule"><b>Seek surprise; that's where the information is.</b>
+    <span class="why">The experiment that could shock you, the reader who disagrees, the metric
+    that might come back ugly — expected confirmations carry ~0 bits. If you only look where
+    you'll like the answer, you have designed a channel that transmits nothing.</span></div>
+
+  <div class="rule"><b>To test understanding, compress.</b>
+    <span class="why">Summarize the book in a paragraph, the system in a diagram, the argument in
+    one sentence a twelve-year-old could check. Where you can't compress, you've found the exact
+    boundary of your understanding — which is the most useful thing to know about it.</span></div>
+
+  <div class="rule"><b>Put redundancy where the noise is.</b>
+    <span class="why">Repeat the critical instruction, back up the irreplaceable file, say the
+    hard thing twice in different words. And accept the price — a schedule, inbox, or life run
+    at 100% utilization has zero error-correcting capacity.</span></div>
+
+  <div class="rule"><b>Budget for entropy.</b>
+    <span class="why">Every structure you care about decays by default; maintenance isn't
+    overhead, it's the whole game. The question is never "why did it break?" —
+    it's "what was paying to keep it whole, and did we stop paying?"</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #59D6C93D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#59D6C9;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../bedrock/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#4FC3E8">Bedrock</span><span style="opacity:.62"> &mdash; bits and encoding</span></a>
+    <a href="../cascade/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#B6E82B">Cascade</span><span style="opacity:.62"> &mdash; prediction's horizon</span></a>
+    <a href="../drift/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#06ACF9">Drift</span><span style="opacity:.62"> &mdash; noise with a direction</span></a>
+    <a href="../filigree/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#CB8CFF">Filigree</span><span style="opacity:.62"> &mdash; compression made visible</span></a>
+    <a href="../limits/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#FF4D4D">Limits</span><span style="opacity:.62"> &mdash; compression has a floor</span></a>
+    <a href="../manifold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#C7D6EA">Manifold</span><span style="opacity:.62"> &mdash; distance as information</span></a>
+    <a href="../mirror/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#3BE8B0">Mirror</span><span style="opacity:.62"> &mdash; what the books must balance</span></a>
+    <a href="../odds/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#8FD46A">Odds</span><span style="opacity:.62"> &mdash; bits of evidence, spent</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #59D6C91F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; life swims upstream</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#59D6C9">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <span class="mono" style="color:var(--cy);font-size:12px;letter-spacing:.14em;text-transform:uppercase">Where this comes from</span>
+  <p>Shannon's <em>A Mathematical Theory of Communication</em> (1948), Boltzmann's counting of
+    microstates, Landauer's principle, Schr&ouml;dinger's <em>What Is Life?</em>, and the
+    prediction-as-compression view running from Solomonoff to modern machine learning.
+    Part of <a href="../">Fable</a>, a collection of interactive explanations.</p>
+</footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const CY=css('--cy'),VI=css('--vi'),AM=css('--am'),GR=css('--gr'),RD=css('--rd'),BL=css('--bl'),
+      DIM=css('--dim'),INK=css('--ink'),LINE=css('--line'),PANEL=css('--panel');
+function fit(cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=+cv.getAttribute('height'),
+  W=Math.round(w*d),H=Math.round(h*d);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.height=h+'px';}
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return g;}
+const lg2=x=>Math.log(x)/Math.LN2;
+
+/* ---------- 01 the bit ---------- */
+function drawBit(){
+  const p=+$('r1p').value/1000;$('o1p').textContent=(p*100).toFixed(1)+'%';
+  const g=fit($('c1')),W=$('c1').clientWidth,H=320,padL=56,padR=20,padT=24,padB=40;
+  const pw=W-padL-padR,ph=H-padT-padB,MAXB=10;
+  const X=q=>padL+q*pw, Y=b=>padT+ph*(1-Math.min(b,MAXB)/MAXB);
+  g.strokeStyle=LINE;g.fillStyle=DIM;g.font='11px ui-monospace,monospace';
+  for(let b=0;b<=MAXB;b+=2){g.beginPath();g.moveTo(padL,Y(b));g.lineTo(W-padR,Y(b));g.stroke();
+    g.textAlign='right';g.fillText(b+' bits',padL-8,Y(b)+4);}
+  g.textAlign='left';g.fillText('p = 0',padL,H-12);g.textAlign='right';g.fillText('p = 1',W-padR,H-12);
+  g.strokeStyle=CY;g.lineWidth=2;g.beginPath();
+  for(let i=1;i<=400;i++){const q=i/400,b=-lg2(q);
+    i===1?g.moveTo(X(q),Y(b)):g.lineTo(X(q),Y(b));}
+  g.stroke();g.lineWidth=1;
+  const bits=-lg2(p);
+  g.fillStyle=AM;g.beginPath();g.arc(X(p),Y(bits),6,0,7);g.fill();
+  g.fillStyle=INK;g.font='12.5px ui-monospace,monospace';g.textAlign=p>.6?'right':'left';
+  g.fillText(bits.toFixed(2)+' bits',X(p)+(p>.6?-12:12),Y(bits)-10);
+  // reference events
+  const refs=[['coin flip',.5],['one die face',1/6],['random weekday',1/7],['named card',1/52]];
+  g.fillStyle=DIM;g.textAlign='left';g.font='11px ui-monospace,monospace';
+  refs.forEach((r,i)=>{const b=-lg2(r[1]);
+    g.fillStyle=LINE;g.fillRect(X(r[1])-.5,Y(b),1,padT+ph-Y(b));
+    g.fillStyle=DIM;g.fillText(r[0]+' '+b.toFixed(1)+'b',X(r[1])+5,Y(b)+14+((i%2)*14));});
+  const halv=bits.toFixed(1);
+  $('c1Read').innerHTML=`An event with probability <b class="au">${(p*100).toFixed(1)}%</b> delivers <b class="au">${bits.toFixed(2)} bits</b> — it's as informative as ${bits<1.05?'about one coin flip':'a run of '+halv+' coin flips all landing your way'}. Halve the probability, add exactly one bit: 50% → 1, 25% → 2, 12.5% → 3… A one-in-a-million event carries just ${(-lg2(1e-6)).toFixed(1)} bits — surprise grows <em>slowly</em>, which is why humans misjudge rare risks in both directions.`;
+}
+$('r1p').oninput=drawBit;
+
+/* ---------- 02 entropy ---------- */
+const ENT_IDS=['r2a','r2b','r2c','r2d'],ENT_OUT=['o2a','o2b','o2c','o2d'];
+function drawEnt(){
+  const w=ENT_IDS.map(id=>+$(id).value);
+  ENT_OUT.forEach((o,i)=>$(o).textContent=w[i]);
+  const tot=w.reduce((a,b)=>a+b,0),P=w.map(x=>x/tot);
+  const Hh=P.reduce((s,p)=>s-(p>0?p*lg2(p):0),0);
+  const g=fit($('c2')),W=$('c2').clientWidth,H=300;
+  const cols=[CY,VI,AM,GR],names=['A','B','C','D'];
+  const bw=Math.min(90,(W-260)/4-20),x0=40,base=H-60;
+  g.font='12px ui-monospace,monospace';
+  P.forEach((p,i)=>{
+    const x=x0+i*(bw+22),h=p*(H-110);
+    g.fillStyle=cols[i];g.globalAlpha=.85;g.fillRect(x,base-h,bw,h);g.globalAlpha=1;
+    g.fillStyle=DIM;g.textAlign='center';g.fillText(names[i],x+bw/2,base+18);
+    g.fillStyle=INK;g.fillText((p*100).toFixed(0)+'%',x+bw/2,base-h-8);
+    g.fillStyle=DIM;g.fillText(p>0?(-lg2(p)).toFixed(1)+'b':'—',x+bw/2,base+34);
+  });
+  g.fillStyle=DIM;g.textAlign='center';g.fillText('surprise if it happens ↑',x0+2*(bw+22)-11,base+50);
+  // entropy meter
+  const mx=W-170,mw=120,mh=H-120,my=40;
+  g.strokeStyle=LINE;g.strokeRect(mx,my,mw,mh);
+  const fh=mh*Hh/2;
+  g.fillStyle=CY;g.globalAlpha=.8;g.fillRect(mx,my+mh-fh,mw,fh);g.globalAlpha=1;
+  g.fillStyle=INK;g.textAlign='center';g.font='15px ui-monospace,monospace';
+  g.fillText(Hh.toFixed(3)+' bits',mx+mw/2,my-14);
+  g.font='11px ui-monospace,monospace';g.fillStyle=DIM;
+  g.fillText('entropy (max 2.0)',mx+mw/2,my+mh+18);
+  $('c2Read').innerHTML= Hh>1.98
+   ?`Maximum entropy: <b class="au">2.000 bits</b> per symbol — four equally likely outcomes are exactly two coin flips of ignorance. No code can store this source at fewer than 2 bits per symbol.`
+   :Hh<0.35
+   ?`Entropy <b class="au">${Hh.toFixed(3)} bits</b> — the source is nearly certain, so each observation tells you almost nothing, and a smart code (short word for the common outcome, long words for the rare ones) stores it at ~${Hh.toFixed(2)} bits/symbol instead of 2. Predictability <em>is</em> compressibility.`
+   :`Entropy <b class="au">${Hh.toFixed(3)} bits</b> per symbol. Notice the trade visible in the bars: the common outcome surprises little, the rare ones surprise a lot, and entropy is the probability-weighted average. Optimal compression would store this source at ${Hh.toFixed(2)} bits/symbol — ${(100*(1-Hh/2)).toFixed(0)}% smaller than the naive 2.`;
+}
+ENT_IDS.forEach(id=>$(id).oninput=drawEnt);
+$('b2u').onclick=()=>{ENT_IDS.forEach(id=>$(id).value=25);drawEnt();};
+$('b2s').onclick=()=>{[70,20,7,3].forEach((v,i)=>$(ENT_IDS[i]).value=v);drawEnt();};
+$('b2c').onclick=()=>{[97,1,1,1].forEach((v,i)=>$(ENT_IDS[i]).value=v);drawEnt();};
+
+/* ---------- 03 prediction = compression ---------- */
+const AB='abcdefghijklmnopqrstuvwxyz ';
+const ENG=("the true logic of this world is the calculus of probabilities and the whole "+
+"purpose of thought is to let the model die in our stead when we compress experience "+
+"into expectation we borrow the future before it arrives the child who burns a finger "+
+"has paid one bit for a rule worth millions the scientist who fails an experiment has "+
+"bought the same bargain at scale all understanding is the art of saying much with "+
+"little of finding the short program behind the long tape of the world and the reward "+
+"for finding it is that the next moment stops being a stranger").toLowerCase();
+const PAT=Array(30).join("the cat sat on the mat and ");
+let RND='';{let s=12345;for(let i=0;i<560;i++){s=(s*1103515245+12345)&0x7fffffff;RND+=AB[s%27];}}
+const SOURCES={"English prose":{txt:ENG,col:AM},"Repeating pattern":{txt:PAT,col:GR},"Random letters":{txt:RND,col:RD}};
+let curSrc="English prose";
+const sp=$('srcPick');
+Object.keys(SOURCES).forEach(k=>{const b=document.createElement('button');b.textContent=k;
+  b.onclick=()=>{curSrc=k;[...sp.children].forEach(x=>x.classList.toggle('on',x.textContent===k));drawPred();};
+  if(k===curSrc)b.classList.add('on');sp.appendChild(b);});
+function drawPred(){
+  const src=SOURCES[curSrc],txt=src.txt;
+  // adaptive order-2 model with order-0 fallback, Laplace smoothing
+  const ctx2={},ctx0=new Array(27).fill(0);let n0=0;
+  const idx=c=>{const i=AB.indexOf(c);return i<0?26:i;};
+  const bitsArr=[];
+  for(let i=0;i<txt.length;i++){
+    const ch=idx(txt[i]);
+    let p;
+    if(i>=2){
+      const key=txt[i-2]+txt[i-1];const t=ctx2[key];
+      if(t&&t.n>=3){p=(t.c[ch]+0.4)/(t.n+0.4*27);}
+      else{p=(ctx0[ch]+1)/(n0+27);}
+    } else p=1/27;
+    bitsArr.push(-lg2(p));
+    if(i>=2){const key=txt[i-2]+txt[i-1];
+      (ctx2[key]=ctx2[key]||{c:new Array(27).fill(0),n:0});ctx2[key].c[ch]++;ctx2[key].n++;}
+    ctx0[ch]++;n0++;
+  }
+  // smooth with running window
+  const Wn=45,sm=[];let acc=0;
+  for(let i=0;i<bitsArr.length;i++){acc+=bitsArr[i];if(i>=Wn)acc-=bitsArr[i-Wn];
+    sm.push(acc/Math.min(i+1,Wn));}
+  const g=fit($('c3')),W=$('c3').clientWidth,H=330,padL=56,padR=16,padT=24,padB=40;
+  const pw=W-padL-padR,ph=H-padT-padB,MAXB=5.2;
+  const X=i=>padL+pw*i/(sm.length-1),Y=b=>padT+ph*(1-Math.min(b,MAXB)/MAXB);
+  g.strokeStyle=LINE;g.fillStyle=DIM;g.font='11px ui-monospace,monospace';
+  for(let b=0;b<=5;b++){g.beginPath();g.moveTo(padL,Y(b));g.lineTo(W-padR,Y(b));g.stroke();
+    g.textAlign='right';g.fillText(b+'b',padL-8,Y(b)+4);}
+  // ignorance line
+  g.strokeStyle=DIM;g.setLineDash([4,4]);g.beginPath();g.moveTo(padL,Y(lg2(27)));g.lineTo(W-padR,Y(lg2(27)));g.stroke();g.setLineDash([]);
+  g.textAlign='left';g.fillStyle=DIM;g.fillText('total ignorance: log2(27) = 4.75 bits/letter',padL+8,Y(lg2(27))-6);
+  g.strokeStyle=src.col;g.lineWidth=2;g.beginPath();
+  sm.forEach((b,i)=>i?g.lineTo(X(i),Y(b)):g.moveTo(X(i),Y(b)));g.stroke();g.lineWidth=1;
+  g.fillStyle=DIM;g.textAlign='left';g.fillText('letters read →',padL,H-12);
+  const early=sm[Math.min(60,sm.length-1)],late=sm[sm.length-1];
+  const totBits=bitsArr.reduce((a,b)=>a+b,0),naive=txt.length*lg2(27);
+  g.textAlign='right';g.fillStyle=INK;
+  g.fillText('ends at '+late.toFixed(2)+' bits/letter',W-padR,Y(late)-10);
+  $('c3Read').innerHTML= curSrc==="English prose"
+   ?`After ~${txt.length} letters the predictor is down from ${early.toFixed(1)} to <b class="au">${late.toFixed(2)} bits/letter</b> — it has compressed the text to ${(100*totBits/naive).toFixed(0)}% of its ignorant size, just by noticing letter patterns. (Shannon showed humans, with a lifetime of context, get English near <b>1 bit/letter</b>: to a fluent reader most of every sentence is already known before it's read.)`
+   :curSrc==="Repeating pattern"
+   ?`Surprise collapses to <b class="good">${late.toFixed(2)} bits/letter</b> — the model has effectively discovered the loop and can regenerate the whole tape from a short description. Perfect structure → near-total compression → this is what "understanding" looks like on a meter.`
+   :`The curve refuses to fall: <b class="bad">${late.toFixed(2)} bits/letter</b>, pinned at the ignorance ceiling forever. Random data is incompressible — <em>there is no shorter description than the thing itself</em>. A pattern you can't compress at all isn't deep; it's noise. (And data you can't distinguish from noise is data you don't yet understand.)`;
+}
+
+/* ---------- 04 redundancy ---------- */
+const GLYPH=[
+"0000000000000000",
+"0011100000111000",
+"0111110001111100",
+"1111111011111110",
+"1111111111111110",
+"1111111111111110",
+"0111111111111100",
+"0011111111111000",
+"0001111111110000",
+"0000111111100000",
+"0000011111000000",
+"0000001110000000",
+"0000000100000000",
+"0000000000000000",
+"0100100101110010",
+"0000000000000000"];
+function drawNoise(){
+  const q=+$('r4n').value/100,k=+$('r4k').value;
+  $('o4n').textContent=$('r4n').value+'%';$('o4k').textContent=k;
+  const g=fit($('c4')),W=$('c4').clientWidth,H=300;
+  const cell=Math.min(13,(W-140)/34),gw=16*cell;
+  const x1=(W-2*gw-60)/2,x2=x1+gw+60,y0=(H-16*cell-40)/2+10;
+  function grid(x0,get,label){
+    for(let r=0;r<16;r++)for(let c=0;c<16;c++){
+      g.fillStyle=get(r,c)?CY:'#141B26';
+      g.fillRect(x0+c*cell,y0+r*cell,cell-1,cell-1);}
+    g.fillStyle=DIM;g.font='11px ui-monospace,monospace';g.textAlign='center';
+    g.fillText(label,x0+gw/2,y0+16*cell+22);}
+  grid(x1,(r,c)=>GLYPH[r][c]==='1','sent (256 bits)');
+  let errs=0;
+  grid(x2,(r,c)=>{
+    const bit=GLYPH[r][c]==='1';let ones=0;
+    for(let i=0;i<k;i++){let b=bit;if(Math.random()<q)b=!b;if(b)ones++;}
+    const out=ones>k/2;if(out!==bit)errs++;return out;
+  },'received & decoded ('+256*k+' bits sent)');
+  g.fillStyle=DIM;g.textAlign='center';g.font='13px ui-monospace,monospace';
+  g.fillText('→ noise '+(q*100).toFixed(0)+'% →',x1+gw+30,y0+8*cell);
+  // analytic residual error
+  let pe=0;for(let i=Math.floor(k/2)+1;i<=k;i++){
+    let comb=1;for(let j=0;j<i;j++)comb=comb*(k-j)/(j+1);
+    pe+=comb*Math.pow(q,i)*Math.pow(1-q,k-i);}
+  $('c4Read').innerHTML= k===1
+   ?`Unprotected: each pixel arrives wrong with probability <b class="bad">${(q*100).toFixed(0)}%</b> — this frame had ${errs}/256 errors. At any noise above a few percent the image is dying. No amount of care at the transmitter fixes this; the channel itself must be out-voted.`
+   :`With ${k} copies per bit and majority vote, residual error drops to <b class="good">${(pe*100).toFixed(pe<0.001?3:1)}%</b> per pixel (this frame: ${errs}/256) — at the price of ${k}× the bandwidth. Note the shape of the deal: error falls <em>exponentially</em> in redundancy while cost grows only linearly. Shannon's channel-coding theorem sharpens this: below the channel's capacity, cleverer codes get error → 0 with far less overhead than repetition. Reliability is an engineering budget line, not a virtue.`;
+}
+$('r4n').oninput=drawNoise;$('r4k').oninput=drawNoise;$('b4re').onclick=drawNoise;
+
+/* ---------- 05 arrow of time ---------- */
+const GAS={N:120,R:3.2,parts:[],hist:[],rec:[],mode:'run',t:0};
+const REC_MAX=2600; // ~20s of microstate memory
+const GW=()=> $('c5').clientWidth, GH=270; // gas area height; strip below
+function snapshot(){const a=new Float32Array(GAS.N*4);
+  GAS.parts.forEach((p,i)=>{a[i*4]=p.x;a[i*4+1]=p.y;a[i*4+2]=p.vx;a[i*4+3]=p.vy;});return a;}
+function restore(a){GAS.parts.forEach((p,i)=>{p.x=a[i*4];p.y=a[i*4+1];p.vx=-a[i*4+2];p.vy=-a[i*4+3];});}
+function gasInit(){
+  GAS.parts=[];GAS.hist=[];GAS.rec=[];GAS.mode='run';GAS.t=0;
+  const W=GW();
+  for(let i=0;i<GAS.N;i++){
+    GAS.parts.push({x:10+Math.random()*W*0.22,y:GH*0.62+Math.random()*GH*0.34,
+      vx:(Math.random()*2-1)*2.2,vy:(Math.random()*2-1)*2.2});}
+}
+function gasEntropy(){
+  const W=GW(),cx=6,cyn=4,cnt=new Array(cx*cyn).fill(0);
+  GAS.parts.forEach(p=>{const i=Math.min(cx-1,Math.max(0,Math.floor(p.x/W*cx))),
+    j=Math.min(cyn-1,Math.max(0,Math.floor(p.y/GH*cyn)));cnt[i+j*cx]++;});
+  let Hs=0;cnt.forEach(c=>{if(c>0){const f=c/GAS.N;Hs-=f*lg2(f);}});
+  return Hs/lg2(cx*cyn);
+}
+function gasStep(){
+  if(GAS.mode==='replay'){
+    if(GAS.rec.length){restore(GAS.rec.pop());}
+    else GAS.mode='run'; // memory exhausted: back at the corner, running forward again
+    GAS.t++;
+    if(GAS.t%3===0){GAS.hist.push(gasEntropy());if(GAS.hist.length>420)GAS.hist.shift();}
+    return;
+  }
+  const W=GW(),R=GAS.R;
+  const P=GAS.parts;
+  GAS.rec.push(snapshot());if(GAS.rec.length>REC_MAX)GAS.rec.shift();
+  for(const p of P){p.x+=p.vx;p.y+=p.vy;
+    if(p.x<R){p.x=2*R-p.x;p.vx=-p.vx;} if(p.x>W-R){p.x=2*(W-R)-p.x;p.vx=-p.vx;}
+    if(p.y<R){p.y=2*R-p.y;p.vy=-p.vy;} if(p.y>GH-R){p.y=2*(GH-R)-p.y;p.vy=-p.vy;}}
+  // pairwise elastic collisions (equal mass)
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+    const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,md=2*R;
+    if(d2<md*md&&d2>1e-9){
+      const d=Math.sqrt(d2),nx=dx/d,ny=dy/d;
+      const rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+      if(rel>0){a.vx-=rel*nx;a.vy-=rel*ny;b.vx+=rel*nx;b.vy+=rel*ny;}
+    }}
+  GAS.t++;
+  if(GAS.t%3===0){GAS.hist.push(gasEntropy());if(GAS.hist.length>420)GAS.hist.shift();}
+}
+function gasDraw(){
+  const g=fit($('c5')),W=GW(),H=380;
+  // gas box
+  g.strokeStyle=LINE;g.strokeRect(0.5,0.5,W-1,GH-1);
+  g.fillStyle=CY;
+  GAS.parts.forEach(p=>{g.beginPath();g.arc(p.x,p.y,GAS.R,0,7);g.fill();});
+  // entropy strip
+  const sy=GH+18,sh=H-sy-24;
+  g.strokeStyle=LINE;g.strokeRect(0.5,sy+.5,W-1,sh-1);
+  g.fillStyle=DIM;g.font='11px ui-monospace,monospace';g.textAlign='left';
+  g.fillText('entropy →',6,sy-6);
+  if(GAS.hist.length>1){
+    g.strokeStyle=AM;g.lineWidth=2;g.beginPath();
+    GAS.hist.forEach((h,i)=>{const x=W*i/419,y=sy+sh*(1-h);
+      i?g.lineTo(x,y):g.moveTo(x,y);});
+    g.stroke();g.lineWidth=1;
+    const cur=GAS.hist[GAS.hist.length-1];
+    g.fillStyle=INK;g.textAlign='right';
+    g.fillText((cur*100).toFixed(0)+'% of max',W-8,sy+14);
+  }
+}
+function gasLoop(){gasStep();gasStep();gasDraw();requestAnimationFrame(gasLoop);}
+$('b5re').onclick=()=>{gasInit();
+  $('c5Read').innerHTML='Fresh corner start — a low-entropy arrangement. Watch it spread and never come back on its own.';};
+$('b5rv').onclick=()=>{GAS.mode='replay';
+  $('c5Read').innerHTML='<b class="au">Time reversed.</b> Every particle is retracing its path — watch the entropy trace run DOWNHILL as the gas un-mixes toward its corner. Nothing illegal is happening: the microscopic laws allow this. It just never happens by itself, because this trajectory needed a perfect, bit-for-bit memory of the entire microstate.';};
+$('b5rn').onclick=()=>{GAS.mode='run';GAS.rec=[]; // the noise costs you the microstate memory
+  GAS.parts.forEach(p=>{p.vx=-p.vx+(Math.random()*2-1)*4e-4;p.vy=-p.vy+(Math.random()*2-1)*4e-4;});
+  $('c5Read').innerHTML='<b class="bad">Reversed with one part in ten thousand of noise.</b> The un-mixing starts — then collisions amplify the whisper exponentially, the retracing shatters, and entropy turns back uphill. This fragility IS the arrow of time: the path back to the past is a single thread through a space of ~10<sup>240</sup> states, and any breath of noise loses it. The future needs no memory; the past needs all of it.';};
+gasInit();gasLoop();
+
+/* init + resize */
+function initAll(){drawBit();drawEnt();drawPred();drawNoise();}
+initAll();
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(initAll,200);});
+})();
+</script>
+</body>
+</html>

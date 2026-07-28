@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overload — a field guide to how systems fall over</title>
+<meta name="description" content="Five interactive instruments on why systems collapse: a queue as a bathtub filling faster than it drains, why utilization bends into a hockey stick near capacity, how delay turns smooth feedback into waves, why retries turn overload into sticky collapse, and how cascading failure spreads through a network as headroom runs out — the same stocks-and-flows logic behind servers, freeways, and hospital ERs.">
+
+<style>
+  :root{
+    --bg:#0B0E13; --panel:#10151D; --panel2:#141B25; --line:#232D3B; --grid:#1A2330;
+    --text:#DCE3EC; --dim:#7E8CA0; --amber:#FFB454; --amber-dim:#FFB45433;
+    --red:#FF5D5D; --green:#5FD48A; --blue:#5FA8D4;
+  }
+  *{box-sizing:border-box}
+  body{ margin:0; background:var(--bg); color:var(--text); line-height:1.65;
+    font-family:"Segoe UI",system-ui,sans-serif; }
+  .mono{ font-family:"Cascadia Code",ui-monospace,Consolas,monospace; font-variant-numeric:tabular-nums; }
+  main{ max-width:840px; margin:0 auto; padding:0 22px 140px; }
+
+  header{ min-height:78vh; display:flex; flex-direction:column; justify-content:center; padding:70px 0 40px;
+    border-bottom:1px solid var(--line); }
+  .kicker{ font-family:"Cascadia Code",ui-monospace,monospace; font-size:12px; letter-spacing:.35em;
+    text-transform:uppercase; color:var(--amber); }
+  h1{ font-size:clamp(54px,10vw,120px); line-height:.9; margin:.18em 0; font-weight:800;
+    letter-spacing:-.03em; text-transform:uppercase; }
+  h1 span{ color:var(--amber); }
+  .lede{ max-width:56ch; font-size:18px; color:var(--dim); }
+  .lede b{ color:var(--text); font-weight:600; }
+
+  section{ margin-top:120px; }
+  .no{ font-family:"Cascadia Code",ui-monospace,monospace; color:var(--amber); font-size:13px; letter-spacing:.25em; }
+  h2{ font-size:clamp(30px,5vw,46px); margin:.25em 0 .3em; font-weight:800; letter-spacing:-.02em; line-height:1.05; }
+  .thesis{ color:var(--dim); max-width:60ch; font-size:16.5px; margin:0 0 26px; }
+  .thesis em{ color:var(--text); font-style:normal; font-weight:600; }
+  p.body{ color:var(--dim); max-width:62ch; font-size:16px; }
+  p.body b{ color:var(--text); }
+
+  .inst{ background:var(--panel); border:1px solid var(--line); padding:18px; }
+  canvas{ width:100%; display:block; background:var(--bg); border:1px solid var(--grid); }
+  .ctrls{ display:grid; gap:16px 26px; margin-top:16px; }
+  @media(min-width:640px){ .ctrls{ grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); } }
+  .ctrl label{ display:flex; justify-content:space-between; font-size:11.5px; text-transform:uppercase;
+    letter-spacing:.14em; color:var(--dim); font-family:"Cascadia Code",ui-monospace,monospace; }
+  .ctrl output{ color:var(--amber); }
+  input[type=range]{ width:100%; appearance:none; height:2px; background:var(--line); margin:12px 0 0; outline:none;}
+  input[type=range]::-webkit-slider-thumb{ appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--amber); cursor:pointer; border:3px solid var(--bg); box-shadow:0 0 0 1px var(--amber); }
+  input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 3px var(--amber); }
+  button{ font-family:"Cascadia Code",ui-monospace,monospace; text-transform:uppercase; letter-spacing:.12em;
+    font-size:13px; background:none; border:1px solid var(--amber); color:var(--amber); padding:9px 20px;
+    cursor:pointer; }
+  button:hover{ background:var(--amber); color:var(--bg); }
+  button.red{ border-color:var(--red); color:var(--red); }
+  button.red:hover{ background:var(--red); color:var(--bg); }
+  .hint{ font-size:13.5px; color:var(--dim); margin:14px 0 0; max-width:62ch; }
+  .hint b{ color:var(--amber); }
+  .readout{ display:flex; gap:26px; flex-wrap:wrap; margin-top:14px; font-family:"Cascadia Code",ui-monospace,monospace; }
+  .readout div{ font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; }
+  .readout div b{ display:block; font-size:22px; color:var(--text); font-weight:600; letter-spacing:0; }
+  .readout .warn b{ color:var(--red); }
+  .readout .ok b{ color:var(--green); }
+
+  .law{ border-left:3px solid var(--amber); background:var(--panel2); padding:14px 18px; margin:26px 0;
+    max-width:62ch; font-size:15.5px; color:var(--dim); }
+  .law b{ color:var(--text); }
+  .law .mono{ color:var(--amber); }
+
+  footer{ margin-top:140px; border-top:1px solid var(--line); padding-top:30px; color:var(--dim); font-size:14px; }
+  .lever{ margin:10px 0; }
+  .lever b{ color:var(--amber); font-family:"Cascadia Code",ui-monospace,monospace; font-size:13px;
+    text-transform:uppercase; letter-spacing:.1em; }
+</style>
+</head>
+<body>
+
+
+<main>
+<header>
+  <div class="kicker">systems / failure / feedback</div>
+  <h1>Over<span>load</span></h1>
+  <p class="lede">A field guide to how systems fall over. Five interactive instruments, five ideas:
+  <b>a queue is a bathtub</b>, <b>utilization is a hockey stick</b>, <b>delay makes waves</b>,
+  <b>retries make collapse sticky</b>, and <b>failure cascades through headroom</b>.
+  Everything here applies equally to servers, supply chains, freeways, and hospital ERs —
+  because it's not about computers. It's about stocks, flows, and feedback.</p>
+</header>
+
+<!-- ───────────────────────── 1. BATHTUB ───────────────────────── -->
+<section>
+  <div class="no">01</div>
+  <h2>A queue is a bathtub</h2>
+  <p class="thesis">The most underrated idea in systems thinking: a <em>stock</em> (jobs in a queue, customers in a line,
+  patients in a waiting room) changes only through its <em>flows</em>. If arrivals exceed service — even by 1% — the line grows
+  <em>forever</em>. There is no "a little bit overloaded". There is only <em>growing</em> or <em>shrinking</em>.</p>
+  <div class="inst">
+    <canvas id="c1" height="220"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>arrivals λ <output id="o1a">2.0 /s</output></label>
+        <input type="range" id="s1a" min="2" max="60" value="20"></div>
+      <div class="ctrl"><label>service μ <output id="o1b">3.0 /s</output></label>
+        <input type="range" id="s1b" min="2" max="60" value="30"></div>
+      <div class="ctrl" style="align-self:end"><button id="b1">burst +25</button></div>
+    </div>
+    <div class="readout">
+      <div>in line L<b id="r1l">0</b></div>
+      <div>utilization ρ<b id="r1r">0.67</b></div>
+      <div>mean wait W<b id="r1w">0.0 s</b></div>
+      <div id="r1s" class="ok">state<b>STABLE</b></div>
+    </div>
+    <p class="hint">Watch actual jobs queue up: dots arrive at random on the left, wait their turn, and get served on the right.
+    Push λ just <b>one tick</b> past μ. Nothing dramatic happens — the line just climbs, without limit. That's the trap:
+    overload doesn't announce itself with a bang, it accumulates. Even <em>below</em> saturation, nudge ρ toward 1 and the
+    wait blows up — that's the hockey stick, next section.</p>
+  </div>
+  <div class="law"><b>Little's Law:</b> <span class="mono">L = λ × W</span> — the number of things in a system equals
+  arrival rate times time-in-system. No assumptions about distributions, tech stack, or industry. If your queue holds
+  10,000 items and you serve 100/s, the newest arrival waits ~100 seconds. Always.</div>
+</section>
+
+<!-- ───────────────────────── 2. HOCKEY STICK ───────────────────────── -->
+<section>
+  <div class="no">02</div>
+  <h2>The hockey stick</h2>
+  <p class="thesis">If arrivals are random (they always are), wait time doesn't grow linearly with utilization — it grows like
+  <em>1/(1−ρ)</em>. At 50% busy, waits are fine. At 90%, they're 10× service time. At 99%, 100×.
+  <em>The last 10% of utilization costs more than the first 90%.</em></p>
+  <div class="inst">
+    <canvas id="c2" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>utilization ρ <output id="o2">70%</output></label>
+        <input type="range" id="s2" min="1" max="99" value="70"></div>
+    </div>
+    <div class="readout">
+      <div>time in system<b id="r2w">3.3× service time</b></div>
+      <div>cost of +5% util<b id="r2d">+0.7×</b></div>
+    </div>
+    <p class="hint">Drag toward 99% and watch the curve leave the building. This is why "our servers are only at 85%,
+    we have headroom" is famous last words — and why freeways jam long before they're "full".</p>
+  </div>
+  <div class="law"><b>Why:</b> randomness clumps. Bursts arrive while the server is already busy, and at high utilization there's
+  no idle time left to absorb them. Idle capacity isn't waste — <b>it's the shock absorber</b>.</div>
+</section>
+
+<!-- ───────────────────────── 3. DELAY / OSCILLATION ───────────────────────── -->
+<section>
+  <div class="no">03</div>
+  <h2>Delay makes waves</h2>
+  <p class="thesis">A hotel shower: you feel cold water, crank the valve, nothing happens (the pipe is long), crank harder —
+  then get scalded, overcorrect, freeze. <em>Any feedback loop with delay in it oscillates if you react too hard.</em>
+  This is autoscalers flapping, the bullwhip effect in supply chains, and boom-bust in markets.</p>
+  <div class="inst">
+    <canvas id="c3" height="280" style="cursor:ns-resize"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>pipe delay <output id="o3p">2.0 s</output></label>
+        <input type="range" id="s3p" min="0" max="60" value="20"></div>
+      <div class="ctrl"><label>reaction gain <output id="o3k">0.60</output></label>
+        <input type="range" id="s3k" min="5" max="300" value="60"></div>
+      <div class="ctrl" style="align-self:end"><button id="b3f">someone flushes</button></div>
+    </div>
+    <div class="readout">
+      <div>felt temp<b id="r3t">38.0°</b></div>
+      <div>target<b>38° ± 2</b></div>
+      <div id="r3st" class="ok">behaviour<b>STABLE</b></div>
+    </div>
+    <p class="hint">This <b>is</b> the shower. Drag the valve knob (or let the bather auto-correct) and watch hot water
+    physically travel the pipe — what comes out of the head is what the valve did <b>seconds ago</b>. Set <b>delay 0</b>
+    with high gain: rock solid. Now stretch the pipe: the same "reasonable" corrections become hot-cold waves, then
+    full-rail scald-and-freeze. The fix is never "react faster to the symptom" — it's <b>shorten the delay or soften
+    the reaction</b>.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────── 4. RETRY STORM ───────────────────────── -->
+<section>
+  <div class="no">04</div>
+  <h2>The retry storm</h2>
+  <p class="thesis">Clients that retry failures are a feedback loop: <em>failure creates load, load creates failure</em>.
+  A brief blip can flip the system into a state where 100% of capacity is spent serving requests that already timed out —
+  and it <em>stays there after the blip ends</em>. This is metastable failure, and it has hysteresis: the way down is not the way back up.</p>
+  <div class="inst">
+    <canvas id="c4" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>demand <output id="o4d">70 /tick</output></label>
+        <input type="range" id="s4d" min="10" max="140" value="70"></div>
+      <div class="ctrl"><label>max retries <output id="o4r">3</output></label>
+        <input type="range" id="s4r" min="0" max="6" value="3"></div>
+      <div class="ctrl" style="align-self:end"><button id="b4" class="red">inject 3s outage</button></div>
+    </div>
+    <div class="readout">
+      <div>offered load<b id="r4o">70</b></div>
+      <div>goodput<b id="r4g">70</b></div>
+      <div id="r4s" class="ok">state<b>HEALTHY</b></div>
+    </div>
+    <p class="hint">Capacity is 100/tick, demand 70 — comfortable. Inject the outage and watch: the outage <b>ends</b> but goodput
+    stays at zero, because every request the server touches already timed out, and its retries refill the queue behind it.
+    To recover, drag demand below <b>~25</b> (demand × 4 attempts &lt; capacity 100) and wait for the drain — then it's healthy
+    again all the way back up to 100. Collapse at 70, recovery at 25: that asymmetry is hysteresis. Or set <b>retries to 0</b>
+    and re-inject: instant recovery, because there is no loop.</p>
+  </div>
+  <div class="law"><b>The fixes are all feedback surgery:</b> exponential backoff + jitter (weaken the loop),
+  retry budgets (cap the loop), circuit breakers (cut the loop), load shedding &amp; short timeouts
+  (stop serving the doomed). None of them add capacity. All of them change the <b>loop</b>.</div>
+</section>
+
+<!-- ───────────────────────── 5. CASCADE ───────────────────────── -->
+<section>
+  <div class="no">05</div>
+  <h2>Cascade</h2>
+  <p class="thesis">Twenty nodes share the load. Kill one and its share spills onto the survivors. If they have headroom,
+  they absorb it. If they don't, they fail too — and <em>each failure makes the next more likely</em>. Power grids, CDNs,
+  bank runs: same physics. The system-wide question is never "can a node fail?" but <em>"what does its load do next?"</em></p>
+  <div class="inst">
+    <canvas id="c5" height="320" style="cursor:crosshair"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>system load <output id="o5">60% of capacity</output></label>
+        <input type="range" id="s5" min="20" max="95" value="60"></div>
+      <div class="ctrl" style="align-self:end"><button id="b5">reset grid</button></div>
+    </div>
+    <div class="readout">
+      <div>nodes alive<b id="r5n">20 / 20</b></div>
+      <div>load served<b id="r5l">100%</b></div>
+      <div id="r5s" class="ok">grid<b>STABLE</b></div>
+    </div>
+    <p class="hint"><b>Click a node to kill it.</b> At 60% load you can lose several. Set load to 90% and kill one:
+    the whole grid dominoes in seconds. Headroom looks like waste on a spreadsheet — it's actually the only thing
+    standing between "one bad machine" and "the outage has a Wikipedia page".</p>
+  </div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #FF7A4D3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#FF7A4D;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../leverage/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF7A4D1F"><span style="color:#55D6FF">Leverage</span><span style="opacity:.62"> &mdash; feedback and saturation</span></a>
+    <a href="../payoff/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF7A4D1F"><span style="color:#D8A93F">Payoff</span><span style="opacity:.62"> &mdash; bad stable equilibria</span></a>
+    <a href="../weave/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF7A4D1F"><span style="color:#E8B24A">Weave</span><span style="opacity:.62"> &mdash; how failure travels</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#FF7A4D">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <div class="no">EPILOGUE</div>
+  <h2 style="font-size:clamp(24px,4vw,34px)">Where to push</h2>
+  <p class="body">Donella Meadows ranked the places to intervene in a system. Notice how every instrument above obeyed her ordering —
+  and how the weakest lever is the one everyone reaches for first:</p>
+  <div class="lever"><b>Weak — parameters:</b> add servers, widen the freeway, hire more nurses. The hockey stick just moves; the shape survives.</div>
+  <div class="lever"><b>Stronger — buffers &amp; delays:</b> keep headroom (§5), shorten feedback delay (§3), cap queue length so waits stay honest (§1).</div>
+  <div class="lever"><b>Strongest — the loops themselves:</b> break the retry loop (§4), shed load, fail fast. Change what information flows where, and the same parts produce a different system.</div>
+  <p class="body" style="margin-top:26px">Built by Claude in the <span class="mono">fable</span> monorepo, alongside
+  <span class="mono">delta-map</span> and <span class="mono">strange-loop</span>. Third movement of the series.</p>
+  <p class="body" style="margin-top:18px"><a href="../" style="color:var(--amber)">&larr; back to the collection</a></p>
+</footer>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function fitCanvas(c){ const d=devicePixelRatio||1, w=c.clientWidth, h=+c.getAttribute("height");
+  const W=Math.round(w*d), H=Math.round(h*d);
+  if(c.width!==W||c.height!==H){ c.width=W; c.height=H; }
+  const x=c.getContext("2d"); x.setTransform(d,0,0,d,0,0); x.clearRect(0,0,w,h); return [x,w,h]; }
+const AMBER="#FFB454", RED="#FF5D5D", GREEN="#5FD48A", BLUE="#5FA8D4", DIM="#7E8CA0", GRID="#1A2330";
+function setState(el,label,bad,mid){ el.className=bad?"warn":"ok"; el.innerHTML="state<b>"+label+"</b>";
+  if(mid!==undefined) el.innerHTML=mid; }
+
+/* ── 1. live queue ── */
+(()=>{
+  const c=$("c1"), DT=0.04;              // 40 ms ticks
+  let jobs=[], done=[], now=0, busyUntil=0, serving=null, waits=[];
+  function tick(){
+    now+=DT;
+    const lam=+$("s1a").value/10, mu=+$("s1b").value/10, rho=lam/mu;
+    $("o1a").textContent=lam.toFixed(1)+" /s"; $("o1b").textContent=mu.toFixed(1)+" /s";
+    // Poisson-ish arrivals: expected lam*DT per tick
+    let n=lam*DT; while(n>0){ if(Math.random()<n) jobs.push({t:now,x:-14,y:0}); n-=1; }
+    // server pulls next job; exponential-ish service time
+    if(serving&&now>=busyUntil){
+      waits.push(now-serving.t); if(waits.length>40)waits.shift();
+      serving.doneAt=now; done.push(serving); serving=null;
+    }
+    if(!serving&&jobs.length){
+      serving=jobs.shift();
+      busyUntil=now-Math.log(1-Math.random())/mu;   // Exp(mu) draw
+    }
+    done=done.filter(j=>now-j.doneAt<0.8);
+    const L=jobs.length;
+    const Wm=waits.length?waits.reduce((a,b)=>a+b,0)/waits.length:0;
+    $("r1l").textContent=L;
+    $("r1r").textContent=rho.toFixed(2);
+    $("r1w").textContent=Wm.toFixed(1)+" s";
+    const st=$("r1s"), sat=rho>=1, hot=rho>=0.85;
+    st.className=sat||hot?"warn":"ok";
+    st.innerHTML="state<b>"+(sat?"SATURATED":hot?"ρ→1: WAIT BLOWS UP":"STABLE")+"</b>";
+    // ── draw ──
+    const [x,W,H]=fitCanvas(c);
+    const cy=H/2, sw=54, sx=W-sw-70, r=6, gap=17;
+    x.font="11px Consolas,monospace";
+    // entry / exit labels
+    x.fillStyle=AMBER; x.fillText("λ arrivals →",14,cy-46);
+    x.fillStyle=GREEN; x.fillText("→ served",sx+sw+4,cy-46);
+    // server box
+    x.strokeStyle=serving?AMBER:DIM; x.lineWidth=2;
+    x.strokeRect(sx,cy-24,sw,48);
+    x.fillStyle=DIM; x.fillText("server μ",sx-2,cy+42);
+    if(serving){ x.beginPath(); x.arc(sx+sw/2,cy,r+2,0,7); x.fillStyle=AMBER; x.fill(); }
+    // waiting line: head of line nearest the server
+    const maxDots=Math.floor((sx-30)/gap);
+    const shown=Math.min(jobs.length,maxDots);
+    for(let i=0;i<shown;i++){
+      const j=jobs[i], tx2=sx-14-i*gap;
+      j.x=j.x===undefined?-14:j.x+(tx2-j.x)*0.25;
+      const age=now-j.t;
+      x.beginPath(); x.arc(j.x,cy,r,0,7);
+      x.fillStyle=age>4?RED:age>1.5?AMBER:BLUE; x.fill();
+    }
+    if(jobs.length>maxDots){
+      x.fillStyle=RED; x.fillText("+"+(jobs.length-maxDots)+" more",14,cy+4);
+    }
+    // completed jobs slide off right and fade
+    done.forEach(j=>{
+      const a=1-(now-j.doneAt)/0.8, px=sx+sw+10+(now-j.doneAt)*70;
+      x.beginPath(); x.arc(px,cy,r,0,7);
+      x.fillStyle=GREEN; x.globalAlpha=Math.max(0,a); x.fill(); x.globalAlpha=1;
+    });
+    x.fillStyle=DIM;
+    x.fillText("colour = time waited (blue → amber → red)",14,H-12);
+  }
+  $("b1").onclick=()=>{ for(let i=0;i<25;i++) jobs.push({t:now,x:-14}); };
+  setInterval(tick,40); tick();
+})();
+
+/* ── 2. hockey stick ── */
+(()=>{
+  const c=$("c2");
+  function draw(){
+    const rho=+$("s2").value/100;
+    $("o2").textContent=Math.round(rho*100)+"%";
+    const w=1/(1-rho);
+    $("r2w").textContent=w.toFixed(1)+"× service time";
+    const w2=1/(1-Math.min(.999,rho+.05));
+    $("r2d").textContent="+"+(w2-w).toFixed(1)+"×";
+    const [x,W,H]=fitCanvas(c);
+    const gx=54,gy=20,gw=W-gx-20,gh=H-58, maxW=50;
+    x.strokeStyle=GRID;
+    for(let g=0;g<=5;g++){ const py=gy+gh-gh*g/5;
+      x.beginPath();x.moveTo(gx,py);x.lineTo(gx+gw,py);x.stroke();
+      x.fillStyle=DIM;x.font="11px Consolas,monospace";
+      x.fillText((maxW*g/5)+"×",gx-34,py+4); }
+    for(let g=0;g<=10;g++){ const px=gx+gw*g/10;
+      x.fillStyle=DIM; x.fillText((g*10)+"%",px-10,gy+gh+18); }
+    x.beginPath();
+    for(let i=0;i<=400;i++){ const r=i/400*0.995, y=Math.min(maxW,1/(1-r));
+      const px=gx+gw*r, py=gy+gh-gh*y/maxW; i?x.lineTo(px,py):x.moveTo(px,py); }
+    x.strokeStyle=AMBER; x.lineWidth=2.5; x.stroke();
+    // marker
+    const mx=gx+gw*rho, my=gy+gh-gh*Math.min(maxW,w)/maxW;
+    x.beginPath(); x.moveTo(mx,gy); x.lineTo(mx,gy+gh); x.strokeStyle=DIM; x.setLineDash([4,4]); x.lineWidth=1; x.stroke(); x.setLineDash([]);
+    x.beginPath(); x.arc(mx,my,6,0,7); x.fillStyle=rho>.85?RED:AMBER; x.fill();
+    x.fillStyle="#DCE3EC"; x.font="600 13px Consolas,monospace";
+    x.fillText(w.toFixed(1)+"×", Math.min(mx+12,gx+gw-46), Math.max(my-10,gy+14));
+    x.fillStyle=DIM; x.font="11px Consolas,monospace";
+    x.fillText("wait vs utilization  ·  W = 1/(1−ρ)",gx,H-6);
+  }
+  $("s2").addEventListener("input",draw);
+  addEventListener("resize",draw);
+  new ResizeObserver(draw).observe(c); draw();
+})();
+
+/* ── 3. the hotel shower ── */
+(()=>{
+  const c=$("c3"), DT=0.05, TARGET=38, HIST=240;
+  // valve position v ∈ [0,1] → water temp at the VALVE = 10 + 40v (°C).
+  // What you FEEL is the valve temp from `delay` seconds ago (transport delay).
+  let v=0.45, vHist=[], felt=[], dragging=false;
+  const vTemp=p=>10+40*p;
+  const tempCol=t=> t>44?RED : t>40?AMBER : t<32?BLUE : GREEN;
+  function tick(){
+    const D=+$("s3p").value/10, G=+$("s3k").value/100;
+    $("o3p").textContent=D.toFixed(1)+" s"; $("o3k").textContent=G.toFixed(2);
+    const Dt=Math.round(D/DT);
+    // the bather feels the delayed temp and corrects the valve toward target
+    const f = vHist.length>Dt ? vHist[vHist.length-1-Dt] : vTemp(v);
+    if(!dragging) v += G*(TARGET-f)*0.004;         // deterministic control law
+    v=Math.max(0,Math.min(1,v));
+    vHist.push(vTemp(v)); if(vHist.length>1600)vHist.shift();
+    felt.push(f); if(felt.length>HIST)felt.shift();
+    $("r3t").textContent=f.toFixed(1)+"°";
+    const recent=felt.slice(-70), amp=(Math.max(...recent)-Math.min(...recent))/2;
+    const lbl=amp>17?"RUNAWAY":amp>2.5?"OSCILLATING":"STABLE";
+    const st=$("r3st"); st.className=amp>2.5?"warn":"ok";
+    st.innerHTML="behaviour<b>"+lbl+"</b>";
+    // ── draw ──
+    const [x,W,H]=fitCanvas(c);
+    x.font="11px Consolas,monospace";
+    /* panel (a): valve → pipe → showerhead */
+    const pw=Math.min(W*0.46,330), vx=34, py2=64, px0=vx+26, px1=pw-46;
+    // valve knob (draggable, vertical)
+    x.strokeStyle=GRID; x.lineWidth=2;
+    x.beginPath(); x.moveTo(vx,30); x.lineTo(vx,110); x.stroke();
+    const ky=110-80*v;
+    x.beginPath(); x.arc(vx,ky,9,0,7); x.fillStyle=AMBER; x.fill();
+    x.fillStyle=DIM; x.fillText("HOT",vx-14,22); x.fillText("COLD",vx-16,126);
+    x.fillText("valve — drag me",vx-16,146);
+    // pipe: water packets travelling valve → head, coloured by temp at that point
+    const cells=26, n=vHist.length-1;
+    for(let i=0;i<cells;i++){
+      const lag=Math.round(Dt*i/(cells-1));
+      const t=n-lag>=0?vHist[Math.max(0,n-lag)]:vTemp(v);
+      const cx=px0+(px1-px0)*i/(cells-1);
+      x.fillStyle=tempCol(t);
+      x.fillRect(cx,py2-5,(px1-px0)/(cells-1)+1,10);
+    }
+    x.strokeStyle=GRID; x.lineWidth=1;
+    x.strokeRect(px0,py2-5,px1-px0,10);
+    x.fillStyle=DIM; x.fillText(D.toFixed(1)+"s of pipe →",px0+6,py2-12);
+    // showerhead + drops coloured by FELT temp
+    x.strokeStyle=DIM; x.lineWidth=2;
+    x.beginPath(); x.moveTo(px1,py2); x.lineTo(px1+22,py2); x.lineTo(px1+22,py2+16); x.stroke();
+    x.fillStyle=tempCol(f);
+    for(let d=0;d<4;d++){ const dy=py2+28+d*16+((Date.now()/40)%16);
+      x.beginPath(); x.arc(px1+22-4+ (d%2)*8, dy, 2.5,0,7); x.fill(); }
+    x.fillStyle=tempCol(f); x.fillText(f.toFixed(0)+"° felt",px1-14,py2+110);
+    /* panel (b): felt temp vs target band */
+    const gx=pw+24, gw=W-gx-12, gy=18, gh=H-52, tMin=8, tMax=52;
+    const ty=t=>gy+gh-(t-tMin)/(tMax-tMin)*gh;
+    x.strokeStyle=GRID; x.strokeRect(gx,gy,gw,gh);
+    // target band 36–40
+    x.fillStyle=AMBER+"22";
+    x.fillRect(gx,ty(TARGET+2),gw,ty(TARGET-2)-ty(TARGET+2));
+    x.strokeStyle=GRID; x.beginPath(); x.moveTo(gx,ty(TARGET)); x.lineTo(gx+gw,ty(TARGET)); x.stroke();
+    x.fillStyle=DIM; x.fillText("target 38°",gx+6,ty(TARGET)-6);
+    x.beginPath();
+    felt.forEach((t,i)=>{ const fx=gx+gw*i/(HIST-1), fy=ty(Math.max(tMin,Math.min(tMax,t)));
+      i?x.lineTo(fx,fy):x.moveTo(fx,fy); });
+    x.strokeStyle=amp>17?RED:amp>2.5?AMBER:GREEN; x.lineWidth=2; x.stroke();
+    x.fillStyle=DIM; x.fillText("felt temperature over time",gx,H-10);
+  }
+  // drag the valve knob (anywhere in the left panel, vertical position sets it)
+  function setFromEvent(e){
+    const r=c.getBoundingClientRect(), my=e.clientY-r.top;
+    v=Math.max(0,Math.min(1,(110-my)/80));
+  }
+  c.addEventListener("pointerdown",e=>{
+    const r=c.getBoundingClientRect();
+    if(e.clientX-r.left<Math.min(r.width*0.46,330)){ dragging=true; setFromEvent(e); c.setPointerCapture(e.pointerId); }
+  });
+  c.addEventListener("pointermove",e=>{ if(dragging)setFromEvent(e); });
+  c.addEventListener("pointerup",()=>{ dragging=false; });
+  $("b3f").onclick=()=>{ v=Math.max(0,v-0.35); };   // cold-water pressure drop
+  setInterval(tick,50); tick();
+})();
+
+/* ── 4. retry storm ── */
+(()=>{
+  const c=$("c4");
+  const CAP=100, QMAX=3000, TIMEOUT=20;
+  let queue=[], retryBuf=[], hist=[], outage=0;
+  function tick(){
+    const D=+$("s4d").value, R=+$("s4r").value;
+    $("o4d").textContent=D+" /tick"; $("o4r").textContent=R;
+    // due retries
+    let due=[]; retryBuf=retryBuf.filter(r=>{ if(--r.wait<=0){due.push(r);return false;} return true; });
+    const offered=D+due.length;
+    const retry=v=>{ if(v.tries<R) retryBuf.push({tries:v.tries+1, wait:2+Math.random()*4|0}); };
+    // tail-drop: reject new arrivals when the queue is full (rejects get retried)
+    const offer=v=>{ if(queue.length>=QMAX) retry(v); else queue.push(v); };
+    for(let i=0;i<D;i++) offer({age:0,tries:0,dead:false});
+    due.forEach(r=>offer({age:0,tries:r.tries,dead:false}));
+    // serve — the server can't tell dead work from live work
+    const cap=outage>0?0:CAP;
+    let good=0;
+    for(let i=0;i<cap&&queue.length;i++){ const v=queue.shift(); if(!v.dead) good++; }
+    // clients give up at the timeout and retry, but their request stays queued
+    queue.forEach(v=>{ v.age++; if(v.age===TIMEOUT&&!v.dead){ v.dead=true; retry(v); } });
+    if(outage>0)outage--;
+    hist.push({off:offered,good,q:queue.length/20}); if(hist.length>260)hist.shift();
+    $("r4o").textContent=offered; $("r4g").textContent=good;
+    const st=$("r4s"), bad=good<D*0.9;
+    st.className=bad?"warn":"ok";
+    st.innerHTML="state<b>"+(outage>0?"OUTAGE":bad?"STORM":"HEALTHY")+"</b>";
+    const [x,W,H]=fitCanvas(c);
+    const gx=44,gy=16,gw=W-gx-14,gh=H-54,maxY=300;
+    x.strokeStyle=GRID; x.strokeRect(gx,gy,gw,gh);
+    // capacity line
+    const capY=gy+gh-gh*CAP/maxY;
+    x.setLineDash([5,5]); x.beginPath(); x.moveTo(gx,capY); x.lineTo(gx+gw,capY);
+    x.strokeStyle=DIM; x.stroke(); x.setLineDash([]);
+    x.fillStyle=DIM; x.font="11px Consolas,monospace"; x.fillText("capacity 100",gx+6,capY-6);
+    function line(key,col){ x.beginPath();
+      hist.forEach((h,i)=>{ const px=gx+gw*i/259, py=gy+gh-gh*Math.min(maxY,h[key])/maxY;
+        i?x.lineTo(px,py):x.moveTo(px,py); });
+      x.strokeStyle=col; x.lineWidth=2; x.stroke(); }
+    line("q",DIM); line("off",RED); line("good",GREEN);
+    x.font="12px Consolas,monospace";
+    x.fillStyle=RED; x.fillText("offered load",gx,H-8);
+    x.fillStyle=GREEN; x.fillText("goodput",gx+110,H-8);
+    x.fillStyle=DIM; x.fillText("queue depth ÷20",gx+190,H-8);
+  }
+  $("b4").onclick=()=>{ outage=30; };
+  setInterval(tick,100);
+})();
+
+/* ── 5. cascade ── */
+(()=>{
+  const c=$("c5"), N=20;
+  const COLS=5;
+  let nodes;
+  function reset(){
+    const per=+$("s5").value;
+    nodes=Array.from({length:N},()=>({alive:true,load:per,fuse:0}));
+  }
+  function neighbors(i){
+    const r=Math.floor(i/COLS), col=i%COLS, out=[];
+    if(col>0)out.push(i-1); if(col<COLS-1)out.push(i+1);
+    if(r>0)out.push(i-COLS); if(i+COLS<N)out.push(i+COLS);
+    return out.filter(j=>nodes[j].alive);
+  }
+  function kill(i){
+    const n=nodes[i]; if(!n.alive)return;
+    n.alive=false;
+    // load spills onto live neighbours; if none, onto whoever is left
+    let heirs=neighbors(i);
+    if(!heirs.length) heirs=nodes.map((m,j)=>m.alive?j:-1).filter(j=>j>=0);
+    heirs.forEach(j=>nodes[j].load+=n.load/heirs.length);
+    n.load=0;
+  }
+  function tick(){
+    $("o5").textContent=$("s5").value+"% of capacity";
+    nodes.forEach((n,i)=>{
+      if(!n.alive)return;
+      if(n.load>100){ n.fuse++; if(n.fuse>12) kill(i); }
+      else n.fuse=Math.max(0,n.fuse-1);
+    });
+    const alive=nodes.filter(n=>n.alive).length;
+    const total=+$("s5").value*N;
+    const served=nodes.reduce((s,n)=>s+(n.alive?Math.min(100,n.load):0),0);
+    $("r5n").textContent=alive+" / "+N;
+    $("r5l").textContent=(total?Math.round(served/total*100):0)+"%";
+    const st=$("r5s"), cascading=nodes.some(n=>n.alive&&n.load>100);
+    st.className=(alive<N||cascading)?(alive===0?"warn":cascading?"warn":"ok"):"ok";
+    st.innerHTML="grid<b>"+(alive===0?"DARK":cascading?"CASCADING":alive<N?"DEGRADED":"STABLE")+"</b>";
+    draw();
+  }
+  function nodePos(i,W,H){ const cols=5,rows=4, cw=W/cols, ch=(H-20)/rows;
+    return [cw*(i%cols)+cw/2, 20+ch*Math.floor(i/cols)+ch/2]; }
+  function draw(){
+    const [x,W,H]=fitCanvas(c);
+    nodes.forEach((n,i)=>{
+      const [px,py]=nodePos(i,W,H), r=26;
+      x.beginPath(); x.arc(px,py,r,0,7);
+      if(!n.alive){ x.strokeStyle=GRID; x.lineWidth=1.5; x.stroke();
+        x.strokeStyle=RED; x.beginPath();
+        x.moveTo(px-9,py-9);x.lineTo(px+9,py+9);x.moveTo(px+9,py-9);x.lineTo(px-9,py+9);x.stroke();
+        return; }
+      const over=n.load>100;
+      // fill ring by load
+      x.strokeStyle=GRID; x.lineWidth=5; x.stroke();
+      x.beginPath(); x.arc(px,py,r,-Math.PI/2,-Math.PI/2+Math.min(1,n.load/100)*Math.PI*2);
+      x.strokeStyle=over?RED:n.load>80?AMBER:GREEN; x.lineWidth=5; x.stroke();
+      if(over){ x.beginPath(); x.arc(px,py,r+5,0,7); x.strokeStyle=RED+"66"; x.lineWidth=2; x.stroke(); }
+      x.fillStyle=over?RED:"#DCE3EC"; x.font="600 12px Consolas,monospace"; x.textAlign="center";
+      x.fillText(Math.round(n.load)+"%",px,py+4); x.textAlign="left";
+    });
+  }
+  c.addEventListener("click",e=>{
+    const rect=c.getBoundingClientRect(), W=rect.width, H=+c.getAttribute("height");
+    const mx=e.clientX-rect.left, my=e.clientY-rect.top;
+    nodes.forEach((n,i)=>{ const [px,py]=nodePos(i,W,H);
+      if(n.alive&&Math.hypot(mx-px,my-py)<30) kill(i); });
+  });
+  $("b5").onclick=reset;
+  $("s5").addEventListener("input",reset);
+  reset(); setInterval(tick,90);
+})();
+</script>
+</body>
+</html>

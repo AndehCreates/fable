@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedrock — eleven models that make computers transparent</title>
+<meta name="description" content="Eleven mental models for seeing through the screen to the machine underneath: bits and encoding, the fetch-execute loop run billions of times a second, abstraction layers, why the shape of data decides speed, memory distance and cache locality, software as something steered rather than finished, compilers as readers of a formal sentence, naming, clock and time handling, reliable networking over unreliable wires, and debugging as fast science — each with a predict-poke-be-surprised instrument.">
+
+<style>
+  :root{
+    --bg:#0A1420; --bg2:#0E1B2B; --panel:#102138; --text:#DCE7F2; --dim:#7C90A6;
+    --line:#1C3049; --grid:#152740;
+    --cyan:#4FC3E8; --amber:#E8B44F; --green:#5FD48F; --red:#E86A5F; --violet:#9D8BE8;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  .disp{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;text-transform:uppercase;letter-spacing:.18em}
+  main{max-width:880px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--cyan)}
+  h1{font-size:clamp(46px,8.5vw,96px);line-height:.95;margin:.22em 0;font-weight:400;letter-spacing:-.01em}
+  h1 b{color:var(--cyan);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--text)}
+  .toc{margin-top:44px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--cyan)}
+
+  .mvt{margin-top:130px;border-top:1px solid var(--line);padding-top:22px}
+  .mvt-no{font-size:12px;color:var(--dim);letter-spacing:.25em}
+  h2{font-size:clamp(28px,4.6vw,42px);margin:.3em 0 .2em;font-weight:700;letter-spacing:.03em}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 30px}
+  .thesis em{color:var(--text)}
+  p.body{max-width:66ch;color:var(--dim)}
+  p.body em{color:var(--text)}
+  .m1 h2{color:var(--cyan)} .m2 h2{color:var(--amber)} .m3 h2{color:var(--green)}
+  .m4 h2{color:var(--violet)} .m5 h2{color:var(--red)} .m6 h2{color:var(--cyan)}
+
+  .inst{background:var(--bg2);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--bg);border:1px solid var(--grid)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--cyan)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--cyan);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--line);color:var(--text);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--cyan);color:var(--cyan)}
+  button.primary{border-color:var(--cyan);color:var(--cyan)}
+
+  /* movement 1 — bits */
+  .bits{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}
+  .bit{width:52px;height:64px;border:1px solid var(--line);background:var(--bg);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    font-family:ui-monospace,monospace;color:var(--dim);user-select:none;transition:all .12s}
+  .bit.on{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
+  .lenses{display:grid;gap:10px}
+  @media(min-width:640px){.lenses{grid-template-columns:1fr 1fr}}
+  .lens{border:1px solid var(--grid);padding:12px 14px;background:var(--bg)}
+  .lens .lname{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);
+    font-family:ui-monospace,monospace}
+  .lens .lval{font-family:ui-monospace,monospace;font-size:20px;margin-top:4px;color:var(--text)}
+  .lens .lval small{font-size:12px;color:var(--dim)}
+  #lensColor .swatch{display:inline-block;width:20px;height:20px;vertical-align:-4px;
+    border:1px solid var(--line);margin-right:8px}
+
+  /* movement 2 — machine */
+  .machine{display:grid;gap:16px}
+  @media(min-width:700px){.machine{grid-template-columns:1.3fr 1fr}}
+  .prog{border:1px solid var(--grid);background:var(--bg)}
+  .prog .row{display:grid;grid-template-columns:44px 1fr 1fr;font-family:ui-monospace,monospace;
+    font-size:13.5px;padding:7px 12px;border-bottom:1px solid var(--grid);color:var(--dim)}
+  .prog .row:last-child{border-bottom:none}
+  .prog .row.pc{background:rgba(232,180,79,.12);color:var(--text)}
+  .prog .row.pc .addr{color:var(--amber)}
+  .prog .addr{color:var(--dim)}
+  .prog .op{color:var(--text)}
+  .prog .row.pc .op{color:var(--amber)}
+  .state{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+  .reg{border:1px solid var(--grid);background:var(--bg);padding:10px 14px}
+  .reg .rname{font-size:10.5px;letter-spacing:.18em;color:var(--dim);font-family:ui-monospace,monospace;text-transform:uppercase}
+  .reg .rval{font-family:ui-monospace,monospace;font-size:24px;color:var(--amber)}
+  .reg.wide{grid-column:1/-1}
+  .reg .rval.small{font-size:14px;color:var(--text);line-height:1.5}
+  #mExplain{font-size:13.5px;color:var(--dim);font-family:ui-monospace,monospace;min-height:3em;margin-top:14px}
+  #mExplain b{color:var(--amber);font-weight:400}
+  .btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+  .btnrow .note{font-size:12px;color:var(--dim);font-family:ui-monospace,monospace}
+
+  /* movement 3 — layers */
+  .stack{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .layer{border:1px solid var(--grid);background:var(--bg);padding:10px 16px;
+    display:grid;grid-template-columns:170px 1fr;gap:14px;align-items:center;transition:all .2s}
+  @media(max-width:600px){.layer{grid-template-columns:1fr}}
+  .layer .ln{font-family:ui-monospace,monospace;font-size:11.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--dim)}
+  .layer .lv{font-family:ui-monospace,monospace;font-size:13px;color:var(--dim);min-height:1.4em}
+  .layer.lit{border-color:var(--green);background:rgba(95,212,143,.06)}
+  .layer.lit .ln{color:var(--green)}
+  .layer.lit .lv{color:var(--text)}
+
+  /* movement 4 — race */
+  .raceout{display:flex;gap:24px;flex-wrap:wrap;margin-top:14px;font-family:ui-monospace,monospace;font-size:13px}
+  .raceout span b{font-weight:400}
+
+  /* movement 6 — lifecycle */
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+  .metric{border:1px solid var(--grid);background:var(--bg);padding:10px 14px}
+  .metric .mname{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-family:ui-monospace,monospace}
+  .metric .mval{font-family:ui-monospace,monospace;font-size:22px;margin-top:2px}
+
+  .m7 h2{color:var(--amber)} .m8 h2{color:var(--green)} .m9 h2{color:var(--red)}
+  .m10 h2{color:var(--violet)} .m11 h2{color:var(--cyan)}
+
+  .ascent{margin-top:150px;text-align:center}
+  .ascent .rule{height:1px;background:var(--line);margin:0 0 -14px}
+  .ascent span{background:var(--bg);padding:0 20px;font-size:12px;color:var(--cyan);
+    letter-spacing:.3em;text-transform:uppercase;font-family:ui-monospace,monospace;position:relative;top:-9px}
+  .ascent p{max-width:56ch;margin:20px auto 0;color:var(--dim);font-size:16px}
+  .ascent p em{color:var(--text)}
+
+  /* movement 7 — language */
+  input.code{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);
+    font-family:ui-monospace,monospace;font-size:18px;padding:12px 14px;outline:none}
+  input.code:focus{border-color:var(--amber)}
+  .tok{display:inline-block;border:1px solid var(--grid);padding:3px 9px;margin:3px 4px 3px 0;
+    font-family:ui-monospace,monospace;font-size:13px}
+  .tok.num{color:var(--cyan)} .tok.op{color:var(--amber)} .tok.paren{color:var(--dim)}
+  .stage{margin-top:14px}
+  .stage .sname{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);
+    font-family:ui-monospace,monospace;margin-bottom:6px}
+  .asm{font-family:ui-monospace,monospace;font-size:13px;line-height:1.9;color:var(--text);
+    display:flex;flex-wrap:wrap;gap:2px 18px}
+  .asm .in{color:var(--amber)} .asm i{color:var(--dim);font-style:normal}
+  #codeErr{color:var(--red);font-family:ui-monospace,monospace;font-size:13px;min-height:1.4em;margin-top:8px}
+  #codeResult{color:var(--green);font-family:ui-monospace,monospace;font-size:16px}
+
+  /* movement 8 — vocabulary */
+  .palette{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--text);cursor:pointer;
+    font-family:ui-monospace,monospace;font-size:13px;padding:7px 13px;text-transform:none;letter-spacing:0}
+  .chip:hover{border-color:var(--green);color:var(--green)}
+  .chip.named{border-color:var(--green);color:var(--green)}
+  .trace{font-family:ui-monospace,monospace;font-size:15px;line-height:2.2;color:var(--dim);
+    border:1px solid var(--grid);background:var(--bg);padding:12px 16px;min-height:3em}
+  .trace b{color:var(--cyan);font-weight:400}
+  .trace .fn{color:var(--text)}
+  .trace .fnamed{color:var(--green)}
+  .namer{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .namer input{background:var(--bg);border:1px solid var(--line);color:var(--green);
+    font-family:ui-monospace,monospace;font-size:13px;padding:8px 12px;outline:none;flex:1;min-width:140px}
+
+  /* movement 11 — bisect */
+  #bisectMsg{font-family:ui-monospace,monospace;font-size:13.5px;color:var(--dim);min-height:3em;margin-top:12px}
+  #bisectMsg b{color:var(--cyan);font-weight:400}
+  #bisectMsg .ok{color:var(--green)} #bisectMsg .bad{color:var(--red)}
+
+  .coda{margin-top:130px;border-top:1px solid var(--line);padding-top:40px}
+  .coda p{max-width:64ch;color:var(--dim)}
+  .coda p em{color:var(--text)}
+  .coda .six{font-family:ui-monospace,monospace;font-size:13.5px;color:var(--text);
+    border-left:2px solid var(--cyan);padding-left:18px;margin:24px 0;line-height:2}
+  footer{margin-top:60px;border-top:1px solid var(--line);padding-top:24px;
+    color:var(--dim);font-size:13px;font-family:ui-monospace,monospace}
+  footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+
+
+<main>
+<header>
+  <div class="kicker disp">An interactive descent</div>
+  <h1>Bed<b>rock</b></h1>
+  <p class="lede">You already know how to <em>use</em> a computer. This is about the other thing —
+    seeing through the screen to the machine underneath, the way engineers do.
+    Eleven mental models in two ascents — first the machine, then the craft —
+    each one a floor you can stand on. Every one comes with an
+    instrument: <em>predict, poke, be surprised.</em> That's the only way models get built.</p>
+  <nav class="toc disp">
+    <a href="#m1">I · Bits</a><a href="#m2">II · The Loop</a><a href="#m3">III · Layers</a>
+    <a href="#m4">IV · Structure</a><a href="#m5">V · Physics</a><a href="#m6">VI · The Living System</a>
+    <a href="#m7">VII · Language</a><a href="#m8">VIII · Vocabulary</a><a href="#m9">IX · Time</a>
+    <a href="#m10">X · Conversation</a><a href="#m11">XI · Debugging</a>
+  </nav>
+</header>
+
+<!-- ============ I · BITS ============ -->
+<section class="mvt m1" id="m1">
+  <div class="mvt-no disp">Movement I</div>
+  <h2>Everything is bits. Meaning is a choice.</h2>
+  <p class="thesis">There is exactly one kind of stuff inside a computer: bits. Your photos, your
+    passwords, this sentence, the program displaying it — all the same substance.
+    <em>What differs is not the data but the lens someone chose to read it through.</em></p>
+
+  <div class="inst">
+    <p class="hint">Click the cells to flip bits. One byte, five interpretations — same byte.</p>
+    <div class="bits" id="bitRow"></div>
+    <div class="lenses">
+      <div class="lens"><div class="lname">As a count (unsigned)</div><div class="lval" id="lensU">—</div></div>
+      <div class="lens"><div class="lname">As a signed number (two's complement)</div><div class="lval" id="lensS">—</div></div>
+      <div class="lens"><div class="lname">As text (ASCII)</div><div class="lval" id="lensA">—</div></div>
+      <div class="lens" id="lensColor"><div class="lname">As a shade of red (R of RGB)</div><div class="lval" id="lensC">—</div></div>
+      <div class="lens" style="grid-column:1/-1"><div class="lname">As an instruction (toy CPU)</div><div class="lval" id="lensI">—</div></div>
+    </div>
+  </div>
+
+  <p class="body">Notice what just happened: you never changed "the number" or "the letter" — you
+    changed eight switches, and five different readers disagreed about what you did.
+    A file format, a network protocol, a programming language type — every one of them is just
+    a <em>contract about which lens to use</em>. Almost every "corrupted file" and half of all security
+    exploits are the same event: bits read through the wrong lens. Hold onto this; it's the floor
+    everything else stands on.</p>
+</section>
+
+<!-- ============ II · THE LOOP ============ -->
+<section class="mvt m2" id="m2">
+  <div class="mvt-no disp">Movement II</div>
+  <h2>The machine is a dumb loop, run a billion times a second</h2>
+  <p class="thesis">A CPU does one thing: <em>fetch the next instruction, do it, repeat.</em>
+    It doesn't understand programs. It doesn't understand anything. All apparent intelligence
+    is this loop, executed a few billion times per second, over bits arranged by people.</p>
+
+  <div class="inst">
+    <p class="hint">This machine sums 1..N. Step it by hand — you are being the CPU.</p>
+    <div class="machine">
+      <div class="prog" id="mProg"></div>
+      <div class="state">
+        <div class="reg"><div class="rname">PC — next instr</div><div class="rval" id="rPC">0</div></div>
+        <div class="reg"><div class="rname">Steps taken</div><div class="rval" id="rSteps">0</div></div>
+        <div class="reg"><div class="rname">A — accumulator</div><div class="rval" id="rA">0</div></div>
+        <div class="reg"><div class="rname">N — counter</div><div class="rval" id="rN">5</div></div>
+        <div class="reg wide"><div class="rname">What just happened</div><div class="rval small" id="mExplain">Press STEP to execute the instruction at PC 0.</div></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="mStep">Step</button>
+      <button id="mRun">Run</button>
+      <button id="mReset">Reset</button>
+      <span class="note" id="mNote"></span>
+    </div>
+  </div>
+
+  <p class="body">Six instructions, and it can already loop, decide, and accumulate — that's genuinely
+    all there is. Every program you've ever run compiles down to a longer version of this table.
+    When software feels magical, translate it: <em>"somewhere, a loop like this one is doing something
+    simple, very fast."</em> The magic doesn't disappear — it relocates, from the machine to the people
+    who arranged the instructions. Which raises the obvious question: how do humans manage to arrange
+    billions of them without going insane?</p>
+</section>
+
+<!-- ============ III · LAYERS ============ -->
+<section class="mvt m3" id="m3">
+  <div class="mvt-no disp">Movement III</div>
+  <h2>Abstraction: how humans survive the machine</h2>
+  <p class="thesis">Nobody holds billions of instructions in their head. Instead we build layers,
+    and each layer makes one promise to the layer above: <em>"call me this way, and you never need to
+    know how I work."</em> A working computer is a tower of kept promises.</p>
+
+  <div class="inst">
+    <p class="hint">Press the button and watch one keystroke fall through the tower.</p>
+    <div class="btnrow" style="margin:0 0 16px">
+      <button class="primary" id="keyGo">Press the "A" key</button>
+      <span class="note" id="keyNote"></span>
+    </div>
+    <div class="stack" id="stack"></div>
+  </div>
+
+  <p class="body">Seven translations in a few milliseconds, and each layer is <em>genuinely ignorant</em>
+    of the others' internals — the browser doesn't know about scan codes; the keyboard doesn't know
+    about fonts. That ignorance is the feature. It's what lets a font designer, a kernel engineer,
+    and a web developer work on the same keystroke without ever meeting. This is also the deepest
+    idea in software engineering itself: <em>every function, module, and API you'll ever see is someone
+    building a floor in this tower</em> — and most engineering failures are a layer breaking its promise,
+    or a promise that was never written down.</p>
+</section>
+
+<!-- ============ IV · STRUCTURE ============ -->
+<section class="mvt m4" id="m4">
+  <div class="mvt-no disp">Movement IV</div>
+  <h2>Shape of data decides speed — not effort, shape</h2>
+  <p class="thesis">Here is the core insight of data structures and algorithms in one sentence:
+    <em>how you arrange data determines how much of it you can afford to touch.</em>
+    The same search, over the same records, differs by a factor of a million — purely by arrangement.</p>
+
+  <div class="inst">
+    <p class="hint">One lookup, three arrangements. Drag N and watch the gap explode.</p>
+    <canvas class="sim" id="raceCv" height="240"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Records N <output id="raceNout">1,000</output></label>
+        <input type="range" id="raceN" min="1" max="100" value="43"></div>
+      <div class="ctrl" style="align-self:end"><button class="primary" id="raceGo" style="width:100%">Search for one record</button></div>
+    </div>
+    <div class="raceout">
+      <span style="color:var(--red)">■ unsorted pile — check everything: <b id="oLin">—</b></span>
+      <span style="color:var(--amber)">■ sorted shelf — halve the range: <b id="oBin">—</b></span>
+      <span style="color:var(--green)">■ labeled drawers (hash) — compute the spot: <b id="oHash">—</b></span>
+    </div>
+  </div>
+
+  <p class="body">At a billion records the pile needs a billion checks, the sorted shelf needs
+    about thirty, and the hash needs one. Nothing got faster — <em>less work existed to do.</em>
+    That's what Big-O notation actually measures: not speed, but how the work grows as the data grows.
+    Every data structure you'll ever meet — trees, indexes, caches, queues — is a different bet about
+    which questions will be asked, paid for by keeping some arrangement true. Databases are this idea
+    industrialized. When an app "doesn't scale," this is almost always the buried reason.</p>
+</section>
+
+<!-- ============ V · PHYSICS ============ -->
+<section class="mvt m5" id="m5">
+  <div class="mvt-no disp">Movement V</div>
+  <h2>Distance is destiny</h2>
+  <p class="thesis">Software feels abstract but runs on matter, and matter has one non-negotiable rule:
+    <em>far away is slow.</em> Every real system's architecture — caches, CDNs, loading spinners —
+    is a negotiation with the physical distance between the CPU and its data.</p>
+
+  <div class="inst">
+    <p class="hint">Scale trick: pretend one CPU cycle takes one second. Hover the bars.</p>
+    <canvas class="sim" id="latCv" height="330"></canvas>
+  </div>
+
+  <p class="body">On this scale, asking main memory for data is a coffee run, a disk read is
+    a week off, and one round trip across the ocean is <em>a decade</em>. Now the design of everything
+    snaps into focus: caches exist to keep answers within arm's reach; CDNs move the data to your
+    city because moving it at request time costs years; "async" exists because no one should stand
+    frozen for a decade waiting on a reply. When engineers argue about architecture, they are almost
+    always arguing about this chart.</p>
+</section>
+
+<!-- ============ VI · THE LIVING SYSTEM ============ -->
+<section class="mvt m6" id="m6">
+  <div class="mvt-no disp">Movement VI</div>
+  <h2>Software is never finished — it's steered</h2>
+  <p class="thesis">The last model is about people. Real software is changed daily, by teams, while
+    strangers depend on it — like rebuilding a plane mid-flight. The development lifecycle
+    (plan → build → test → ship → observe → repeat) isn't bureaucracy; <em>it's a feedback loop,
+    and you tune it under a tradeoff that never goes away: speed versus safety.</em></p>
+
+  <div class="inst">
+    <p class="hint">A year of shipping, simulated. Tune the loop; watch velocity and fires trade off.</p>
+    <canvas class="sim" id="lifeCv" height="200"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Batch size — changes per release <output id="oBatch">8</output></label>
+        <input type="range" id="sBatch" min="1" max="30" value="8"></div>
+      <div class="ctrl"><label>Testing rigor <output id="oTest">50%</output></label>
+        <input type="range" id="sTest" min="0" max="100" value="50"></div>
+      <div class="ctrl"><label>Observability — how fast you notice <output id="oObs">50%</output></label>
+        <input type="range" id="sObs" min="0" max="100" value="50"></div>
+    </div>
+    <div class="metrics">
+      <div class="metric"><div class="mname">Changes shipped</div><div class="mval" style="color:var(--cyan)" id="mShipped">—</div></div>
+      <div class="metric"><div class="mname">Incidents</div><div class="mval" style="color:var(--red)" id="mInc">—</div></div>
+      <div class="metric"><div class="mname">Hours on fire</div><div class="mval" style="color:var(--amber)" id="mFire">—</div></div>
+      <div class="metric"><div class="mname">Net progress</div><div class="mval" style="color:var(--green)" id="mNet">—</div></div>
+    </div>
+  </div>
+
+  <p class="body">Play with it and a famous, counterintuitive truth emerges: <em>shipping smaller
+    batches more often is both faster and safer</em> — small changes fail less, and when they fail,
+    the cause is obvious. Testing buys safety but taxes every release; observability doesn't prevent
+    fires, it shortens them. Every practice you've heard engineers evangelize — code review, CI/CD,
+    version control, incident postmortems, agile — is a tuning knob on exactly this loop. The lifecycle
+    is not ceremony. It's control theory for a thing that's alive.</p>
+</section>
+
+<div class="ascent">
+  <div class="rule"></div><span>The Second Ascent</span>
+  <p>You now own the machine: bits, the loop, the tower, the shapes, the physics, the lifecycle.
+  The second ascent is about <em>the craft</em> — how humans actually speak to that machine,
+  and to each other through it. Five more floors, and code stops being a foreign language.</p>
+</div>
+
+<!-- ============ VII · LANGUAGE ============ -->
+<section class="mvt m7" id="m7">
+  <div class="mvt-no disp">Movement VII</div>
+  <h2>Code is a sentence, and the compiler is a reader</h2>
+  <p class="thesis">Source code is not instructions for the CPU — the CPU can't read it.
+    Code is a <em>human sentence in a formal language</em>, and before it can run, a program called a
+    compiler reads it exactly the way you read English: split it into words, discover the grammar,
+    then translate. Watch all three happen live.</p>
+
+  <div class="inst">
+    <p class="hint">Type any arithmetic — try (3 + 4) * 2 − 5 — and watch it be read.</p>
+    <input class="code" id="codeIn" value="(3 + 4) * 2 - 5" spellcheck="false" autocomplete="off">
+    <div id="codeErr"></div>
+    <div class="stage"><div class="sname">1 · Words (tokens) — the lexer splits the sentence</div>
+      <div id="tokOut"></div></div>
+    <div class="stage"><div class="sname">2 · Grammar (syntax tree) — the parser finds the structure</div>
+      <canvas class="sim" id="treeCv" height="230"></canvas></div>
+    <div class="stage"><div class="sname">3 · Translation — instructions for the dumb loop of Movement II</div>
+      <div class="asm" id="asmOut"></div></div>
+    <div class="stage"><div class="sname">4 · Execution</div>
+      <div id="codeResult">—</div></div>
+  </div>
+
+  <p class="body">Every programming language ever made is this same pipeline with a bigger dictionary
+    and a richer grammar. Notice that the tree — not the text — is what the machine actually honors:
+    the parentheses you typed <em>vanished</em>, because they were never data, only grammar. This is why
+    a missing bracket breaks everything (the reader loses the grammar), why "syntax error" means
+    <em>"I couldn't diagram your sentence,"</em> and why learning a new language is fast once you know one:
+    you're learning a dialect, not a new kind of thing.</p>
+</section>
+
+<!-- ============ VIII · VOCABULARY ============ -->
+<section class="mvt m8" id="m8">
+  <div class="mvt-no disp">Movement VIII</div>
+  <h2>Naming is the master move</h2>
+  <p class="thesis">A function is not "reusable code." A function is a <em>new word</em>. You compose
+    old words into a phrase, name the phrase, and from then on you <em>think</em> in the new word and never
+    look inside again. All of programming — every library, every API — is this move, repeated.</p>
+
+  <div class="inst">
+    <p class="hint">Compose a pipeline from the words below, then coin a word of your own.</p>
+    <div class="palette" id="palette"></div>
+    <div class="trace" id="traceOut">click words to build a pipeline · the value flows left to right</div>
+    <div class="namer">
+      <input id="fnName" placeholder="name this pipeline… e.g. weird-double" maxlength="24">
+      <button class="primary" id="fnDefine">Coin the word</button>
+      <button id="fnClear">Clear pipeline</button>
+    </div>
+  </div>
+
+  <p class="body">When you coined a word, two things happened. The obvious one: it appeared in the
+    palette. The important one: <em>your pipeline got shorter to think about.</em> The steps didn't
+    disappear — they hid behind the name, exactly like "photosynthesis" hides a chemistry lecture.
+    Good code is a vocabulary lesson: each function name should be a word so honest you never need
+    to look inside. Bad code isn't usually broken logic — it's <em>lying names</em>. And the whole
+    tower of Movement III? Every floor is just a coined word that kept its promise.</p>
+</section>
+
+<!-- ============ IX · TIME ============ -->
+<section class="mvt m9" id="m9">
+  <div class="mvt-no disp">Movement IX</div>
+  <h2>Time: the hardest problem in computing</h2>
+  <p class="thesis">One loop is simple. Real systems run <em>thousands</em> of loops at once, sharing
+    the same memory — and between any two of your instructions, someone else's may sneak in.
+    Here are two workers, each adding 1 to a shared counter thirty times. It should end at 60.
+    <em>Watch it fail.</em></p>
+
+  <div class="inst">
+    <p class="hint">Each bar is one "read, add 1, write back". Overlaps destroy each other's work.</p>
+    <canvas class="sim" id="raceCondCv" height="190"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Gap between read and write <output id="oGap">medium</output></label>
+        <input type="range" id="sGap" min="0" max="100" value="50"></div>
+      <div class="ctrl" style="align-self:end"><button class="primary" id="rcRun" style="width:100%">Run both workers</button></div>
+      <div class="ctrl" style="align-self:end"><button id="rcLock" style="width:100%">Run with a lock</button></div>
+    </div>
+    <div class="raceout">
+      <span>expected: <b style="color:var(--green)">60</b></span>
+      <span>got: <b id="rcGot" style="color:var(--red)">—</b></span>
+      <span>updates lost: <b id="rcLost" style="color:var(--amber)">—</b></span>
+    </div>
+  </div>
+
+  <p class="body">The failure is subtle and vicious: both workers read 41, both write 42, and one
+    increment simply <em>never happened</em>. No error, no crash — just a wrong number, sometimes.
+    This is a race condition, and it's why "it works on my machine" is a haunted sentence.
+    The lock fixes it by forcing turns — and notice the price: <em>the locked run takes longer.</em>
+    Correctness bought with waiting. Nearly everything hard in modern systems — databases,
+    payments, multiplayer games, your two browser tabs fighting over one document — is this
+    picture at scale.</p>
+</section>
+
+<!-- ============ X · CONVERSATION ============ -->
+<section class="mvt m10" id="m10">
+  <div class="mvt-no disp">Movement X</div>
+  <h2>Networks: reliable conversation over an unreliable wire</h2>
+  <p class="thesis">The internet does not promise delivery. Every wire drops messages — routinely.
+    The whole edifice of networking is one trick, layered forever:
+    <em>send, wait for an acknowledgement, and if none comes, stubbornly send again.</em></p>
+
+  <div class="inst">
+    <p class="hint">Ship 10 messages across a lossy wire. Dropped ones fall. Toggle the trick on and off.</p>
+    <canvas class="sim" id="netCv" height="230"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Wire loss rate <output id="oLoss">30%</output></label>
+        <input type="range" id="sLoss" min="0" max="70" value="30"></div>
+      <div class="ctrl" style="align-self:end"><button class="primary" id="netAck" style="width:100%">Send with acks + retries</button></div>
+      <div class="ctrl" style="align-self:end"><button id="netFire" style="width:100%">Send and hope</button></div>
+    </div>
+    <div class="raceout">
+      <span>delivered: <b id="netDel" style="color:var(--green)">—</b></span>
+      <span>transmissions used: <b id="netTx" style="color:var(--amber)">—</b></span>
+      <span id="netVerdict" style="color:var(--dim)"></span>
+    </div>
+  </div>
+
+  <p class="body">"Send and hope" is fast and loses your data. Acks-and-retries delivers
+    <em>everything, every time, over the same broken wire</em> — it just costs extra sends and waiting.
+    That algorithm, industrialized, is TCP, and it carries essentially the entire internet.
+    But look closely at the cost side: with retries, the same message can arrive <em>twice</em> —
+    which is why real engineers obsess over making operations safe to repeat, and why your payment
+    app says "do not press the button again." Distributed systems are just this chart plus money.</p>
+</section>
+
+<!-- ============ XI · DEBUGGING ============ -->
+<section class="mvt m11" id="m11">
+  <div class="mvt-no disp">Movement XI</div>
+  <h2>Debugging is the scientific method, played fast</h2>
+  <p class="thesis">Something broke. There are 1,024 versions of the program; it worked in version 1
+    and it's broken now. You can test any version. <em>Staring at code is not a strategy —
+    shrinking the suspect space is.</em> Find the guilty version in as few tests as you can.</p>
+
+  <div class="inst">
+    <p class="hint">Click anywhere on the bar to test that version. Green = works, red = broken.</p>
+    <canvas class="sim" id="bisectCv" height="120" style="cursor:crosshair"></canvas>
+    <div id="bisectMsg">1,024 suspects. Testing them one by one would take ~512 tests on average. You can do it in 10.</div>
+    <div class="btnrow"><button id="bisectReset">New bug</button></div>
+  </div>
+
+  <p class="body">If you kept cutting the range in half, you found it in about ten tests — the same
+    logarithm from Movement IV, wearing a detective's coat. That's the whole secret of debugging:
+    it is <em>hypothesis, experiment, halve the world, repeat</em> — applied to versions (git bisect),
+    to code paths (print statements are experiments, not shame), to inputs, to layers of the tower.
+    The masters aren't smarter readers of code; they're more disciplined shrinkers of possibility.
+    And notice what made the game winnable at all: <em>version history existed.</em> That's why
+    engineers treat version control as oxygen.</p>
+</section>
+
+<div class="coda">
+  <div class="mvt-no disp">Coda</div>
+  <h2 style="color:var(--text)">The whole tower at once</h2>
+  <div class="six">
+    bits, given meaning by chosen lenses ·<br>
+    read by a dumb loop, run absurdly fast ·<br>
+    tamed by layers of kept promises ·<br>
+    made scalable by the shape of data ·<br>
+    bounded by the physics of distance ·<br>
+    steered, forever, by a feedback loop of people ·<br>
+    written in sentences a compiler can diagram ·<br>
+    grown by coining honest new words ·<br>
+    endangered by time, rescued by taking turns ·<br>
+    connected by stubborn repetition over broken wires ·<br>
+    and repaired by halving the world until truth is cornered.
+  </div>
+  <p>That's the stack — all of it. Everything else you'll ever learn about computers is a
+    refinement of one of these eleven floors. When something confuses you, the move is always the same:
+    ask <em>which layer am I on, what is the state, what transforms it, and what was traded off?</em>
+    That question is the whole discipline. The rest is practice.</p>
+</div>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #4FC3E83D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#4FC3E8;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../inner-atlas/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4FC3E81F"><span style="color:#5B8DEF">Inner Atlas</span><span style="opacity:.62"> &mdash; hardware for a mind</span></a>
+    <a href="../limits/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4FC3E81F"><span style="color:#FF4D4D">Limits</span><span style="opacity:.62"> &mdash; what the machine can't reach</span></a>
+    <a href="../overtone/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4FC3E81F"><span style="color:#FF5C8A">Overtone</span><span style="opacity:.62"> &mdash; signals and sampling</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #4FC3E81F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; bits and encoding</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#4FC3E8">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN--><a href="../">&larr; back to the collection</a></footer>
+</main>
+
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C={cyan:css('--cyan'),amber:css('--amber'),green:css('--green'),red:css('--red'),
+  violet:css('--violet'),dim:css('--dim'),text:css('--text'),grid:css('--grid'),bg:css('--bg')};
+const fmt=n=>n.toLocaleString('en-US');
+
+/* fit canvas to CSS width, hi-dpi */
+function fit(cv){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth||600;
+  if(!cv.dataset.h)cv.dataset.h=cv.getAttribute('height');
+  const h=+cv.dataset.h;
+  const pw=Math.round(w*dpr), ph=Math.round(h*dpr);
+  if(cv.width!==pw)cv.width=pw;
+  if(cv.height!==ph)cv.height=ph;
+  cv.style.height=h+'px';
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); return [g,w,h];
+}
+
+/* ============ I · BITS ============ */
+{
+  let bits=[0,1,0,0,0,0,0,1]; // 'A'
+  const row=$('bitRow');
+  bits.forEach((b,i)=>{
+    const d=document.createElement('div'); d.className='bit'; d.dataset.i=i;
+    d.onclick=()=>{bits[i]^=1; render();}; row.appendChild(d);
+  });
+  const OPS=['HALT — stop','LOAD — read memory','STORE — write memory','ADD — add to A'];
+  function render(){
+    [...row.children].forEach((d,i)=>{d.textContent=bits[i]; d.classList.toggle('on',!!bits[i]);});
+    const v=bits.reduce((a,b)=>a*2+b,0);
+    $('lensU').textContent=fmt(v);
+    $('lensS').textContent=v>127? v-256 : v;
+    $('lensA').innerHTML=(v>=32&&v<127)?`"${String.fromCharCode(v)==='<'?'&lt;':String.fromCharCode(v)}"`
+      :`<small>(unprintable — control code ${v})</small>`;
+    $('lensC').innerHTML=`<span class="swatch" style="background:rgb(${v},40,60)"></span>rgb(${v}, 40, 60)`;
+    const op=OPS[v>>6], arg=v&63;
+    $('lensI').innerHTML=`${op} <small>· operand ${arg}</small>`;
+  }
+  render();
+}
+
+/* ============ II · THE LOOP ============ */
+{
+  // registers: A, N.  program sums 1..5 into A.
+  const PROG=[
+    ['SET N, 5','put 5 into counter <b>N</b>'],
+    ['SET A, 0','put 0 into accumulator <b>A</b>'],
+    ['ADD A, N','<b>A ← A + N</b> — add the counter into the total'],
+    ['SUB N, 1','<b>N ← N − 1</b> — count down'],
+    ['JNZ 2','if <b>N ≠ 0</b>, jump back to line 2; else fall through'],
+    ['HALT','done — the answer is sitting in <b>A</b>'],
+  ];
+  const progEl=$('mProg');
+  PROG.forEach((p,i)=>{
+    const r=document.createElement('div'); r.className='row';
+    r.innerHTML=`<span class="addr">${i}</span><span class="op">${p[0]}</span><span></span>`;
+    progEl.appendChild(r);
+  });
+  let pc=0,A=0,N=0,steps=0,halted=false,timer=null;
+  function paint(msg){
+    [...progEl.children].forEach((r,i)=>r.classList.toggle('pc',i===pc&&!halted));
+    $('rPC').textContent=pc; $('rA').textContent=A; $('rN').textContent=N; $('rSteps').textContent=steps;
+    if(msg)$('mExplain').innerHTML=msg;
+    $('mNote').textContent=halted?'HALTED — a real CPU does ~3,000,000,000 of these steps per second.':'';
+  }
+  function step(){
+    if(halted)return;
+    const line=pc; steps++;
+    switch(line){
+      case 0: N=5; pc=1; paint('fetched line 0 · SET — <b>N is now 5</b>'); break;
+      case 1: A=0; pc=2; paint('fetched line 1 · SET — <b>A is now 0</b>'); break;
+      case 2: A+=N; pc=3; paint(`fetched line 2 · ADD — <b>A is now ${A}</b>`); break;
+      case 3: N--; pc=4; paint(`fetched line 3 · SUB — <b>N is now ${N}</b>`); break;
+      case 4: if(N!==0){pc=2; paint(`fetched line 4 · JNZ — N=${N}, not zero, so <b>jump back to line 2</b>`);}
+              else{pc=5; paint('fetched line 4 · JNZ — N=0, so <b>fall through</b>');} break;
+      case 5: halted=true; paint(`fetched line 5 · HALT — <b>finished. A = ${A}</b> (that's 5+4+3+2+1)`); break;
+    }
+  }
+  function reset(){pc=0;A=0;N=0;steps=0;halted=false;clearInterval(timer);timer=null;
+    $('mRun').textContent='Run'; paint('Press STEP to execute the instruction at PC 0.');}
+  $('mStep').onclick=step;
+  $('mRun').onclick=()=>{
+    if(timer){clearInterval(timer);timer=null;$('mRun').textContent='Run';return;}
+    if(halted)reset();
+    $('mRun').textContent='Pause';
+    timer=setInterval(()=>{step(); if(halted){clearInterval(timer);timer=null;$('mRun').textContent='Run';}},350);
+  };
+  $('mReset').onclick=reset;
+  paint();
+}
+
+/* ============ III · LAYERS ============ */
+{
+  const LAYERS=[
+    ['You','press the physical "A" key'],
+    ['Keyboard hardware','circuit closes → scan code 0x1E on the USB wire'],
+    ['OS kernel','interrupt! driver reads scan code, maps to keycode "KeyA"'],
+    ['Window system','routes a KeyDown event to whichever window has focus'],
+    ['Browser / runtime','fires keydown, updates the text box\'s state: value += "a"'],
+    ['Application','your document model changes; autosave timer arms'],
+    ['Rendering','font file → glyph outline → pixels rasterized on screen'],
+  ];
+  const stack=$('stack');
+  LAYERS.forEach(l=>{
+    const d=document.createElement('div'); d.className='layer';
+    d.innerHTML=`<span class="ln">${l[0]}</span><span class="lv"></span>`;
+    stack.appendChild(d);
+  });
+  let running=false;
+  $('keyGo').onclick=async()=>{
+    if(running)return; running=true;
+    const rows=[...stack.children];
+    rows.forEach(r=>{r.classList.remove('lit'); r.querySelector('.lv').textContent='';});
+    $('keyNote').textContent='';
+    for(let i=0;i<rows.length;i++){
+      rows[i].classList.add('lit');
+      rows[i].querySelector('.lv').textContent=LAYERS[i][1];
+      await new Promise(r=>setTimeout(r,520));
+      if(i<rows.length-1)rows[i].classList.remove('lit');
+    }
+    $('keyNote').textContent='total elapsed in reality: ~10 milliseconds. Layers crossed: 7.';
+    running=false;
+  };
+}
+
+/* ============ IV · STRUCTURE ============ */
+{
+  const cv=$('raceCv'); let g,W,H;
+  const slider=$('raceN');
+  const N=()=>Math.round(Math.pow(10,1+slider.value/100*8)); // 10 .. 1e9
+  let anim=null, prog=0; // 0..1 animation progress
+  function costs(n){return{lin:Math.ceil(n/2), bin:Math.max(1,Math.ceil(Math.log2(n))), hash:1};}
+  function draw(){
+    [g,W,H]=fit(cv);
+    g.clearRect(0,0,W,H);
+    const n=N(), c=costs(n);
+    const rows=[['unsorted pile',c.lin,C.red],['sorted shelf',c.bin,C.amber],['labeled drawers',c.hash,C.green]];
+    const maxLog=Math.log10(c.lin)||1;
+    const x0=150, bw=W-x0-90;
+    g.font='11px ui-monospace,monospace';
+    rows.forEach((r,i)=>{
+      const y=34+i*66;
+      g.fillStyle=C.dim; g.textAlign='right'; g.fillText(r[0],x0-12,y+14);
+      g.strokeStyle=C.grid; g.strokeRect(x0,y,bw,22);
+      const frac=Math.log10(Math.max(1,r[1]*prog+ (prog>=1?0:0)))/Math.max(1,maxLog);
+      const w=Math.max(prog>0?3:0, bw*Math.log10(Math.max(1,1+(r[1]-1)*prog))/Math.max(0.001,Math.log10(Math.max(2,c.lin))));
+      g.fillStyle=r[2]; g.fillRect(x0,y,Math.min(bw,w),22);
+      g.textAlign='left'; g.fillStyle=C.text;
+      const shown=Math.max(prog>0?1:0,Math.round(r[1]*prog));
+      g.fillText(prog>0?fmt(shown)+' checks':'', x0+bw+10, y+14);
+    });
+    g.fillStyle=C.dim; g.textAlign='left';
+    g.fillText('bar length is logarithmic — every equal step is 10× more work', x0, H-14);
+    g.fillText('N = '+fmt(n)+' records', x0, 16);
+  }
+  function run(){
+    if(anim)cancelAnimationFrame(anim);
+    prog=0; const t0=performance.now();
+    const tick=t=>{prog=Math.min(1,(t-t0)/900); draw(); if(prog<1)anim=requestAnimationFrame(tick);};
+    anim=requestAnimationFrame(tick);
+    const c=costs(N());
+    $('oLin').textContent='~'+fmt(c.lin)+' checks (avg)';
+    $('oBin').textContent=fmt(c.bin)+' checks';
+    $('oHash').textContent='1 check';
+  }
+  slider.oninput=()=>{$('raceNout').textContent=fmt(N()); prog=0; draw();
+    ['oLin','oBin','oHash'].forEach(id=>$(id).textContent='—');};
+  $('raceGo').onclick=run;
+  new ResizeObserver(draw).observe(cv);
+  $('raceNout').textContent=fmt(N()); draw();
+}
+
+/* ============ V · PHYSICS ============ */
+{
+  const cv=$('latCv'); let hover=-1;
+  const ITEMS=[ // [name, ns, human-scale string]
+    ['CPU cycle',0.3,'1 second — our unit'],
+    ['L1 cache hit',1,'~3 seconds'],
+    ['L2 cache hit',4,'~13 seconds'],
+    ['Main memory (RAM)',100,'~5½ minutes — a coffee run'],
+    ['SSD random read',16000,'~15 hours'],
+    ['Spinning disk seek',3e6,'~4 months'],
+    ['Datacenter round trip',5e5,'~19 days'],
+    ['Internet: same continent',3e7,'~3 years'],
+    ['Internet: across an ocean',1.5e8,'~16 years — a childhood'],
+  ];
+  function draw(){
+    const [g,W,H]=fit(cv);
+    g.clearRect(0,0,W,H);
+    const x0=210,bw=W-x0-24, minL=Math.log10(0.3), maxL=Math.log10(1.5e8);
+    g.font='11px ui-monospace,monospace';
+    ITEMS.forEach((it,i)=>{
+      const y=20+i*33, on=i===hover;
+      const w=bw*(Math.log10(it[1])-minL)/(maxL-minL);
+      const hue=i/(ITEMS.length-1);
+      const col=hue<0.34?C.green:hue<0.67?C.amber:C.red;
+      g.fillStyle=C.dim; g.textAlign='right'; g.fillText(it[0],x0-12,y+13);
+      g.strokeStyle=C.grid; g.strokeRect(x0,y,bw,19);
+      g.globalAlpha=on?1:.75; g.fillStyle=col; g.fillRect(x0,y,Math.max(3,w),19); g.globalAlpha=1;
+      g.textAlign='left'; g.fillStyle=on?C.text:C.dim;
+      g.fillText(on?it[2]:'', x0+Math.max(3,w)+10, y+13);
+    });
+    g.fillStyle=C.dim; g.textAlign='left';
+    g.fillText('log scale · if one CPU cycle = 1 second, how long does the CPU wait?', x0, H-8);
+  }
+  cv.onmousemove=e=>{
+    const r=cv.getBoundingClientRect(); const i=Math.floor((e.clientY-r.top-20)/33);
+    const h=(i>=0&&i<ITEMS.length)?i:-1; if(h!==hover){hover=h;draw();}
+  };
+  cv.onmouseleave=()=>{hover=-1;draw();};
+  // show a default highlight so mobile users see the payoff
+  hover=8; draw(); setTimeout(()=>{if(hover===8){hover=-1;draw();}},4000);
+  new ResizeObserver(draw).observe(cv);
+}
+
+/* ============ VI · THE LIVING SYSTEM ============ */
+{
+  const cv=$('lifeCv');
+  const S={batch:+$('sBatch').value, test:+$('sTest').value, obs:+$('sObs').value};
+  // deterministic PRNG so the "year" is comparable across settings
+  function sim(){
+    let seed=42; const rnd=()=>((seed=seed*1103515245+12345>>>0)%1e6)/1e6;
+    const HOURS=2000; // work-year
+    const relCost=6+S.test*0.10;           // hours per release: overhead + testing
+    const perChange=3;                      // hours to build one change
+    const mttr=2+(100-S.obs)*0.30;          // hours per incident
+    const events=[]; let t=0, shipped=0, incidents=0, fire=0;
+    while(t<HOURS){
+      const buildT=S.batch*perChange+relCost;
+      t+=buildT; if(t>=HOURS)break;
+      // each change has an escape chance reduced by testing; failures compound in big batches
+      const perChangeRisk=0.10*(1-S.test/100*0.8);
+      let bad=false; for(let i=0;i<S.batch;i++) if(rnd()<perChangeRisk*(1+S.batch/25)) bad=true;
+      events.push({t,bad});
+      shipped+=S.batch;
+      if(bad){incidents++; fire+=mttr; t+=mttr;}
+    }
+    return {events,shipped,incidents,fire,HOURS};
+  }
+  function draw(){
+    const [g,W,H]=fit(cv);
+    g.clearRect(0,0,W,H);
+    const r=sim();
+    const x0=16, x1=W-16, y=H/2;
+    g.strokeStyle=C.grid; g.beginPath(); g.moveTo(x0,y); g.lineTo(x1,y); g.stroke();
+    g.font='11px ui-monospace,monospace'; g.fillStyle=C.dim;
+    g.fillText('Jan',x0,y+30); g.textAlign='right'; g.fillText('Dec',x1,y+30); g.textAlign='left';
+    g.fillText('each tick = one release · red = it started a fire',x0,18);
+    r.events.forEach(ev=>{
+      const x=x0+(x1-x0)*ev.t/r.HOURS;
+      g.strokeStyle=ev.bad?C.red:C.cyan; g.lineWidth=ev.bad?2:1;
+      g.beginPath(); g.moveTo(x,y-(ev.bad?22:12)); g.lineTo(x,y+(ev.bad?22:12)); g.stroke();
+    });
+    g.lineWidth=1;
+    $('mShipped').textContent=fmt(r.shipped);
+    $('mInc').textContent=r.incidents;
+    $('mFire').textContent=Math.round(r.fire)+'h';
+    $('mNet').textContent=fmt(Math.max(0,Math.round(r.shipped*(1-r.fire/r.HOURS))));
+  }
+  [['sBatch','batch','oBatch',v=>v],['sTest','test','oTest',v=>v+'%'],['sObs','obs','oObs',v=>v+'%']]
+    .forEach(([id,key,out,f])=>{
+      $(id).oninput=e=>{S[key]=+e.target.value; $(out).textContent=f(e.target.value); draw();};
+    });
+  new ResizeObserver(draw).observe(cv);
+  draw();
+}
+/* ============ VII · LANGUAGE ============ */
+{
+  const cv=$('treeCv'), input=$('codeIn');
+  let tree=null;
+  function lex(src){
+    const toks=[]; let i=0;
+    while(i<src.length){
+      const c=src[i];
+      if(/\s/.test(c)){i++;continue;}
+      if(/[\d.]/.test(c)){let j=i; while(j<src.length&&/[\d.]/.test(src[j]))j++;
+        toks.push({t:'num',v:parseFloat(src.slice(i,j)),s:src.slice(i,j)}); i=j; continue;}
+      if('+-*/×−'.includes(c)){toks.push({t:'op',v:c==='×'?'*':c==='−'?'-':c,s:c}); i++; continue;}
+      if('()'.includes(c)){toks.push({t:'paren',v:c,s:c}); i++; continue;}
+      throw `I don't know the word "${c}"`;
+    }
+    return toks;
+  }
+  function parse(toks){
+    let p=0;
+    const peek=()=>toks[p], eat=()=>toks[p++];
+    function factor(){
+      const t=peek();
+      if(!t)throw 'sentence ends mid-thought';
+      if(t.t==='num'){eat(); return {num:t.v};}
+      if(t.t==='op'&&t.v==='-'){eat(); return {op:'neg',l:factor()};}
+      if(t.v==='('){eat(); const e=expr();
+        if(!peek()||peek().v!==')')throw 'a "(" was never closed'; eat(); return e;}
+      throw `unexpected "${t.s}"`;
+    }
+    function term(){let n=factor();
+      while(peek()&&(peek().v==='*'||peek().v==='/')){const o=eat().v; n={op:o,l:n,r:factor()};} return n;}
+    function expr(){let n=term();
+      while(peek()&&peek().t==='op'&&(peek().v==='+'||peek().v==='-')){const o=eat().v; n={op:o,l:n,r:term()};} return n;}
+    const e=expr();
+    if(p<toks.length)throw `didn't expect "${toks[p].s}" there`;
+    return e;
+  }
+  function compile(n,out){
+    if('num' in n){out.push(['PUSH',n.num]); return;}
+    compile(n.l,out); if(n.r)compile(n.r,out);
+    out.push([{'+':'ADD','-':'SUB','*':'MUL','/':'DIV','neg':'NEG'}[n.op]]);
+  }
+  function eval_(n){
+    if('num' in n)return n.num;
+    const a=eval_(n.l), b=n.r?eval_(n.r):0;
+    return {'+':a+b,'-':a-b,'*':a*b,'/':a/b,'neg':-a}[n.op];
+  }
+  function layout(n,depth,pos){ // in-order x, depth y
+    if(n.l)layout(n.l,depth+1,pos);
+    n.x=pos.i++; n.y=depth;
+    if(n.r)layout(n.r,depth+1,pos);
+    pos.d=Math.max(pos.d,depth);
+  }
+  function drawTree(){
+    const [g,W,H]=fit(cv); g.clearRect(0,0,W,H);
+    if(!tree)return;
+    const pos={i:0,d:0}; layout(tree,0,pos);
+    const nx=x=>40+(W-80)*(pos.i>1?x/(pos.i-1):0.5), ny=y=>34+(H-70)*(pos.d?y/pos.d:0);
+    g.font='13px ui-monospace,monospace'; g.textAlign='center';
+    (function walk(n){
+      [n.l,n.r].forEach(c=>{if(!c)return;
+        g.strokeStyle=C.grid; g.beginPath(); g.moveTo(nx(n.x),ny(n.y)); g.lineTo(nx(c.x),ny(c.y)); g.stroke(); walk(c);});
+    })(tree);
+    (function walk(n){
+      const leaf='num' in n, label=leaf?String(n.num):(n.op==='neg'?'−':n.op==='*'?'×':n.op);
+      const r=13;
+      g.fillStyle=C.bg; g.strokeStyle=leaf?C.cyan:C.amber;
+      g.beginPath(); g.arc(nx(n.x),ny(n.y),r,0,7); g.fill(); g.stroke();
+      g.fillStyle=leaf?C.cyan:C.amber; g.fillText(label,nx(n.x),ny(n.y)+4.5);
+      if(n.l)walk(n.l); if(n.r)walk(n.r);
+    })(tree);
+    g.fillStyle=C.dim; g.textAlign='left';
+    g.fillText('operators branch · numbers are leaves · parentheses are gone',12,H-10);
+  }
+  function update(){
+    const src=input.value;
+    try{
+      const toks=lex(src);
+      $('tokOut').innerHTML=toks.map(t=>`<span class="tok ${t.t}">${t.s}</span>`).join('')||'<span class="tok">∅</span>';
+      tree=toks.length?parse(toks):null;
+      const prog=[]; if(tree)compile(tree,prog);
+      $('asmOut').innerHTML=prog.map(p=>`<span><span class="in">${p[0]}</span>${p.length>1?' '+p[1]:''}</span>`).join('')
+        +(prog.length?`<i>· ${prog.length} instructions</i>`:'');
+      $('codeResult').textContent=tree?('= '+(Math.round(eval_(tree)*1e6)/1e6)):'—';
+      $('codeErr').textContent='';
+    }catch(e){
+      tree=null; $('codeErr').textContent='syntax error — '+e;
+      $('asmOut').innerHTML=''; $('codeResult').textContent='—';
+    }
+    drawTree();
+  }
+  input.oninput=update;
+  new ResizeObserver(drawTree).observe(cv);
+  update();
+}
+
+/* ============ VIII · VOCABULARY ============ */
+{
+  const BASE=[
+    ['+1',v=>v+1],['×2',v=>v*2],['square',v=>v*v],['−3',v=>v-3],['halve',v=>v/2],['negate',v=>-v],
+  ];
+  const words=BASE.map(([n,f])=>({name:n,fn:f,named:false}));
+  let pipe=[];
+  const START=3;
+  function renderPalette(){
+    const pal=$('palette'); pal.innerHTML='';
+    words.forEach((w,i)=>{
+      const b=document.createElement('button'); b.className='chip'+(w.named?' named':'');
+      b.textContent=w.name; b.onclick=()=>{pipe.push(i); renderTrace();};
+      pal.appendChild(b);
+    });
+  }
+  function renderTrace(){
+    if(!pipe.length){$('traceOut').innerHTML='click words to build a pipeline · the value flows left to right';return;}
+    let v=START, html=`<b>${START}</b>`;
+    pipe.forEach(i=>{
+      const w=words[i]; v=w.fn(v);
+      const shown=Math.round(v*1e6)/1e6;
+      html+=` <span class="${w.named?'fnamed':'fn'}">→ ${w.name} →</span> <b>${shown}</b>`;
+    });
+    $('traceOut').innerHTML=html;
+  }
+  $('fnDefine').onclick=()=>{
+    const name=$('fnName').value.trim();
+    if(!name||!pipe.length)return;
+    const steps=pipe.map(i=>words[i].fn);
+    words.push({name,fn:v=>steps.reduce((a,f)=>f(a),v),named:true});
+    pipe=[]; $('fnName').value='';
+    renderPalette(); renderTrace();
+    $('traceOut').innerHTML=`<span class="fnamed">"${name}" is now a word.</span> use it like any other — and notice you no longer think about its insides.`;
+  };
+  $('fnClear').onclick=()=>{pipe=[]; renderTrace();};
+  renderPalette(); renderTrace();
+}
+
+/* ============ IX · TIME ============ */
+{
+  const cv=$('raceCondCv');
+  let last=null;
+  function simulate(locked){
+    let seed=Date.now()%1e6; const rnd=()=>((seed=seed*1103515245+12345>>>0)%1e6)/1e6;
+    const gap=1+(+$('sGap').value/100)*9; // read→write duration
+    const N=30, ops=[];
+    [0,1].forEach(w=>{
+      let t=rnd()*4;
+      for(let i=0;i<N;i++){
+        const dur=gap*(0.5+rnd());
+        ops.push({w,tR:t,tW:t+dur});
+        t+=dur+rnd()*3;
+      }
+    });
+    if(locked){ // serialize: sort by tR, then queue each op after the previous finishes
+      ops.sort((a,b)=>a.tR-b.tR);
+      let free=0;
+      ops.forEach(o=>{const d=o.tW-o.tR; o.tR=Math.max(o.tR,free); o.tW=o.tR+d; free=o.tW;});
+    }
+    // execute: reads capture, writes store captured+1
+    const ev=[];
+    ops.forEach(o=>{ev.push({t:o.tR,k:'r',o},{t:o.tW,k:'w',o});});
+    ev.sort((a,b)=>a.t-b.t);
+    let counter=0;
+    ev.forEach(e=>{if(e.k==='r')e.o.saw=counter; else counter=e.o.saw+1;});
+    // mark lost: an op is a victim if another op wrote between its read and write
+    ops.forEach(o=>{o.lost=ops.some(p=>p!==o&&p.tW>o.tR&&p.tW<o.tW);});
+    return {ops,counter,locked};
+  }
+  function draw(){
+    const [g,W,H]=fit(cv); g.clearRect(0,0,W,H);
+    g.font='11px ui-monospace,monospace';
+    if(!last){g.fillStyle=C.dim; g.fillText('press "Run both workers"',16,H/2); return;}
+    const {ops,counter,locked}=last;
+    const tMax=Math.max(...ops.map(o=>o.tW)), x0=90, x1=W-16;
+    const X=t=>x0+(x1-x0)*t/tMax;
+    [0,1].forEach(w=>{
+      const y=w?110:45;
+      g.fillStyle=C.dim; g.textAlign='right'; g.fillText('worker '+(w+1),x0-12,y+14);
+      g.textAlign='left';
+      ops.filter(o=>o.w===w).forEach(o=>{
+        g.fillStyle=o.lost?C.red:(w?C.violet:C.cyan);
+        g.globalAlpha=o.lost?1:.8;
+        g.fillRect(X(o.tR),y,Math.max(2,X(o.tW)-X(o.tR)),22);
+        g.globalAlpha=1;
+      });
+    });
+    g.fillStyle=C.dim;
+    g.fillText(locked?'lock on — every operation waits its turn; nothing overlaps':'red = this increment overlapped another and work was destroyed',x0,H-12);
+    g.fillText('time →',x1-44,16);
+    $('rcGot').textContent=counter;
+    $('rcGot').style.color=counter===60?C.green:C.red;
+    $('rcLost').textContent=60-counter;
+  }
+  $('rcRun').onclick=()=>{last=simulate(false); draw();};
+  $('rcLock').onclick=()=>{last=simulate(true); draw();};
+  $('sGap').oninput=e=>{$('oGap').textContent=['tiny','small','medium','large','huge'][Math.min(4,Math.floor(e.target.value/20))];};
+  new ResizeObserver(draw).observe(cv);
+  draw();
+}
+
+/* ============ X · CONVERSATION ============ */
+{
+  const cv=$('netCv');
+  let anim=null, world=null;
+  const TRAVEL=900; // ms one way
+  function start(acks){
+    if(anim)cancelAnimationFrame(anim);
+    const loss=+$('sLoss').value/100;
+    world={acks,loss,pkts:[],flights:[],delivered:new Set(),tx:0,t0:performance.now(),done:false,
+      pending:[...Array(10).keys()],timers:{}};
+    ['netDel','netTx'].forEach(id=>$(id).textContent='0');
+    $('netVerdict').textContent='';
+    // launch all 10 immediately
+    world.pending.forEach(i=>send(i));
+    anim=requestAnimationFrame(tick);
+  }
+  function send(i){
+    const w=world; w.tx++;
+    const dropped=Math.random()<w.loss;
+    w.flights.push({i,born:performance.now(),kind:'data',dropped,dropAt:.25+Math.random()*.5});
+    if(w.acks)w.timers[i]=performance.now()+TRAVEL*2.6+Math.random()*300;
+  }
+  function tick(){
+    const w=world, now=performance.now();
+    // resolve flights
+    w.flights=w.flights.filter(f=>{
+      const p=(now-f.born)/TRAVEL;
+      if(f.dropped&&p>=f.dropAt){f.fall=now; f.dead=true;}
+      if(f.dead)return now-f.fall<600; // let it fall visually
+      if(p>=1){
+        if(f.kind==='data'){
+          if(!w.delivered.has(f.i)){w.delivered.add(f.i);}
+          if(w.acks){const d=Math.random()<w.loss;
+            w.flights.push({i:f.i,born:now,kind:'ack',dropped:d,dropAt:.25+Math.random()*.5});}
+        }else{delete w.timers[f.i];} // ack arrived
+        return false;
+      }
+      return true;
+    });
+    // retransmit on timeout
+    if(w.acks)Object.keys(w.timers).forEach(i=>{if(now>w.timers[i]){delete w.timers[i]; send(+i);}});
+    draw(now);
+    $('netDel').textContent=w.delivered.size+' / 10';
+    $('netTx').textContent=w.tx;
+    const active=w.flights.some(f=>!f.dead)||Object.keys(w.timers).length;
+    if(!active){
+      w.done=true;
+      $('netVerdict').textContent=w.delivered.size===10
+        ?`perfect delivery over a ${Math.round(w.loss*100)}% lossy wire — stubbornness wins`
+        :`${10-w.delivered.size} messages are simply gone, and the sender will never know`;
+      draw(now); return;
+    }
+    anim=requestAnimationFrame(tick);
+  }
+  function draw(now){
+    const [g,W,H]=fit(cv); g.clearRect(0,0,W,H);
+    const x0=90,x1=W-90,yMid=H/2-10;
+    g.font='11px ui-monospace,monospace'; g.textAlign='center';
+    g.strokeStyle=C.grid; g.strokeRect(20,yMid-34,60,68); g.strokeRect(W-80,yMid-34,60,68);
+    g.fillStyle=C.dim; g.fillText('sender',50,yMid+46); g.fillText('receiver',W-50,yMid+46);
+    g.strokeStyle=C.grid; g.setLineDash([3,5]); g.beginPath();
+    g.moveTo(x0,yMid); g.lineTo(x1,yMid); g.stroke(); g.setLineDash([]);
+    if(world){
+      // delivered slots
+      world.delivered.forEach(i=>{g.fillStyle=C.green; g.fillRect(W-74,yMid-30+i*6,48,4);});
+      world.flights.forEach(f=>{
+        const p=Math.min(1,(now-f.born)/TRAVEL);
+        const dir=f.kind==='data'?1:-1;
+        let x=dir===1?x0+(x1-x0)*p:x1-(x1-x0)*p;
+        let y=yMid+(f.kind==='ack'?-14:0);
+        if(f.dead){const dt=(now-f.fall)/600; y+=dt*dt*80; g.globalAlpha=1-dt;}
+        g.fillStyle=f.kind==='ack'?C.green:(f.dead?C.red:C.violet);
+        g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.globalAlpha=1;
+      });
+    }else{g.fillStyle=C.dim; g.textAlign='left'; g.fillText('choose a strategy below',x0,26);}
+    g.fillStyle=C.dim; g.textAlign='left';
+    g.fillText('purple = message · green = acknowledgement · falling red = eaten by the wire',20,H-10);
+  }
+  $('netAck').onclick=()=>start(true);
+  $('netFire').onclick=()=>start(false);
+  $('sLoss').oninput=e=>$('oLoss').textContent=e.target.value+'%';
+  new ResizeObserver(()=>draw(performance.now())).observe(cv);
+  draw(performance.now());
+}
+
+/* ============ XI · DEBUGGING ============ */
+{
+  const cv=$('bisectCv');
+  const N=1024;
+  let bug, lo, hi, tests, found;
+  function reset(){
+    bug=2+Math.floor(Math.random()*(N-2)); lo=1; hi=N; tests=0; found=false;
+    $('bisectMsg').innerHTML='1,024 suspects. Testing one by one would take ~512 tests on average. <b>You can do it in 10.</b>';
+    draw();
+  }
+  function draw(){
+    const [g,W,H]=fit(cv); g.clearRect(0,0,W,H);
+    const x0=16,x1=W-16,y=34,h=40;
+    const X=v=>x0+(x1-x0)*(v-1)/(N-1);
+    g.fillStyle=C.grid; g.fillRect(x0,y,x1-x0,h);
+    // known-good and known-bad shading
+    g.fillStyle='rgba(95,212,143,.25)'; g.fillRect(x0,y,X(lo)-x0,h);
+    g.fillStyle='rgba(232,106,95,.25)'; g.fillRect(X(hi),y,x1-X(hi),h);
+    g.fillStyle=C.bg; // suspect zone stays dark
+    g.font='11px ui-monospace,monospace'; g.fillStyle=C.dim;
+    g.textAlign='left'; g.fillText('v1 · worked',x0,y-8);
+    g.textAlign='right'; g.fillText('v1024 · broken',x1,y-8);
+    g.textAlign='center';
+    if(!found){
+      g.fillStyle=C.text;
+      g.fillText(`suspects remaining: ${hi-lo-1<0?0:hi-lo}`,(x0+x1)/2,y+h+24);
+    }else{
+      g.fillStyle=C.green; g.fillText(`★ version ${bug} — caught in ${tests} tests`,X(bug),y+h+24);
+      g.strokeStyle=C.green; g.beginPath(); g.moveTo(X(bug),y); g.lineTo(X(bug),y+h); g.stroke();
+    }
+  }
+  cv.onclick=e=>{
+    if(found)return;
+    const r=cv.getBoundingClientRect();
+    const v=Math.max(1,Math.min(N,Math.round(1+(e.clientX-r.left-16)/(r.width-32)*(N-1))));
+    if(v<=lo||v>=hi){$('bisectMsg').innerHTML=`version ${fmt(v)} is already ruled ${v<=lo?'<span class="ok">good</span>':'<span class="bad">broken</span>'} — test inside the dark zone.`;return;}
+    tests++;
+    const broken=v>=bug;
+    if(broken)hi=v; else lo=v;
+    if(hi-lo===1){
+      found=true;
+      $('bisectMsg').innerHTML=`<span class="ok">Found it: version ${fmt(hi)} introduced the bug — in ${tests} tests.</span> ${tests<=11?'That\'s the logarithm at work.':'Try halving the dark zone each time — 10 tests is always enough.'}`;
+    }else{
+      $('bisectMsg').innerHTML=`test ${tests}: version ${fmt(v)} ${broken?'<span class="bad">is broken</span> — the bug is at or before it':'<span class="ok">works</span> — the bug came later'}. Suspects: <b>${fmt(hi-lo)}</b>.`;
+    }
+    draw();
+  };
+  $('bisectReset').onclick=reset;
+  new ResizeObserver(draw).observe(cv);
+  reset();
+}
+})();
+</script>
+</body>
+</html>

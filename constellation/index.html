@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Constellation — the collection as a map, not a list</title>
+<meta name="description" content="The twenty-four Fable sites seen not as a shelf and not as a sequence, but as a web of relationships: a graph of ideas and the kinships between them.">
+<style>
+  :root{
+    --bg:#0A0C10; --panel:#0F1319; --text:#E8EDF4; --dim:#7E8DA0; --line:#1D2632;
+    --accent:#D9B36A;
+    /* four floors, echoing the Thread */
+    --f1:#D9B36A; --f2:#59D6C9; --f3:#CF5B45; --f4:#9D7BE8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.65;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+  main{max-width:1120px;margin:0 auto;padding:0 24px 120px}
+
+  header{padding:13vh 0 5vh;max-width:820px}
+  .kicker{font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);
+    font-family:ui-monospace,monospace}
+  h1{font-size:clamp(44px,8vw,88px);line-height:.98;margin:.2em 0;font-weight:400}
+  .lede{max-width:60ch;color:var(--dim);font-size:18px}
+  .lede em{color:var(--text)}
+  .lede a{color:var(--accent);text-decoration:none}
+
+  /* graph shell */
+  .stage{position:relative;margin:34px 0 0;border:1px solid var(--line);
+    background:radial-gradient(120% 90% at 50% 0%, #0C1017 0%, var(--bg) 70%);
+    border-radius:2px;overflow:hidden}
+  svg{display:block;width:100%;height:auto;touch-action:none}
+
+  /* floor legend */
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+  .legend button{display:flex;align-items:center;gap:9px;background:transparent;
+    border:1px solid var(--line);color:var(--dim);cursor:pointer;padding:7px 13px;
+    font-family:ui-monospace,monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;transition:all .15s;border-radius:2px}
+  .legend button .dot{width:11px;height:11px;border-radius:50%}
+  .legend button:hover{color:var(--text)}
+  .legend button.off{opacity:.38}
+  .legend .hint{margin-left:auto;color:var(--dim);font-family:ui-monospace,monospace;
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;align-self:center}
+
+  /* graph elements */
+  .edge{stroke:#33404F;stroke-width:1;opacity:.5;transition:opacity .18s,stroke .18s}
+  .edge.hot{stroke:var(--accent);stroke-width:1.8;opacity:1}
+  .edge.dim{opacity:.08}
+  .elabel{fill:var(--accent);font-family:ui-monospace,monospace;font-size:11px;
+    paint-order:stroke;stroke:var(--bg);stroke-width:4px;pointer-events:none;opacity:0;
+    transition:opacity .15s}
+  .elabel.show{opacity:1}
+
+  .node{cursor:pointer}
+  .node .halo{opacity:.16;transition:opacity .2s}
+  .node .core{stroke:#0A0C10;stroke-width:2;transition:transform .14s ease-out;
+    transform-box:fill-box;transform-origin:center}
+  .node .ring2{fill:none;stroke-width:2.4}
+  .node .glabel{fill:var(--text);font-family:Georgia,serif;font-size:14px;
+    text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px;
+    pointer-events:none;transition:opacity .18s}
+  .node:hover .core,.node.sel .core{transform:translateY(-4px) scale(1.16)}
+  .node:focus{outline:none}
+  .node:focus .core{stroke:var(--text);stroke-width:2.5}
+  .node.dim{opacity:.2}
+  .node.dim .glabel{opacity:.15}
+  .node.neighbor .glabel{fill:#fff}
+
+  /* info panel */
+  .panel{position:absolute;top:16px;right:16px;width:290px;max-width:calc(100% - 32px);
+    background:rgba(12,16,22,.94);border:1px solid var(--line);border-radius:3px;
+    padding:20px 20px 18px;backdrop-filter:blur(6px);opacity:0;transform:translateY(-6px);
+    transition:opacity .2s,transform .2s;pointer-events:none}
+  .panel.show{opacity:1;transform:none;pointer-events:auto}
+  .panel .ptag{font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--dim)}
+  .panel .pfloor{font-family:ui-monospace,monospace;font-size:10.5px;letter-spacing:.12em;
+    text-transform:uppercase}
+  .panel h3{margin:8px 0 0;font-weight:400;font-size:25px;line-height:1.1}
+  .panel .pdesc{color:var(--dim);font-size:14.5px;margin:12px 0 16px;line-height:1.55}
+  .panel .popen{font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--accent);text-decoration:none}
+  .panel .popen:hover{text-decoration:underline}
+  .panel .pkin{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--dim);line-height:1.5}
+  .panel .pkin b{color:var(--text);font-weight:400}
+
+  /* prose */
+  .read{max-width:64ch;margin:64px 0 0}
+  .read h2{font-size:clamp(24px,4vw,30px);font-weight:400;margin:0 0 4px;
+    padding-top:26px;border-top:1px solid var(--line)}
+  .read .h2k{font-size:12px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);
+    font-family:ui-monospace,monospace}
+  .read p{color:var(--dim)}
+  .read p em{color:var(--text)}
+  .read p b{color:var(--text);font-weight:400}
+  .read a{color:var(--accent)}
+  .fkey{display:grid;gap:8px;margin:22px 0}
+  .fkey .row{display:grid;grid-template-columns:16px 1fr;gap:12px;align-items:baseline}
+  .fkey .row .sw{width:12px;height:12px;border-radius:50%;margin-top:5px}
+  .fkey .row .ft b{color:var(--text);font-weight:400}
+  .fkey .row .ft span{color:var(--dim);font-size:14.5px}
+
+  footer{margin-top:70px;color:var(--dim);font-size:14px;max-width:60ch}
+  footer a{color:var(--accent)}
+  footer .mono{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+
+  @media(max-width:640px){
+    .panel{position:static;width:auto;margin:14px 0 0;opacity:1;transform:none;
+      display:none}
+    .panel.show{display:block}
+    .node .glabel{font-size:15px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">the collection as a map, not a list</div>
+    <h1>The Constellation</h1>
+    <p class="lede">The <a href="../">shelf</a> is a list; the
+      <a href="../thread/">Thread</a> is a sequence. This is the third view of the same
+      twenty-four ideas: a <em>map</em>. Each site is a node, painted in its own colour;
+      each line is a real kinship between two of them. The Thread reads the collection as
+      <em>ideas in a row</em> — one argument, ground floor up. The Constellation reads it as
+      <em>ideas in relation</em> — a web you can pull on. Hover a node to light its
+      neighbours; drag to rearrange; click to open the course.</p>
+  </header>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="stage" id="stage">
+    <svg id="svg" viewBox="0 0 1000 760" role="img" aria-label="Relational graph of the twenty-four Fable sites, clustered by floor">
+      <g id="gEdges"></g>
+      <g id="gLabels"></g>
+      <g id="gNodes"></g>
+    </svg>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+
+  <section class="read">
+    <div class="h2k">How to read the map</div>
+    <h2>Colour is the idea; region is the floor</h2>
+    <p>Two dimensions are drawn at once. Every <b>node</b> is filled with its own site's
+      identity colour — the exact accent you meet when you open that course — so the map is
+      recognisably the same collection, seen from above. Every node also sits inside one of
+      four soft-lit <b>regions</b>, its <em>floor</em> in the Thread's building: the four
+      strata of the one argument, stacked ground-up just as they are there.</p>
+    <div class="fkey">
+      <div class="row"><span class="sw" style="background:var(--f4)"></span>
+        <div class="ft"><b>Floor 4 — the pattern that notices itself.</b>
+          <span> Reflexivity: a mind that models its own modelling.</span></div></div>
+      <div class="row"><span class="sw" style="background:var(--f3)"></span>
+        <div class="ft"><b>Floor 3 — persisters collide, payoffs decide.</b>
+          <span> Systems and games; outcomes settle at what is stable.</span></div></div>
+      <div class="row"><span class="sw" style="background:var(--f2)"></span>
+        <div class="ft"><b>Floor 2 — what persists, predicts.</b>
+          <span> Understanding is compression; minds, genomes, models.</span></div></div>
+      <div class="row"><span class="sw" style="background:var(--f1)"></span>
+        <div class="ft"><b>Floor 1 — information is physical, order is purchased.</b>
+          <span> The stage everything above stands on.</span></div></div>
+    </div>
+    <p>A few ideas belong to two floors at once — <b>Bedrock</b> (physical and predictive),
+      <b>Inner Atlas</b> (minds that emerge and minds that reflect), <b>Delta Map</b>
+      (incentives, and the self that reads them). Those wear a <em>two-tone ring</em>: their
+      fill sits in their primary region, but the outer ring names the second floor they
+      also carry.</p>
+    <p>Each <b>edge</b> is a claim, not a decoration. Hover one and it tells you the kinship
+      in a few words — <span class="mono" style="color:var(--accent)">bits of evidence, spent</span>,
+      <span class="mono" style="color:var(--accent)">fitness is payoff</span>,
+      <span class="mono" style="color:var(--accent)">recursion noticing itself</span>. The
+      lines cross floors on purpose: the argument is vertical, but the relationships are a web.
+      Toggle a floor in the legend to isolate a stratum. When you're done here, read the same
+      ideas <a href="../thread/">as one argument →</a> or return to
+      <a href="../">the shelf →</a>.</p>
+  </section>
+
+  <footer>
+    <span class="mono">Three ways in</span>
+    <p>The shelf lists the courses newest-first. The Thread assembles them into a single
+      argument. The Constellation lays them out as a graph of relations — same twenty-four
+      ideas, a third geometry. Start anywhere; each course still stands alone.
+      <a href="../">Back to the shelf →</a></p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+(function(){
+// ---- DATA -------------------------------------------------------------
+// primary = cluster/position floor; dual = second floor membership (two-tone ring)
+// color = the site's OWN identity accent, read from its :root
+const NODES = [
+  {id:"surprise",    name:"Surprise",     tag:"Information",  color:"#59D6C9", floor:1,
+    desc:"Surprise in bits, understanding as compression, redundancy against noise, the arrow of time — and life as a pattern that swims upstream."},
+  {id:"invariants",  name:"Invariants",   tag:"Principles",   color:"#E5B457", floor:1,
+    desc:"Twelve principles that hold everywhere — the conserved quantities running from thermodynamics to institutions."},
+  {id:"bedrock",     name:"Bedrock",      tag:"Computers",    color:"#4FC3E8", floor:1, dual:2,
+    desc:"Eleven mental models that turn the computer from magic into machinery: bits and encodings, memory, the stack, caching, latency."},
+  {id:"aeons",       name:"Aeons",        tag:"Scale",        color:"#E09A55", floor:1,
+    desc:"Deep time and the logarithmic lens: doubling ponds, the rule of 72, square–cube, heavy tails, and a year-long calendar."},
+  {id:"horizons",    name:"Horizons",     tag:"Relativity",   color:"#5BC8E8", floor:1,
+    desc:"Why there is no universal now: the speed of causality, time dilation, the invariant interval, the lightcone, the block universe."},
+  {id:"overtone",    name:"Overtone",     tag:"Waves",        color:"#FF5C8A", floor:1,
+    desc:"Everything is made of waves, and every wave is a sum of pure tones: the spectrum as a signal's true identity, and uncertainty as a fact about waves."},
+  {id:"mirror",      name:"Mirror",       tag:"Symmetry",     color:"#3BE8B0", floor:1,
+    desc:"Why anything is conserved at all: symmetry as a change that changes nothing — and Noether's bridge, where breaking a symmetry makes its paired quantity leak."},
+  {id:"limits",      name:"Limits",       tag:"Computation",  color:"#FF4D4D", floor:1,
+    desc:"What no machine can do as a theorem, not a hardware problem: Cantor's diagonal, the halting problem, incompressible strings, and the uncomputable shortest description."},
+  {id:"manifold",    name:"Manifold",     tag:"Dimension",    color:"#C7D6EA", floor:1,
+    desc:"What space itself does when you add axes: volume flees to the shell, random directions turn perpendicular, every distance converges on the same value — and why a random projection is still an honest compression."},
+  {id:"drift",       name:"Drift",        tag:"Randomness",   color:"#06ACF9", floor:1,
+    desc:"How a tide comes out of a coin flip: unbiased steps that still travel, distance growing as the square root of time, and the dimension where a wanderer never finds its way home."},
+  {id:"strange-loop",name:"Strange Loop", tag:"Emergence",    color:"#5FD4C4", floor:2,
+    desc:"Four movements from ants to awareness: how local rules with no leader become flocks, markets, and minds that notice themselves."},
+  {id:"inner-atlas", name:"Inner Atlas",  tag:"Minds",        color:"#5B8DEF", floor:2, dual:4,
+    desc:"A map of how a mind works and how minds move each other: perception, prediction, attention, memory, emotion, and the levers of influence."},
+  {id:"arrows",      name:"Arrows",       tag:"Causality",    color:"#C4553B", floor:2,
+    desc:"Why correlation isn't causation — and the machinery that tells you what is. Confounders, colliders, interventions, counterfactuals."},
+  {id:"odds",        name:"Odds",         tag:"Belief",       color:"#8FD46A", floor:2,
+    desc:"Bayesian reasoning from zero: belief as a number, evidence as a weight in bits, base rates, the log-odds walk."},
+  {id:"selection",   name:"Selection",    tag:"Evolution",    color:"#E8654A", floor:2,
+    desc:"Design without a designer: how a mindless loop of copy, vary, and cull manufactures the appearance of purpose."},
+  {id:"filigree",    name:"Filigree",     tag:"Fractals",     color:"#CB8CFF", floor:2,
+    desc:"The geometry the smooth world left out: self-similarity, a dimension between line and plane, infinity from one line of arithmetic."},
+  {id:"cascade",     name:"Cascade",      tag:"Chaos",        color:"#B6E82B", floor:2,
+    desc:"Why determinism isn't predictability: a one-line rule that doubles its way into chaos, the butterfly made exact, and one universal number governing every cascade."},
+  {id:"threshold",   name:"Threshold",    tag:"Criticality",  color:"#4D8DFF", floor:2,
+    desc:"How a smooth knob makes a sudden world: connection arriving all at once at a critical point, sharpening into a cliff as the crowd grows, structure at every scale."},
+  {id:"weave",       name:"Weave",        tag:"Networks",     color:"#E8B24A", floor:2,
+    desc:"Why the shape of a graph decides what it can do: shortcuts that collapse distance, degree tails with no typical scale, bridges, and robust-yet-fragile hubs."},
+  {id:"leverage",    name:"Leverage",     tag:"Systems",      color:"#55D6FF", floor:3,
+    desc:"Systems thinking from zero to one hundred: stocks, flows, feedback, and where to push for the most effect."},
+  {id:"overload",    name:"Overload",     tag:"Failure",      color:"#FF7A4D", floor:3,
+    desc:"A field guide to how systems fall over: queues, cascades, retries, and the cliff edge of saturation."},
+  {id:"payoff",      name:"Payoff",       tag:"Strategy",     color:"#D8A93F", floor:3,
+    desc:"Game theory from zero: equilibria, tit-for-tat tournaments, bluffing, credible threats — why incentives beat intentions."},
+  {id:"delta-map",   name:"Delta Map",    tag:"AI & You",     color:"#E15A93", floor:3, dual:4,
+    desc:"A survey of your value in the age of AI — what compounds, what erodes, what to build."},
+  {id:"descent",     name:"Descent",      tag:"Metacognition",color:"#7C6CF4", floor:4,
+    desc:"Five levels of seeing your own mind, each stranger than the last — from noticing your thoughts to the vertigo of a self that models itself."}
+];
+
+const EDGES = [
+  ["surprise","odds","bits of evidence, spent"],
+  ["surprise","filigree","compression made visible"],
+  ["surprise","selection","life swims upstream"],
+  ["surprise","bedrock","bits and encoding"],
+  ["horizons","invariants","conserved under change"],
+  ["horizons","overtone","the fabric is waves"],
+  ["overtone","filigree","a sum of parts"],
+  ["overtone","bedrock","signals and sampling"],
+  ["aeons","filigree","structure across scale"],
+  ["aeons","selection","deep time makes it possible"],
+  ["selection","payoff","fitness is payoff"],
+  ["selection","strange-loop","design without a designer"],
+  ["selection","arrows","what causes what to spread"],
+  ["payoff","leverage","incentives inside systems"],
+  ["payoff","overload","bad stable equilibria"],
+  ["payoff","delta-map","incentives in the age of AI"],
+  ["leverage","overload","feedback and saturation"],
+  ["strange-loop","descent","recursion noticing itself"],
+  ["strange-loop","inner-atlas","minds emerge from parts"],
+  ["inner-atlas","descent","the mind watching itself"],
+  ["inner-atlas","delta-map","minds and their value"],
+  ["descent","delta-map","self-model and worth"],
+  ["arrows","odds","belief updated by cause"],
+  ["invariants","leverage","principles constrain systems"],
+  ["invariants","payoff","the rules of the game"],
+  ["bedrock","inner-atlas","hardware for a mind"],
+  ["odds","selection","selection is inference"],
+  ["aeons","horizons","the shape of time"],
+  ["cascade","filigree","a fractal from a rule"],
+  ["cascade","surprise","prediction's horizon"],
+  ["cascade","selection","iteration breeds structure"],
+  ["cascade","leverage","feedback, tightened"],
+  ["mirror","invariants","the reason things hold"],
+  ["mirror","horizons","symmetries of spacetime"],
+  ["mirror","surprise","what the books must balance"],
+  ["mirror","overtone","the shapes that keep their shape"],
+  ["threshold","cascade","one knob, two worlds"],
+  ["threshold","filigree","every scale at once"],
+  ["threshold","strange-loop","local rules, global shape"],
+  ["threshold","aeons","no typical size"],
+  ["threshold","mirror","order breaks a symmetry"],
+  ["weave","threshold","connection has a critical point"],
+  ["weave","strange-loop","structure without a plan"],
+  ["weave","overload","how failure travels"],
+  ["weave","selection","grown, not designed"],
+  ["weave","leverage","where to push a network"],
+  ["limits","bedrock","what the machine can't reach"],
+  ["limits","surprise","compression has a floor"],
+  ["limits","filigree","infinity, counted"],
+  ["limits","descent","the diagonal turns on itself"],
+  ["limits","invariants","a law you can't get around"],
+  ["manifold","surprise","distance as information"],
+  ["manifold","limits","what dimension costs"],
+  ["manifold","overtone","orthogonal by default"],
+  ["manifold","odds","priors in thin air"],
+  ["drift","surprise","noise with a direction"],
+  ["drift","aeons","square root of time"],
+  ["drift","cascade","dice, not sensitivity"],
+  ["drift","threshold","how transport percolates"],
+  ["drift","manifold","a walk in n dimensions"]
+];
+
+const FLOORS = {
+  1:{name:"Information is physical",  color:"#D9B36A"},
+  2:{name:"What persists, predicts",  color:"#59D6C9"},
+  3:{name:"Payoffs decide",           color:"#CF5B45"},
+  4:{name:"Notices itself",           color:"#9D7BE8"}
+};
+
+// ---- LAYOUT -----------------------------------------------------------
+const W=1000, H=760, R=23;
+// floor y-wells: ground (1) at bottom, reflexivity (4) at top — like the building
+const FY={1:640, 2:452, 3:270, 4:120};
+const byId={}; NODES.forEach(n=>byId[n.id]=n);
+// seed positions spread horizontally within each floor
+(function seed(){
+  const groups={1:[],2:[],3:[],4:[]};
+  NODES.forEach(n=>groups[n.floor].push(n));
+  Object.keys(groups).forEach(f=>{
+    const arr=groups[f], m=arr.length;
+    arr.forEach((n,i)=>{
+      n.x = W*(i+1)/(m+1) + (Math.random()-.5)*40;
+      n.y = FY[f] + (Math.random()-.5)*40;
+      n.vx=0; n.vy=0; n.wellX=W*(i+1)/(m+1); n.wellY=FY[f];
+    });
+  });
+})();
+const links = EDGES.map(e=>({a:byId[e[0]], b:byId[e[1]], label:e[2]}));
+
+function tick(){
+  // repulsion
+  for(let i=0;i<NODES.length;i++){
+    const p=NODES[i];
+    for(let j=i+1;j<NODES.length;j++){
+      const q=NODES[j];
+      let dx=p.x-q.x, dy=p.y-q.y, d2=dx*dx+dy*dy||0.01;
+      let d=Math.sqrt(d2);
+      const force=5200/d2;
+      const fx=dx/d*force, fy=dy/d*force;
+      p.vx+=fx; p.vy+=fy; q.vx-=fx; q.vy-=fy;
+    }
+  }
+  // springs
+  links.forEach(l=>{
+    let dx=l.b.x-l.a.x, dy=l.b.y-l.a.y, d=Math.sqrt(dx*dx+dy*dy)||0.01;
+    const target=150, k=0.012*(d-target);
+    const fx=dx/d*k, fy=dy/d*k;
+    l.a.vx+=fx; l.a.vy+=fy; l.b.vx-=fx; l.b.vy-=fy;
+  });
+  // gravity to floor wells (strong vertical keeps floors as bands)
+  NODES.forEach(n=>{
+    n.vx += (n.wellX - n.x)*0.010;
+    n.vy += (n.wellY - n.y)*0.055;
+  });
+  // integrate
+  NODES.forEach(n=>{
+    if(n.fixed) return;
+    n.vx*=0.82; n.vy*=0.82;
+    n.x+=n.vx; n.y+=n.vy;
+    n.x=Math.max(R+40, Math.min(W-R-40, n.x));
+    n.y=Math.max(R+30, Math.min(H-R-30, n.y));
+  });
+}
+// settle synchronously (rAF is paused in backgrounded preview — never use it here)
+for(let i=0;i<420;i++) tick();
+
+// ---- RENDER -----------------------------------------------------------
+const SVGNS="http://www.w3.org/2000/svg";
+const gEdges=document.getElementById("gEdges");
+const gLabels=document.getElementById("gLabels");
+const gNodes=document.getElementById("gNodes");
+const panel=document.getElementById("panel");
+const svg=document.getElementById("svg");
+
+// adjacency
+const adj={}; NODES.forEach(n=>adj[n.id]=new Set());
+links.forEach(l=>{ adj[l.a.id].add(l.b.id); adj[l.b.id].add(l.a.id); });
+
+function el(tag,attrs){ const e=document.createElementNS(SVGNS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]); return e; }
+
+// floor background bands
+const bands=[
+  {f:4,y0:40, y1:200},{f:3,y0:200,y1:360},{f:2,y0:360,y1:548},{f:1,y0:548,y1:730}
+];
+bands.forEach(b=>{
+  const rect=el("rect",{x:20,y:b.y0,width:W-40,height:b.y1-b.y0,
+    fill:FLOORS[b.f].color,opacity:0.045,"data-band":b.f});
+  gEdges.parentNode.insertBefore(rect,gEdges);
+  const t=el("text",{x:34,y:b.y0+22,fill:FLOORS[b.f].color,opacity:0.55,
+    "font-family":"ui-monospace,monospace","font-size":11,"letter-spacing":"2.5",
+    "text-transform":"uppercase"});
+  t.textContent=("Floor "+b.f+" · "+FLOORS[b.f].name).toUpperCase();
+  gEdges.parentNode.insertBefore(t,gEdges);
+});
+
+// edges
+links.forEach(l=>{
+  l.line=el("line",{class:"edge",x1:l.a.x,y1:l.a.y,x2:l.b.x,y2:l.b.y});
+  gEdges.appendChild(l.line);
+  l.txt=el("text",{class:"elabel","text-anchor":"middle",
+    x:(l.a.x+l.b.x)/2, y:(l.a.y+l.b.y)/2 - 5});
+  l.txt.textContent=l.label;
+  gLabels.appendChild(l.txt);
+  l.line.addEventListener("mouseover",()=>l.txt.classList.add("show"));
+  l.line.addEventListener("mouseout",()=>l.txt.classList.remove("show"));
+});
+
+// nodes
+NODES.forEach(n=>{
+  const g=el("g",{class:"node",tabindex:0,role:"link",
+    "aria-label":n.name+", "+n.tag+". Open course."});
+  n.g=g;
+  n.halo=el("circle",{class:"halo",cx:n.x,cy:n.y,r:R+18,fill:n.color});
+  g.appendChild(n.halo);
+  if(n.dual){
+    n.ring=el("circle",{class:"ring2",cx:n.x,cy:n.y,r:R+4,stroke:FLOORS[n.dual].color});
+    g.appendChild(n.ring);
+  }
+  n.core=el("circle",{class:"core",cx:n.x,cy:n.y,r:R,fill:n.color});
+  g.appendChild(n.core);
+  n.label=el("text",{class:"glabel",x:n.x,y:n.y+R+16});
+  n.label.textContent=n.name;
+  g.appendChild(n.label);
+  gNodes.appendChild(g);
+
+  g.addEventListener("mouseenter",()=>spotlight(n));
+  g.addEventListener("mouseleave",()=>clearSpot());
+  g.addEventListener("focus",()=>spotlight(n));
+  g.addEventListener("blur",()=>clearSpot());
+  g.addEventListener("click",e=>{ if(!n.dragged) go(n); });
+  g.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();go(n);} });
+  makeDraggable(n);
+});
+
+function go(n){ window.location.href="../"+n.id+"/"; }
+
+function positionNode(n){
+  n.halo.setAttribute("cx",n.x); n.halo.setAttribute("cy",n.y);
+  n.core.setAttribute("cx",n.x); n.core.setAttribute("cy",n.y);
+  if(n.ring){ n.ring.setAttribute("cx",n.x); n.ring.setAttribute("cy",n.y); }
+  n.label.setAttribute("x",n.x); n.label.setAttribute("y",n.y+R+16);
+}
+function positionEdge(l){
+  l.line.setAttribute("x1",l.a.x); l.line.setAttribute("y1",l.a.y);
+  l.line.setAttribute("x2",l.b.x); l.line.setAttribute("y2",l.b.y);
+  l.txt.setAttribute("x",(l.a.x+l.b.x)/2); l.txt.setAttribute("y",(l.a.y+l.b.y)/2 - 5);
+}
+function redraw(){ NODES.forEach(positionNode); links.forEach(positionEdge); }
+redraw();
+
+// ---- SPOTLIGHT + PANEL ------------------------------------------------
+function spotlight(n){
+  const nb=adj[n.id];
+  NODES.forEach(m=>{
+    m.g.classList.remove("sel","neighbor","dim");
+    if(m.id===n.id) m.g.classList.add("sel");
+    else if(nb.has(m.id)) m.g.classList.add("neighbor");
+    else m.g.classList.add("dim");
+  });
+  links.forEach(l=>{
+    const on=(l.a.id===n.id||l.b.id===n.id);
+    l.line.classList.toggle("hot",on);
+    l.line.classList.toggle("dim",!on);
+  });
+  showPanel(n);
+}
+function clearSpot(){
+  NODES.forEach(m=>m.g.classList.remove("sel","neighbor","dim"));
+  links.forEach(l=>{ l.line.classList.remove("hot","dim"); });
+  panel.classList.remove("show");
+}
+function showPanel(n){
+  const kin=[...adj[n.id]].map(id=>byId[id].name).join(", ");
+  const floors=n.dual?("Floor "+Math.min(n.floor,n.dual)+" & "+Math.max(n.floor,n.dual))
+                      :("Floor "+n.floor);
+  panel.innerHTML=
+    '<div class="ptag">'+n.tag+'</div>'+
+    '<div class="pfloor" style="color:'+n.color+'">'+floors+'</div>'+
+    '<h3>'+n.name+'</h3>'+
+    '<p class="pdesc">'+n.desc+'</p>'+
+    '<a class="popen" href="../'+n.id+'/">Open &rarr;</a>'+
+    '<div class="pkin"><b>Kinships:</b> '+kin+'</div>';
+  panel.classList.add("show");
+}
+
+// ---- DRAG (re-simulate via setInterval; never rAF) --------------------
+let simTimer=null;
+function startSim(){
+  if(simTimer) return;
+  simTimer=setInterval(()=>{ tick(); redraw(); }, 22);
+}
+function stopSim(){ clearInterval(simTimer); simTimer=null; }
+
+function svgPoint(evt){
+  const pt=svg.createSVGPoint();
+  const src=evt.touches?evt.touches[0]:evt;
+  pt.x=src.clientX; pt.y=src.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+function makeDraggable(n){
+  let active=false;
+  const down=e=>{
+    active=true; n.dragged=false; n.fixed=true;
+    NODES.forEach(m=>{ if(m!==n) m.fixed=false; });
+    startSim();
+    e.preventDefault();
+  };
+  const move=e=>{
+    if(!active) return;
+    const p=svgPoint(e);
+    n.x=p.x; n.y=p.y; n.vx=0; n.vy=0; n.dragged=true;
+    positionNode(n);
+  };
+  const up=()=>{
+    if(!active) return;
+    active=false;
+    setTimeout(()=>{ n.fixed=false; },30);
+    setTimeout(stopSim,600); // let it settle then freeze
+  };
+  n.g.addEventListener("mousedown",down);
+  n.g.addEventListener("touchstart",down,{passive:false});
+  window.addEventListener("mousemove",move);
+  window.addEventListener("touchmove",move,{passive:false});
+  window.addEventListener("mouseup",up);
+  window.addEventListener("touchend",up);
+}
+
+// ---- LEGEND / FILTER --------------------------------------------------
+const legend=document.getElementById("legend");
+const hidden=new Set();
+[1,2,3,4].forEach(f=>{
+  const b=document.createElement("button");
+  b.innerHTML='<span class="dot" style="background:'+FLOORS[f].color+'"></span>Floor '+f;
+  b.addEventListener("click",()=>{
+    if(hidden.has(f)) hidden.delete(f); else hidden.add(f);
+    b.classList.toggle("off");
+    applyFilter();
+  });
+  legend.appendChild(b);
+});
+const hint=document.createElement("span");
+hint.className="hint"; hint.textContent="hover · drag · click to open";
+legend.appendChild(hint);
+
+function visible(n){ return !(hidden.has(n.floor) || (n.dual && hidden.has(n.dual))); }
+function applyFilter(){
+  NODES.forEach(n=>{ n.g.style.display = visible(n) ? "" : "none"; });
+  links.forEach(l=>{
+    const on=visible(l.a)&&visible(l.b);
+    l.line.style.display=on?"":"none";
+    if(!on) l.txt.classList.remove("show");
+  });
+}
+
+// expose for verification
+window.__constellation={NODES,links,adj,spotlight,clearSpot,applyFilter};
+})();
+</script>
+</body>
+</html>

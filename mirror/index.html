@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror — an interactive course in symmetry, conservation, and Noether's theorem</title>
+<meta name="description" content="The deepest law in physics is not a force or a particle — it is a correspondence. Every conserved quantity exists because of a symmetry: momentum is conserved because the laws of physics do not care where you are, energy because they do not care when. Symmetry from the ground up: what it means for a change to change nothing, why continuous symmetries are special, watching momentum, angular momentum and energy hold to the decimal in a live orbit — and then breaking each symmetry with a switch and watching its paired quantity, and only its paired quantity, spring a leak.">
+<style>
+  :root{
+    --bg:#070B0A; --card:#0E1614; --panel:#0A100F; --ink:#EAF4EF; --dim:#84988E; --line:#1A2B25;
+    --ac:#3BE8B0; --vi:#A98BF5; --am:#F2C14E; --rs:#FF6FA5; --cy:#5FD0E8; --wh:#EAF4EF;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--vi)} .s3 h2{color:var(--am)}
+  .s4 h2{color:var(--rs)} .s5 h2{color:var(--cy)} .s6 h2{color:var(--ac)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(59,232,176,.08)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .vi{color:var(--vi)} .readout .am{color:var(--am)}
+  .readout .rs{color:var(--rs)} .readout .cy{color:var(--cy)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in symmetry, conservation &amp; Noether&rsquo;s theorem</div>
+  <h1>Mirror<b>.</b></h1>
+  <p class="lede">Physics keeps a strange set of books. In every collision, every orbit, every
+    explosion, certain numbers refuse to change — momentum, energy, angular momentum come out of the
+    wreckage exactly as they went in, to the last decimal, no exceptions ever observed. For centuries
+    these conservation laws were treated as brute facts, accounting rules the universe happened to
+    follow. Then, in 1918, Emmy Noether proved they are not facts at all — they are <em>shadows</em>.
+    <em>Every conservation law is the shadow of a symmetry.</em> Momentum is conserved because the
+    laws of physics do not care <em>where</em> you are. Angular momentum, because they do not care
+    <em>which way</em> you face. Energy, because they do not care <em>when</em> it is. Two ideas that
+    look unrelated — &ldquo;a change that changes nothing&rdquo; and &ldquo;a number that never
+    changes&rdquo; — are one idea seen from two sides. Below you will hold both sides at once: first
+    learn what a symmetry actually is, then watch the conserved numbers hold, and then — the part no
+    textbook lets you do — <em>break each symmetry with a switch</em> and watch its paired quantity,
+    and only its paired quantity, spring a leak.</p>
+  <nav class="toc">
+    <a href="#s1">01 A change that changes nothing</a><a href="#s2">02 Smooth vs. clicky</a>
+    <a href="#s3">03 The stubborn numbers</a><a href="#s4">04 The bridge</a>
+    <a href="#s5">05 The trick travels</a><a href="#s6">06 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 SYMMETRY ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / INVARIANCE</div>
+  <h2>A symmetry is a change that changes nothing. That definition is the whole subject.</h2>
+  <p class="thesis">Forget mirrors and butterflies for a moment. To a physicist, a symmetry is a
+    precise, almost bureaucratic thing: a <em>transformation</em> — rotate it, slide it, flip it —
+    after which the object is indistinguishable from before. Turn a square a quarter turn and no
+    measurement in the world can tell you it was touched. Turn it 10&deg; and the corners betray you
+    instantly. The square doesn't &ldquo;look symmetric&rdquo;; it <em>is invariant under</em> exactly
+    eight transformations, and under no others. Symmetry is not a vibe. It is a list.</p>
+
+  <p class="body">Below, a shape and a dial. Turn the dial and the ghost of the rotated shape is laid
+    over the original; the readout measures the actual mismatch between them — the average distance
+    from the rotated outline to the true one, computed point by point. When that mismatch hits zero,
+    you have found a symmetry: a change the shape cannot feel. Try the mirror flip too, and try the
+    blob, which has none at all. Every shape carries its own private list of undetectable changes.</p>
+
+  <div class="inst">
+    <p class="hint">Turn the dial until the ghost vanishes into the original. Zero mismatch = a symmetry.</p>
+    <canvas id="c1" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b1sq" class="on">Square</button>
+      <button id="b1tr">Triangle</button>
+      <button id="b1hx">Hexagon</button>
+      <button id="b1ci">Circle</button>
+      <button id="b1bl">Blob</button>
+      <button id="b1rf">+ Mirror flip</button>
+      <div class="ctrl" style="flex:1;min-width:200px"><label>Rotation <output id="o1a">0&deg;</output></label>
+        <input type="range" id="r1a" min="0" max="360" value="0"></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>Define symmetry as invariance under a transformation, and it becomes something you can test, count, and break.</b>
+    <span class="why">This is the move that turned symmetry from decoration into machinery. Once a
+    symmetry is a checkable statement — &ldquo;apply this change, measure, get the same answer&rdquo;
+    — you can ask it about anything: a crystal, an equation, a law of nature. The rest of this course
+    is what happened when physicists asked it about the laws themselves.</span></div>
+</section>
+
+<!-- ============ 02 CONTINUOUS ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / CONTINUOUS VS. DISCRETE</div>
+  <h2>A square's symmetries click. A circle's flow. The flowing kind is where the treasure is.</h2>
+  <p class="thesis">List the rotations a square cannot feel: 90&deg;, 180&deg;, 270&deg;, 360&deg;.
+    Four clicks, nothing in between — a <em>discrete</em> symmetry. Now ask the circle. Every angle
+    works. Not four, not four million: a smooth, unbroken continuum of undetectable turns, including
+    turns as small as you please. That is a <em>continuous</em> symmetry, and the difference is not
+    cosmetic. A continuous symmetry can be applied <em>a little bit at a time</em> — and anything you
+    can do infinitesimally, calculus can get its hands on. Noether's theorem is a theorem about
+    exactly these: it eats a continuous symmetry and produces a conserved quantity. The clicky kind,
+    for all its beauty, produces none.</p>
+
+  <p class="body">Here is the mismatch from section 01 turned into a graph: for each shape, the
+    measured mismatch at every rotation angle from 0&deg; to 360&deg;. The square's curve dives to
+    zero at exactly four points — four isolated clicks. The hexagon manages six. The circle's curve
+    is zero <em>everywhere</em>: a valley with no walls, a symmetry you can slide along. Every zero
+    is computed, not drawn; the machine simply tried every angle and measured.</p>
+
+  <div class="inst">
+    <p class="hint">Mismatch vs. rotation angle, measured for all three shapes. Zeros are symmetries.</p>
+    <canvas id="c2" class="sim" height="300"></canvas>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>Continuous symmetries can be applied infinitesimally — and that is what makes them generative.</b>
+    <span class="why">A quarter-turn is a fact; a <em>rate</em> of turning is a handle. Because a
+    continuous symmetry has arbitrarily small versions, it defines a direction of change along which
+    nothing changes — and in mechanics, a direction along which nothing changes is precisely the
+    recipe for a quantity with no reason to move. That sentence, made rigorous, is Noether's
+    theorem.</span></div>
+</section>
+
+<!-- ============ 03 CONSERVATION ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / THE LEDGER</div>
+  <h2>Watch two bodies swing through a gravitational dance. Three numbers refuse to move.</h2>
+  <p class="thesis">Before the bridge, see the other bank. Below, two bodies orbit under their mutual
+    gravity — a genuinely chaotic-looking, ever-changing waltz. Positions change, velocities change,
+    the distance between them stretches and snaps back. And yet: add up all the momentum, all the
+    angular momentum, all the energy, at any instant you like, and the totals sit still. Not
+    approximately — the readout prints the live totals, recomputed from the raw positions and
+    velocities every frame, along with the largest deviation they have ever shown since you pressed
+    reset. Everything about this system changes except three numbers.</p>
+
+  <p class="body">This is what a conservation law feels like from inside: not a decree, just an eerie
+    stillness in the arithmetic. The individual bodies trade momentum violently — one slows, the
+    other whips around — but the trades always cancel to the decimal. Energy sloshes between motion
+    (kinetic) and configuration (potential) and the sum never wavers. Nothing in the simulation
+    &ldquo;enforces&rdquo; these totals; the code only pushes each body with gravity, step by step.
+    The stillness <em>emerges</em>. The question this course exists to answer is: why?</p>
+
+  <div class="inst">
+    <p class="hint">The dance never repeats. The totals never move. Both statements are being measured.</p>
+    <canvas id="c3" class="sim" height="360"></canvas>
+    <div class="btnrow">
+      <button id="b3run" class="on">Pause</button>
+      <button id="b3rst">Reset</button>
+      <div class="ctrl" style="flex:1;min-width:200px"><label>Launch speed <output id="o3v">0.70</output></label>
+        <input type="range" id="r3v" min="45" max="95" value="70"></div>
+    </div>
+    <div class="readout" id="c3r"></div>
+  </div>
+
+  <div class="rule"><b>A conserved quantity is a number the dynamics cannot touch, no matter how wild the motion.</b>
+    <span class="why">Conservation laws are physics' most reliable facts — more reliable than any
+    particular force law, because they survive even when the details are unknown. Before you can
+    compute a single trajectory of a collision, you already know what the totals must be afterward.
+    They are the constraints the universe never waives. What earns a number that immunity is the
+    subject of the next section.</span></div>
+</section>
+
+<!-- ============ 04 THE BRIDGE ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / NOETHER'S BRIDGE</div>
+  <h2>Break a symmetry, and its paired number — and only its paired number — starts to leak.</h2>
+  <p class="thesis">Here is the theorem, stated the way Noether meant it. If the laws governing a
+    system are unchanged by sliding the whole system through space — if <em>where</em> doesn't matter
+    — then total momentum is conserved. If they are unchanged by rotating it — if <em>which way</em>
+    doesn't matter — angular momentum is conserved. If they are unchanged by waiting — if
+    <em>when</em> doesn't matter — energy is conserved. Each continuous symmetry of the laws buys
+    exactly one conserved quantity. And the proof cuts both ways: <em>remove</em> the symmetry, and
+    the theorem's protection lapses for that quantity — and for no other.</p>
+
+  <p class="body">Below, two bodies joined by a spring, floating in empty space. The spring only
+    cares about the <em>separation</em> between them — not where the pair is, not which way it's
+    turned, not what time it is. All three symmetries hold, so all three numbers are conserved; the
+    ledger shows it. Now break the symmetries one at a time. <b style="color:var(--ink)">Pin it to a
+    place</b>: anchor the pair to a fixed post, so space is no longer uniform — position now matters.
+    Watch momentum leak while angular momentum and energy hold firm (the post is round and steady, so
+    the other two symmetries survive). <b style="color:var(--ink)">Give the place a grain</b>: make
+    the post's pull stronger east&ndash;west than north&ndash;south, so direction now matters too —
+    and angular momentum joins the leak. <b style="color:var(--ink)">Make it breathe</b>: let the
+    post's strength pulse in time, so <em>when</em> matters — and now it is energy that bleeds, while
+    angular momentum (the pulsing post is still round) snaps back to conserved. The pairing is not a
+    metaphor. It is a switchboard.</p>
+
+  <div class="inst">
+    <p class="hint">One switch per symmetry. Watch which column of the ledger springs a leak.</p>
+    <canvas id="c4" class="sim" height="360"></canvas>
+    <div class="btnrow">
+      <button id="b4a" class="on">Free space — all symmetric</button>
+      <button id="b4b">Pin it to a place</button>
+      <button id="b4c">Give the place a grain</button>
+      <button id="b4d">Make it breathe in time</button>
+      <button id="b4rst">Reset</button>
+    </div>
+    <div class="readout" id="c4r"></div>
+  </div>
+
+  <div class="rule"><b>Symmetric &rArr; conserved. Broken &rArr; leaks. One symmetry, one quantity, no exceptions.</b>
+    <span class="why">This is why momentum conservation is not an extra law on top of mechanics — it
+    <em>is</em> the uniformity of space, wearing numbers. When you see a conserved quantity fail, you
+    have not caught nature cheating; you have discovered that some symmetry you assumed was never
+    there. Energy is not conserved in an expanding universe for exactly this reason: cosmic time is
+    not translation-symmetric, and Noether's protection lapses right on schedule.</span></div>
+</section>
+
+<!-- ============ 05 TRANSFER ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / THE TRICK TRAVELS</div>
+  <h2>Invariants are how you prove impossibility — in physics, in games, in anything with rules.</h2>
+  <p class="thesis">Strip Noether's insight of its physics and a general-purpose weapon remains:
+    <em>find something the allowed moves cannot change, and you know the future before exploring
+    it.</em> Mathematicians call it an invariant argument. If every legal move preserves some
+    quantity, then no sequence of moves — not a thousand, not a billion, not the cleverest ever
+    devised — can connect two states where that quantity differs. You don't have to search the maze.
+    You read one number and close the case.</p>
+
+  <p class="body">Try it. Twelve coins; the only legal move is to tap a coin, which flips <em>it and
+    its right-hand neighbor together</em> — always exactly two coins. Two flips can change the number
+    of tails by +2, &minus;2, or 0… so the count of tails can never change between even and odd. Its
+    <em>parity</em> is invariant under every legal move, the way momentum is invariant under every
+    collision. So: if the board starts with an odd number of tails, the all-heads board — zero tails,
+    an even number — is unreachable. Forever. The readout computes the parity live and issues the
+    verdict; scramble it both ways and try to beat the theorem.</p>
+
+  <div class="inst">
+    <p class="hint">Tap a coin: it and its right neighbor flip together. Goal: all heads. Parity decides.</p>
+    <canvas id="c5" class="sim" height="200"></canvas>
+    <div class="btnrow">
+      <button id="b5evn">Scramble (even tails)</button>
+      <button id="b5odd">Scramble (odd tails)</button>
+      <button id="b5rst">All heads</button>
+    </div>
+    <div class="readout" id="c5r"></div>
+  </div>
+
+  <div class="rule"><b>To know what can never happen, don't search the moves — find what the moves preserve.</b>
+    <span class="why">This is the same logic that forbids perpetual motion (no process can change
+    total energy), that told particle physicists which decays would never be seen (each unbroken
+    symmetry of the fields vetoes its own list), and that cracks puzzles from the 15-puzzle to
+    peg solitaire. An invariant converts an infinite search into a single measurement. That is the
+    most leverage per fact of anything in mathematics.</span></div>
+</section>
+
+<!-- ============ 06 PRACTICE ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / CARRYING IT OUT</div>
+  <h2>What to do the next time you meet a number that refuses to change.</h2>
+  <p class="thesis">Noether's theorem is less a result than a pair of glasses. Once worn, every
+    conservation law looks like a symmetry in disguise and every symmetry looks like a promissory
+    note for a conserved quantity. A few reflexes come with the glasses.</p>
+
+  <p class="body"><b style="color:var(--ink)">When something is conserved, ask what symmetry protects
+    it.</b> A total that holds through arbitrary turmoil is never a coincidence; it is a sign the
+    rules are indifferent to something — a place, a direction, a moment, a phase, a labeling. Find
+    the indifference and you understand the conservation instead of merely observing it. Charge
+    conservation, it turns out, is the shadow of a symmetry too — an invariance of the quantum phase
+    — found with exactly this move.</p>
+
+  <p class="body"><b style="color:var(--ink)">To change a conserved quantity, don't push harder —
+    break the symmetry.</b> No clever internal rearrangement will ever alter a protected total; that
+    is what protected means. A rocket cannot change its total momentum by any motion of its parts —
+    it must throw mass away and split the ledger. If a quantity you need to move refuses to, stop
+    optimizing within the rules and ask which symmetry of the situation you are allowed to
+    destroy.</p>
+
+  <p class="body"><b style="color:var(--ink)">When a conservation law fails, hunt the broken symmetry
+    — the leak has a shape.</b> Momentum leaking? Something about <em>position</em> matters that you
+    didn't model — a wall, a field, a post. Energy leaking? Something is <em>time-dependent</em> — a
+    pump, a drive, a changing environment. The pairing runs in reverse: the identity of the leaking
+    quantity tells you which symmetry to interrogate. Engineers use this daily without the name;
+    now you have the name.</p>
+
+  <p class="body"><b style="color:var(--ink)">When facing any system of rules, look for what the
+    moves cannot touch.</b> Before searching a problem's states — a puzzle, a protocol, a market, a
+    codebase migration — ask what every legal step preserves. An invariant found early converts
+    &ldquo;is this reachable?&rdquo; from an expedition into a glance, and its absence is
+    information too: if nothing is invariant, anything can happen, and you should plan for that.</p>
+
+  <div class="rule"><b>Conservation is not a rule about things. It is a symmetry of the rules, seen sideways.</b>
+    <span class="why">You came in knowing that energy is conserved; you leave knowing <em>why</em> —
+    and the why is stranger and better than the fact. The universe keeps its books not because
+    anything counts, but because the laws cannot tell here from there, now from then, this way from
+    that. Every uniformity of the world is quietly minting an unbreakable number. Physicists hunt
+    symmetries first because symmetries are where the laws keep their promises.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #3BE8B03D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#3BE8B0;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../horizons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #3BE8B01F"><span style="color:#5BC8E8">Horizons</span><span style="opacity:.62"> &mdash; symmetries of spacetime</span></a>
+    <a href="../invariants/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #3BE8B01F"><span style="color:#E5B457">Invariants</span><span style="opacity:.62"> &mdash; the reason things hold</span></a>
+    <a href="../overtone/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #3BE8B01F"><span style="color:#FF5C8A">Overtone</span><span style="opacity:.62"> &mdash; the shapes that keep their shape</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #3BE8B01F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; what the books must balance</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #3BE8B01F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; order breaks a symmetry</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#3BE8B0">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Mirror</b> — a course on symmetry and conservation, in
+  an open collection of interactive explanations. Sources &amp; further wonder: Emmy Noether,
+  &ldquo;Invariante Variationsprobleme&rdquo; (G&ouml;ttinger Nachrichten, 1918) — the theorem
+  pairing every continuous symmetry of the action with a conserved quantity; Richard Feynman's
+  <em>The Character of Physical Law</em>, ch. 4, on symmetry as the deepest fact; Dwight E. Neuenschwander,
+  <em>Emmy Noether's Wonderful Theorem</em> (2011); and Hermann Weyl's <em>Symmetry</em> (1952).
+  Every number here is measured, not scripted: the mismatches in 01&ndash;02 are computed
+  point-by-point from the transformed outlines, and the momentum, angular momentum, and energy
+  ledgers in 03&ndash;04 are recomputed each frame from the raw positions and velocities — they hold,
+  and leak, on their own.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+
+// ---- shared shape machinery (01 & 02) ----
+// shapes are polygons (unit scale), sampled uniformly by arc length
+function ngon(n,rot){ var v=[],i; rot=rot||0; for(i=0;i<n;i++){var a=rot+i/n*2*Math.PI; v.push([Math.cos(a),Math.sin(a)]);} return v; }
+var SHAPES={
+  sq:{name:'square', v:ngon(4,Math.PI/4)},
+  tr:{name:'triangle', v:ngon(3,-Math.PI/2)},
+  hx:{name:'hexagon', v:ngon(6,0)},
+  ci:{name:'circle', v:ngon(90,0)},
+  bl:{name:'blob', v:(function(){var v=[],rs=[1,.62,.95,.5,1.05,.72,.88,.58,1.1,.66,.8,.94],i;
+      for(i=0;i<12;i++){var a=i/12*2*Math.PI; v.push([rs[i]*Math.cos(a),rs[i]*Math.sin(a)]);} return v;})()}
+};
+function perim(v){var p=0,i,n=v.length; for(i=0;i<n;i++){var a=v[i],b=v[(i+1)%n]; p+=Math.hypot(b[0]-a[0],b[1]-a[1]);} return p;}
+function sampleBoundary(v,M){ // M points uniform by arc length
+  var n=v.length, total=perim(v), step=total/M, out=[], acc=0, i=0, t=0;
+  var a=v[0], b=v[1%n], seg=Math.hypot(b[0]-a[0],b[1]-a[1]), pos=0;
+  for(var k=0;k<M;k++){
+    var target=k*step;
+    while(pos+seg<target){ pos+=seg; i++; a=v[i%n]; b=v[(i+1)%n]; seg=Math.hypot(b[0]-a[0],b[1]-a[1]); }
+    var f=seg>0?(target-pos)/seg:0;
+    out.push([a[0]+f*(b[0]-a[0]), a[1]+f*(b[1]-a[1])]);
+  }
+  return out;
+}
+function distToSeg(p,a,b){
+  var dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;
+  var t=L2>0?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0; t=Math.max(0,Math.min(1,t));
+  var qx=a[0]+t*dx,qy=a[1]+t*dy; return Math.hypot(p[0]-qx,p[1]-qy);
+}
+function distToPoly(p,v){ var d=1e9,n=v.length,i; for(i=0;i<n;i++){var e=distToSeg(p,v[i],v[(i+1)%n]); if(e<d)d=e;} return d; }
+// mean distance from transformed samples of shape to its own outline
+function mismatch(shape,ang,flip){
+  var s=Math.sin(ang),c=Math.cos(ang), pts=shape.samp, v=shape.v, sum=0, i, M=pts.length;
+  for(i=0;i<M;i++){
+    var x=pts[i][0],y=pts[i][1];
+    if(flip) x=-x;
+    var tx=c*x-s*y, ty=s*x+c*y;
+    sum+=distToPoly([tx,ty],v);
+  }
+  return sum/M; // in units of the ~unit radius
+}
+for(var _k in SHAPES){ SHAPES[_k].samp=sampleBoundary(SHAPES[_k].v,200); }
+var TOL=0.004; // mean distance below 0.4% of radius counts as invariant
+
+// ============ 01 SYMMETRY DETECTOR ============
+(function(){
+  var cv=R('c1'), ra=R('r1a'), oa=R('o1a'), out=R('c1r');
+  var btns={sq:R('b1sq'),tr:R('b1tr'),hx:R('b1hx'),ci:R('b1ci'),bl:R('b1bl')};
+  var brf=R('b1rf'), cur='sq', flip=false;
+  function drawPoly(g,v,cx,cy,sc,ang,flip,stroke,width){
+    g.strokeStyle=stroke; g.lineWidth=width; g.beginPath();
+    var s=Math.sin(ang),c=Math.cos(ang),n=v.length;
+    for(var i=0;i<=n;i++){
+      var x=v[i%n][0],y=v[i%n][1]; if(flip)x=-x;
+      var tx=c*x-s*y, ty=s*x+c*y;
+      var px=cx+tx*sc, py=cy-ty*sc;
+      (i?g.lineTo(px,py):g.moveTo(px,py));
+    }
+    g.stroke();
+  }
+  function draw(){
+    var g=fit(cv,320), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var deg=+ra.value, ang=deg*Math.PI/180;
+    oa.textContent=deg+'°';
+    var sh=SHAPES[cur], cx=W/2, cy=H/2, sc=Math.min(W,H)*0.36;
+    // faint axes
+    g.strokeStyle='#16241f'; g.lineWidth=1; g.beginPath();
+    g.moveTo(cx,18); g.lineTo(cx,H-18); g.moveTo(cx-sc*1.3,cy); g.lineTo(cx+sc*1.3,cy); g.stroke();
+    // original
+    drawPoly(g,sh.v,cx,cy,sc,0,false,'rgba(132,152,142,.55)',1.5);
+    // transformed ghost
+    var m=mismatch(sh,ang,flip), inv=m<TOL;
+    drawPoly(g,sh.v,cx,cy,sc,ang,flip,inv?'#3BE8B0':'#FF6FA5',2);
+    g.fillStyle='#5c6e66'; g.font='10px ui-monospace,monospace';
+    g.fillText('grey: original — colored: after the transformation',12,H-12);
+    out.innerHTML='<b>'+sh.name+'</b>'+(flip?' + mirror':'')+' rotated <b>'+deg+'&deg;</b> &nbsp; '+
+      'measured mismatch = <b class="'+(inv?'ac':'rs')+'">'+(m).toFixed(4)+'</b> (mean offset, in radii)'+
+      ' &nbsp;&rarr;&nbsp; '+(inv?'<b class="ac">INVARIANT — this change is a symmetry</b>':'<b class="rs">detectable — not a symmetry</b>')+
+      '<br><span style="color:#5c6e66">'+(cur==='ci'?'Every angle you try will pass. That totality is the point of the next section.':
+      cur==='bl'?'Nothing will pass (except 360&deg;'+(flip?', and no flip helps':'')+'). A shape with no symmetries keeps no secrets.':
+      'Hunt for the angles where the mismatch collapses to zero.')+'</span>';
+  }
+  function pick(k){ cur=k; for(var b in btns) btns[b].classList.remove('on'); btns[k].classList.add('on'); draw(); }
+  for(var k in btns)(function(k){ btns[k].addEventListener('click',function(){pick(k);}); })(k);
+  brf.addEventListener('click',function(){ flip=!flip; brf.classList.toggle('on',flip); draw(); });
+  ra.addEventListener('input',draw);
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 02 MISMATCH CURVES ============
+(function(){
+  var cv=R('c2'), out=R('c2r');
+  var list=[['sq','#A98BF5'],['hx','#F2C14E'],['ci','#3BE8B0']];
+  var STEP=3, curves=null;
+  function compute(){
+    curves={};
+    for(var j=0;j<list.length;j++){
+      var key=list[j][0], sh=SHAPES[key], arr=[];
+      for(var d=0;d<=360;d+=STEP) arr.push(mismatch(sh,d*Math.PI/180,false));
+      curves[key]=arr;
+    }
+  }
+  function draw(){
+    if(!curves) compute();
+    var g=fit(cv,300), W=cv.width, H=cv.height, m=34;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#16241f'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    var ymax=0.35;
+    var PX=function(d){return m+d/360*(W-2*m);}, PY=function(v){return H-m-Math.min(v,ymax)/ymax*(H-2*m);};
+    // tolerance line
+    g.strokeStyle='rgba(132,152,142,.35)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(m,PY(TOL)); g.lineTo(W-m,PY(TOL)); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#5c6e66'; g.font='10px ui-monospace,monospace';
+    g.fillText('invariance threshold',m+6,PY(TOL)-5);
+    g.fillText('0°',m-4,H-m+14); g.fillText('180°',PX(180)-12,H-m+14); g.fillText('360°',W-m-22,H-m+14);
+    g.fillText('mismatch ↑',m+4,m+14);
+    var counts={};
+    for(var j=0;j<list.length;j++){
+      var key=list[j][0], col=list[j][1], arr=curves[key], nz=0;
+      g.strokeStyle=col; g.lineWidth=key==='ci'?2.2:1.6; g.beginPath();
+      for(var i=0;i<arr.length;i++){
+        var d=i*STEP; if(arr[i]<TOL && d<360) nz++;
+        var px=PX(d), py=PY(arr[i]); (i?g.lineTo(px,py):g.moveTo(px,py));
+      }
+      g.stroke(); counts[key]=nz;
+    }
+    var total=Math.floor(360/STEP);
+    out.innerHTML='Angles tested per shape: <b>'+total+'</b> (every '+STEP+'&deg;, 0&ndash;357&deg;) &nbsp; angles that pass: '+
+      '<span class="vi">square '+counts.sq+'</span> &middot; <span class="am">hexagon '+counts.hx+'</span> &middot; <span class="ac">circle '+counts.ci+' — all of them</span>'+
+      '<br><span style="color:#5c6e66">The square and hexagon have isolated clicks (4-fold, 6-fold). The circle&rsquo;s curve never leaves the floor: '+
+      'a continuous family of symmetries, including turns as small as you please. Only that kind feeds Noether&rsquo;s machine.</span>';
+  }
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 03 TWO-BODY ORBIT LEDGER ============
+(function(){
+  var cv=R('c3'), out=R('c3r'), brun=R('b3run'), brst=R('b3rst'), rv=R('r3v'), ov=R('o3v');
+  var G=1, m1=1, m2=2, EPS2=0.003;
+  var S=null, P0,L0,E0, dP,dL,dE, trail, timer=null, running=true, t=0;
+  function accel(s){
+    var dx=s.x2-s.x1, dy=s.y2-s.y1, r2=dx*dx+dy*dy+EPS2, r=Math.sqrt(r2), f=G/(r2*r);
+    return {ax1:f*m2*dx, ay1:f*m2*dy, ax2:-f*m1*dx, ay2:-f*m1*dy};
+  }
+  function totals(s){
+    var px=m1*s.vx1+m2*s.vx2, py=m1*s.vy1+m2*s.vy2;
+    var L=m1*(s.x1*s.vy1-s.y1*s.vx1)+m2*(s.x2*s.vy2-s.y2*s.vx2);
+    var ke=0.5*m1*(s.vx1*s.vx1+s.vy1*s.vy1)+0.5*m2*(s.vx2*s.vx2+s.vy2*s.vy2);
+    var dx=s.x2-s.x1, dy=s.y2-s.y1, r=Math.sqrt(dx*dx+dy*dy+EPS2);
+    return {px:px,py:py,L:L,E:ke-G*m1*m2/r};
+  }
+  function reset(){
+    var v=+rv.value/100; ov.textContent=v.toFixed(2);
+    S={x1:-1.2,y1:0, x2:0.6,y2:0, vx1:0,vy1:v, vx2:0,vy2:-v*m1/m2};
+    var T=totals(S); P0=[T.px,T.py]; L0=T.L; E0=T.E; dP=0;dL=0;dE=0; t=0;
+    trail=[[],[]];
+  }
+  function step(){
+    var dt=0.004, a=accel(S);
+    for(var k=0;k<10;k++){
+      S.vx1+=0.5*dt*a.ax1; S.vy1+=0.5*dt*a.ay1; S.vx2+=0.5*dt*a.ax2; S.vy2+=0.5*dt*a.ay2;
+      S.x1+=dt*S.vx1; S.y1+=dt*S.vy1; S.x2+=dt*S.vx2; S.y2+=dt*S.vy2;
+      a=accel(S);
+      S.vx1+=0.5*dt*a.ax1; S.vy1+=0.5*dt*a.ay1; S.vx2+=0.5*dt*a.ax2; S.vy2+=0.5*dt*a.ay2;
+      t+=dt;
+    }
+    trail[0].push([S.x1,S.y1]); trail[1].push([S.x2,S.y2]);
+    if(trail[0].length>900){trail[0].shift();trail[1].shift();}
+  }
+  function draw(){
+    var g=fit(cv,360), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var sc=Math.min(W,H)/4.4, cx=W/2, cy=H/2;
+    var PX=function(x){return cx+x*sc;}, PY=function(y){return cy-y*sc;};
+    g.strokeStyle='#16241f'; g.strokeRect(8,8,W-16,H-16);
+    var cols=['#F2C14E','#5FD0E8'];
+    for(var b=0;b<2;b++){
+      g.strokeStyle=b?'rgba(95,208,232,.35)':'rgba(242,193,78,.35)'; g.lineWidth=1; g.beginPath();
+      for(var i=0;i<trail[b].length;i++){var p=trail[b][i];(i?g.lineTo(PX(p[0]),PY(p[1])):g.moveTo(PX(p[0]),PY(p[1])));}
+      g.stroke();
+    }
+    g.fillStyle=cols[0]; g.beginPath(); g.arc(PX(S.x1),PY(S.y1),5,0,7); g.fill();
+    g.fillStyle=cols[1]; g.beginPath(); g.arc(PX(S.x2),PY(S.y2),7,0,7); g.fill();
+    var T=totals(S);
+    var ep=Math.hypot(T.px-P0[0],T.py-P0[1]), el=Math.abs(T.L-L0), ee=Math.abs((T.E-E0)/E0);
+    if(ep>dP)dP=ep; if(el>dL)dL=el; if(ee>dE)dE=ee;
+    out.innerHTML=
+      'momentum P = (<b class="ac">'+T.px.toFixed(4)+'</b>, <b class="ac">'+T.py.toFixed(4)+'</b>)'+
+      ' &nbsp; ang. momentum L = <b class="vi">'+T.L.toFixed(4)+'</b>'+
+      ' &nbsp; energy E = <b class="am">'+T.E.toFixed(4)+'</b> &nbsp; t = '+t.toFixed(0)+
+      '<br>worst wobble ever seen: &Delta;P <b>'+dP.toExponential(1)+'</b> &nbsp; &Delta;L <b>'+dL.toExponential(1)+'</b>'+
+      ' &nbsp; &Delta;E/E <b>'+dE.toExponential(1)+'</b>'+
+      ' &nbsp;&mdash; <span style="color:#5c6e66">recomputed every frame from raw positions &amp; velocities; nothing pins them.</span>';
+  }
+  function tick(){ if(running){ step(); } draw(); }
+  reset();
+  timer=setInterval(tick,33);
+  brun.addEventListener('click',function(){ running=!running; brun.textContent=running?'Pause':'Run'; brun.classList.toggle('on',running); });
+  brst.addEventListener('click',function(){ reset(); draw(); });
+  rv.addEventListener('input',function(){ reset(); draw(); });
+  window.addEventListener('resize',draw);
+})();
+
+// ============ 04 THE BRIDGE — BREAK A SYMMETRY ============
+(function(){
+  var cv=R('c4'), out=R('c4r');
+  var btns=[R('b4a'),R('b4b'),R('b4c'),R('b4d')], brst=R('b4rst');
+  var MODES=[
+    {name:'free space', kap:0, qx:1, qy:1, pulse:0,
+     tell:'No external field at all. Where, which way, and when are all irrelevant to the spring — every column holds.'},
+    {name:'pinned to a place', kap:0.6, qx:1, qy:1, pulse:0,
+     tell:'A round, steady post at the origin. Position now matters &rarr; momentum leaks. Direction and time still don&rsquo;t &rarr; L and E hold.'},
+    {name:'place with a grain', kap:0.6, qx:1.6, qy:0.45, pulse:0,
+     tell:'The post pulls harder east&ndash;west than north&ndash;south. Direction now matters too &rarr; angular momentum joins the leak. Time still doesn&rsquo;t &rarr; E holds.'},
+    {name:'breathing in time', kap:0.6, qx:1, qy:1, pulse:0.7,
+     tell:'The post is round again but its strength pulses. When now matters &rarr; energy leaks. The post is still round &rarr; L is conserved again.'}
+  ];
+  var mode=0, S, t, P0,L0,E0, dP,dL,dE, trail, timer;
+  var KI=1.5, L0S=0.8, OM=1.1; // internal spring, rest length, pulse freq
+  function kap(tt){ var md=MODES[mode]; return md.kap*(1+md.pulse*Math.sin(OM*tt)); }
+  function accel(s,tt){
+    var md=MODES[mode], k=kap(tt);
+    var dx=s.x2-s.x1, dy=s.y2-s.y1, d=Math.hypot(dx,dy)||1e-9;
+    var f=KI*(d-L0S)/d; // internal spring (per unit mass, m=1)
+    return {
+      ax1: f*dx - k*md.qx*s.x1, ay1: f*dy - k*md.qy*s.y1,
+      ax2:-f*dx - k*md.qx*s.x2, ay2:-f*dy - k*md.qy*s.y2
+    };
+  }
+  function totals(s,tt){
+    var md=MODES[mode], k=kap(tt);
+    var px=s.vx1+s.vx2, py=s.vy1+s.vy2;
+    var L=(s.x1*s.vy1-s.y1*s.vx1)+(s.x2*s.vy2-s.y2*s.vx2);
+    var dx=s.x2-s.x1, dy=s.y2-s.y1, d=Math.hypot(dx,dy);
+    var ke=0.5*(s.vx1*s.vx1+s.vy1*s.vy1+s.vx2*s.vx2+s.vy2*s.vy2);
+    var vint=0.5*KI*(d-L0S)*(d-L0S);
+    var vext=0.5*k*(md.qx*(s.x1*s.x1+s.x2*s.x2)+md.qy*(s.y1*s.y1+s.y2*s.y2));
+    return {px:px,py:py,L:L,E:ke+vint+vext};
+  }
+  function reset(){
+    // NOTE: the pair must NOT sit antisymmetrically about the origin (x2=-x1, v2=-v1),
+    // or the external post's forces cancel exactly and momentum is conserved by that
+    // accident — hiding the very leak this section exists to show. Net P starts at zero
+    // (so free space doesn't drift off-screen) but the centre of mass is off-origin.
+    S={x1:-0.05,y1:0.60, x2:1.05,y2:0.40, vx1:0.20,vy1:0.38, vx2:-0.20,vy2:-0.38};
+    t=0; var T=totals(S,0); P0=[T.px,T.py]; L0=T.L; E0=T.E; dP=0;dL=0;dE=0; trail=[[],[]];
+  }
+  function step(){
+    var dt=0.006, a=accel(S,t);
+    for(var k=0;k<6;k++){
+      S.vx1+=0.5*dt*a.ax1; S.vy1+=0.5*dt*a.ay1; S.vx2+=0.5*dt*a.ax2; S.vy2+=0.5*dt*a.ay2;
+      S.x1+=dt*S.vx1; S.y1+=dt*S.vy1; S.x2+=dt*S.vx2; S.y2+=dt*S.vy2;
+      t+=dt; a=accel(S,t);
+      S.vx1+=0.5*dt*a.ax1; S.vy1+=0.5*dt*a.ay1; S.vx2+=0.5*dt*a.ax2; S.vy2+=0.5*dt*a.ay2;
+    }
+    trail[0].push([S.x1,S.y1]); trail[1].push([S.x2,S.y2]);
+    if(trail[0].length>700){trail[0].shift();trail[1].shift();}
+  }
+  function stat(v,thr){ return v<thr ? '<b class="ac">held ('+v.toExponential(1)+')</b>' : '<b class="rs">LEAKING ('+v.toFixed(3)+')</b>'; }
+  function draw(){
+    var g=fit(cv,360), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var md=MODES[mode];
+    var sc=Math.min(W,H)/4.2, cx=W/2, cy=H/2;
+    var PX=function(x){return cx+x*sc;}, PY=function(y){return cy-y*sc;};
+    g.strokeStyle='#16241f'; g.strokeRect(8,8,W-16,H-16);
+    // the post (external field), drawn as contour ellipses
+    if(md.kap>0){
+      var k=kap(t), br=0.55+0.25*Math.sin(OM*t)*md.pulse;
+      g.strokeStyle='rgba(255,111,165,.30)'; g.lineWidth=1;
+      for(var c=1;c<=3;c++){
+        g.beginPath();
+        g.ellipse(cx,cy, c*0.42*sc/Math.sqrt(md.qx)*(md.pulse?br+0.45:1), c*0.42*sc/Math.sqrt(md.qy)*(md.pulse?br+0.45:1), 0, 0, 7);
+        g.stroke();
+      }
+      g.fillStyle='#FF6FA5'; g.beginPath(); g.arc(cx,cy,3,0,7); g.fill();
+    }
+    // trails
+    g.strokeStyle='rgba(242,193,78,.35)'; g.lineWidth=1; g.beginPath();
+    for(var i=0;i<trail[0].length;i++){var p=trail[0][i];(i?g.lineTo(PX(p[0]),PY(p[1])):g.moveTo(PX(p[0]),PY(p[1])));}
+    g.stroke();
+    g.strokeStyle='rgba(95,208,232,.35)'; g.beginPath();
+    for(i=0;i<trail[1].length;i++){p=trail[1][i];(i?g.lineTo(PX(p[0]),PY(p[1])):g.moveTo(PX(p[0]),PY(p[1])));}
+    g.stroke();
+    // spring
+    g.strokeStyle='rgba(132,152,142,.5)'; g.beginPath(); g.moveTo(PX(S.x1),PY(S.y1)); g.lineTo(PX(S.x2),PY(S.y2)); g.stroke();
+    g.fillStyle='#F2C14E'; g.beginPath(); g.arc(PX(S.x1),PY(S.y1),5,0,7); g.fill();
+    g.fillStyle='#5FD0E8'; g.beginPath(); g.arc(PX(S.x2),PY(S.y2),5,0,7); g.fill();
+    var T=totals(S,t);
+    var ep=Math.hypot(T.px-P0[0],T.py-P0[1]), el=Math.abs(T.L-L0), ee=Math.abs((T.E-E0)/(Math.abs(E0)||1));
+    if(ep>dP)dP=ep; if(el>dL)dL=el; if(ee>dE)dE=ee;
+    out.innerHTML='<b>'+md.name+'</b> &nbsp; t = '+t.toFixed(0)+
+      '<br>where &harr; momentum: '+stat(dP,0.02)+
+      ' &nbsp; which way &harr; ang. mom.: '+stat(dL,0.02)+
+      ' &nbsp; when &harr; energy: '+stat(dE,0.02)+
+      '<br><span style="color:#5c6e66">'+md.tell+'</span>';
+  }
+  function pick(m){ mode=m; for(var i=0;i<4;i++) btns[i].classList.toggle('on',i===m); reset(); }
+  for(var i=0;i<4;i++)(function(i){ btns[i].addEventListener('click',function(){pick(i);}); })(i);
+  brst.addEventListener('click',function(){ reset(); });
+  reset();
+  timer=setInterval(function(){ step(); draw(); },33);
+  window.addEventListener('resize',draw);
+})();
+
+// ============ 05 PARITY COINS ============
+(function(){
+  var cv=R('c5'), out=R('c5r');
+  var N=12, coins=[], moves=0;
+  function allHeads(){ coins=[]; for(var i=0;i<N;i++) coins.push(0); moves=0; }
+  function scramble(odd){
+    // random taps preserve parity from all-heads (even); to get odd, flip ONE coin illegally
+    allHeads();
+    for(var k=0;k<30;k++){ var i=Math.floor(Math.random()*N); coins[i]^=1; coins[(i+1)%N]^=1; }
+    if(odd) coins[Math.floor(Math.random()*N)]^=1; // the illegal seed
+    moves=0;
+  }
+  function tails(){ var s=0; for(var i=0;i<N;i++) s+=coins[i]; return s; }
+  function draw(){
+    var g=fit(cv,200), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var rr=Math.min((W-40)/N/2.4, 34), gap=(W-2*rr*N)/ (N+1);
+    for(var i=0;i<N;i++){
+      var cx=gap+rr+i*(2*rr+gap), cy=H/2-8;
+      g.beginPath(); g.arc(cx,cy,rr,0,7);
+      if(coins[i]){ g.fillStyle='rgba(255,111,165,.14)'; g.fill(); g.strokeStyle='#FF6FA5'; }
+      else { g.fillStyle='rgba(59,232,176,.10)'; g.fill(); g.strokeStyle='#3BE8B0'; }
+      g.lineWidth=1.5; g.stroke();
+      g.fillStyle=coins[i]?'#FF6FA5':'#3BE8B0';
+      g.font=Math.round(rr*0.66)+'px ui-monospace,monospace'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillText(coins[i]?'T':'H',cx,cy+1);
+    }
+    g.fillStyle='#5c6e66'; g.font='10px ui-monospace,monospace'; g.textAlign='left'; g.textBaseline='alphabetic';
+    g.fillText('tap a coin: it and its right neighbor flip together (last wraps to first)',12,H-10);
+    var tl=tails(), even=(tl%2===0);
+    out.innerHTML='tails = <b>'+tl+'</b> &nbsp; parity = <b class="'+(even?'ac':'rs')+'">'+(even?'EVEN':'ODD')+'</b>'+
+      ' &nbsp; moves made = <b>'+moves+'</b> &nbsp;&rarr;&nbsp; all-heads is '+
+      (tl===0?'<b class="ac">reached — done!</b>':even?'<b class="ac">reachable — keep going</b>':'<b class="rs">IMPOSSIBLE — no sequence of legal moves can ever get there</b>')+
+      '<br><span style="color:#5c6e66">Every legal move flips exactly two coins, so the tails count changes by &plusmn;2 or 0: its parity is the conserved quantity of this little universe.</span>';
+  }
+  cv.addEventListener('click',function(e){
+    var rect=cv.getBoundingClientRect(), x=(e.clientX-rect.left)*(cv.width/rect.width);
+    var rr=Math.min((cv.width-40)/N/2.4,34), gap=(cv.width-2*rr*N)/(N+1);
+    var i=Math.floor((x-gap/2)/(2*rr+gap));
+    if(i>=0&&i<N){ coins[i]^=1; coins[(i+1)%N]^=1; moves++; draw(); }
+  });
+  R('b5evn').addEventListener('click',function(){ scramble(false); draw(); });
+  R('b5odd').addEventListener('click',function(){ scramble(true); draw(); });
+  R('b5rst').addEventListener('click',function(){ allHeads(); draw(); });
+  scramble(false);
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+</script>
+</body>
+</html>

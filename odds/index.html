@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odds — an interactive course in belief</title>
+<meta name="description" content="Bayesian reasoning as a way of seeing: belief as a number, evidence as a weight you can meter, base rates, sequential updating, priors that wash out, and why you can't expect to be persuaded.">
+<style>
+  :root{
+    --bg:#0A0D0A; --card:#101710; --panel:#0C120C; --ink:#EAF0E8; --dim:#84957F; --line:#1C271B;
+    --gn:#8FD46A; --bl:#6FA8E8; --or:#F09A5A; --rd:#E06060; --vi:#B48AE8; --cy:#5FCBC0;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--gn);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,100px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--gn);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--gn)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--gn)} .s2 h2{color:var(--bl)} .s3 h2{color:var(--rd)}
+  .s4 h2{color:var(--or)} .s5 h2{color:var(--vi)} .s6 h2{color:var(--cy)}
+  .s7 h2{color:var(--bl)} .s8 h2{color:var(--rd)} .s9 h2{color:var(--gn)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--gn)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--gn);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--gn);color:var(--gn)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .good{color:var(--gn)} .readout .bad{color:var(--rd)} .readout .au{color:var(--bl)}
+
+  .rule{border-left:3px solid var(--gn);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--gn)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in belief</div>
+  <h1>Odds <b>:</b></h1>
+  <p class="lede">You already have beliefs about everything — the weather, your health, other
+    people's motives. Mostly you hold them as vague feelings punctuated by flags: <em>sure</em>,
+    <em>doubtful</em>, <em>no way</em>. This page teaches the alternative discovered by Bayes and
+    Laplace and perfected by gamblers: belief is a <em>number</em>, evidence is a <em>weight</em>
+    you can put on a scale, and updating is <em>arithmetic</em>. Once you see it, "how confident
+    should I be?" stops being a mood and becomes a calculation you can check. Every claim below
+    has a dial you can turn.</p>
+  <nav class="toc">
+    <a href="#s1">01 Belief is a number</a><a href="#s2">02 Evidence is a weight</a>
+    <a href="#s3">03 The base rate</a><a href="#s4">04 The evidence walk</a>
+    <a href="#s5">05 Priors wash out</a><a href="#s6">06 No free persuasion</a>
+    <a href="#s7">07 Occam's ledger</a><a href="#s8">08 Explaining away</a>
+    <a href="#s9">09 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 BELIEF IS A NUMBER ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / DEGREES OF BELIEF</div>
+  <h2>Belief is a number, and it has three faces</h2>
+  <p class="thesis">Between <em>certainly false</em> and <em>certainly true</em> there is a
+    continuum, and you live on it whether you admit it or not. Probability names your position.
+    The same position wears three outfits: a probability (75%), an odds ratio (3&nbsp;:&nbsp;1),
+    and a <em>log-odds</em> weight (+1.6 bits). They're interchangeable — but each makes a
+    different operation easy.</p>
+
+  <p class="body">Probabilities are good for averaging. Odds are good for betting — 3&nbsp;:&nbsp;1
+    means you'd take either side of a bet at those stakes. And log-odds are good for
+    <em>adding</em>, which is the whole trick of the next section. Notice, as you drag the
+    slider, how the log-odds ruler stretches the ends: the move from 50% to 90% is the same
+    distance as 90% to 99%, and 99% to 99.9%. That's not a distortion — it's the honest
+    geometry of conviction. Each extra "9" of certainty costs the same weight of evidence,
+    which is why casual certainty about anything past 99% should make you suspicious,
+    starting with your own.</p>
+
+  <div class="inst">
+    <p class="hint">Drag your degree of belief. Read it in all three currencies.</p>
+    <canvas id="c1" class="sim" height="270"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Degree of belief <output id="o1p">75%</output></label>
+        <input type="range" id="r1p" min="2" max="998" value="750"></div>
+    </div>
+    <div class="readout" id="c1Read"></div>
+  </div>
+
+  <div class="rule"><b>Certainty is a number you can be wrong about.</b>
+    <span class="why">"I believe it" and "I doubt it" hide the only question that matters:
+    <em>how much?</em> Putting a number on a belief feels presumptuous exactly because it
+    makes you checkable — which is the point.</span></div>
+</section>
+
+<!-- ============ 02 EVIDENCE IS A WEIGHT ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE LIKELIHOOD RATIO</div>
+  <h2>Evidence is a weight you can put on a scale</h2>
+  <p class="thesis">Here is the entire machinery of rational belief in one sentence:
+    <em>posterior odds = prior odds &times; likelihood ratio.</em> The likelihood ratio asks
+    the only question evidence ever answers: how much more probable is this observation
+    if the hypothesis is true than if it's false? Take the log and evidence becomes a weight
+    in bits that you simply <em>add</em> to your current position.</p>
+
+  <p class="body">This is where most reasoning goes wrong, and it's worth slowing down for.
+    Evidence is <em>not</em> "consistent with my theory" — almost everything is consistent with
+    almost every theory. Evidence is what happens <em>more readily</em> under one hypothesis than
+    the other. A detective's clue that fits the butler 90% of the time means nothing if it also
+    fits the gardener 90% of the time: likelihood ratio 1, weight zero bits, the needle doesn't
+    move. Set the two likelihoods below and watch the ruler. The strength of evidence lives
+    entirely in the <em>ratio</em> — and a test that's great at confirming but never
+    discriminates is a horoscope.</p>
+
+  <div class="inst">
+    <p class="hint">Set how probable the observation is under each hypothesis. Watch the needle move.</p>
+    <canvas id="c2" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Prior belief in H <output id="o2p">50%</output></label>
+        <input type="range" id="r2p" min="10" max="990" value="500"></div>
+      <div class="ctrl"><label>P(observation | H true) <output id="o2a">80%</output></label>
+        <input type="range" id="r2a" min="10" max="990" value="800"></div>
+      <div class="ctrl"><label>P(observation | H false) <output id="o2b">20%</output></label>
+        <input type="range" id="r2b" min="10" max="990" value="200"></div>
+    </div>
+    <div class="readout" id="c2Read"></div>
+  </div>
+
+  <div class="rule"><b>Ask "what else would look like this?" before updating.</b>
+    <span class="why">The question is never whether the evidence fits your theory. It's whether
+    the evidence fits your theory <em>better than the alternatives</em>. Flattery, symptoms,
+    and successful predictions are all worth exactly their likelihood ratio — often 1.</span></div>
+</section>
+
+<!-- ============ 03 BASE RATES ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / THE PRIOR'S REVENGE</div>
+  <h2>When the thing is rare, most alarms are false</h2>
+  <p class="thesis">A test is 95% accurate. You test positive. How worried should you be?
+    Almost everyone — including most physicians, in study after study — answers "about 95%."
+    If the condition is rare, the real answer can be under 10%. This single confusion is
+    responsible for more bad decisions than perhaps any other error in human reasoning.</p>
+
+  <p class="body">The picture below is a town of 1,000 people. The condition is rare, so the
+    sick are few. The test catches nearly all of them — but it also misfires on a small
+    percentage of the healthy, and <em>there are so many healthy people</em> that their rare
+    false alarms outnumber the true ones. Every filled dot is a positive test; count the colors.
+    This is the same arithmetic behind security screening that mostly flags innocents, cancer
+    screenings that mostly find nothing, and the wrongful-conviction engine of "the DNA only
+    matches one in a million" — in a database of ten million. The base rate isn't a technicality.
+    It's the battlefield.</p>
+
+  <div class="inst">
+    <p class="hint">A town of 1,000. Filled dots tested positive. Ask: of the filled dots, how many are actually sick?</p>
+    <canvas id="c3" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Prevalence (base rate) <output id="o3v">1%</output></label>
+        <input type="range" id="r3v" min="1" max="300" value="10"></div>
+      <div class="ctrl"><label>Test catches the sick <output id="o3s">95%</output></label>
+        <input type="range" id="r3s" min="500" max="999" value="950"></div>
+      <div class="ctrl"><label>False alarms on healthy <output id="o3f">5%</output></label>
+        <input type="range" id="r3f" min="1" max="200" value="50"></div>
+    </div>
+    <div class="readout" id="c3Read"></div>
+  </div>
+
+  <div class="rule"><b>Never interpret a hit without asking how common the target is.</b>
+    <span class="why">Accuracy is a property of the test. What you actually want —
+    "given the alarm, what are the odds?" — depends just as much on the base rate.
+    Rare targets turn good tests into fountains of false positives.</span></div>
+</section>
+
+<!-- ============ 04 THE EVIDENCE WALK ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / SEQUENTIAL UPDATING</div>
+  <h2>Truth is a drift, not a verdict</h2>
+  <p class="thesis">Because log-odds add, a stream of observations becomes a <em>walk</em>:
+    each one nudges your belief up or down by its weight in bits. If the hypothesis is true,
+    the walk drifts inexorably toward it; if false, away. Single observations are noise.
+    The drift is the signal.</p>
+
+  <p class="body">Someone hands you a coin and you wonder: fair, or biased 60% toward heads?
+    No single flip can tell you — a head carries only +0.26 bits for "biased," a tail &minus;0.32
+    bits for "fair." Flip below and watch your belief take its walk. Two things to feel. First,
+    weak evidence <em>honestly accumulated</em> becomes overwhelming: a 60/40 bias, invisible in
+    ten flips, is unmistakable in five hundred. Second, the walk wanders — you will watch it
+    cross toward the wrong conclusion and come back. That's what being rational under
+    uncertainty actually looks like from inside: not a verdict, but a drift you learn to trust
+    only past a threshold. Set the true bias to 50% and watch the walk go nowhere, forever —
+    the sound of a hypothesis that isn't true failing to accumulate.</p>
+
+  <div class="inst">
+    <p class="hint">Fair coin, or 60% heads? Flip and watch the log-odds walk. Bands = decision thresholds (&plusmn;5 bits &asymp; 97%).</p>
+    <canvas id="c4" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>True bias of the coin <output id="o4b">60% heads</output></label>
+        <input type="range" id="r4b" min="400" max="700" value="600"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b4f1">Flip 1</button><button id="b4f25">&times;25</button>
+        <button id="b4f200">&times;200</button><button id="b4r">Reset</button></div>
+    </div>
+    <div class="readout" id="c4Read"></div>
+  </div>
+
+  <div class="rule"><b>Weak evidence, honestly accumulated, beats strong opinions.</b>
+    <span class="why">Almost nothing worth knowing announces itself in one observation.
+    The skill is bookkeeping: let the quarter-bits add up, and don't call the race
+    before the drift clears the noise.</span></div>
+</section>
+
+<!-- ============ 05 PRIORS WASH OUT ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / CONVERGENCE &amp; CROMWELL</div>
+  <h2>Priors wash out — with one fatal exception</h2>
+  <p class="thesis">"But where do the priors come from?" is the classic objection, and here is
+    the classic answer: <em>given enough shared evidence, it barely matters.</em> A skeptic at
+    1% and an enthusiast at 99% start 13 bits apart — a fixed gap that a growing mountain of
+    evidence renders irrelevant. Disagreement about priors is a debt that data pays off.</p>
+
+  <p class="body">Below, three observers with wildly different priors watch the same coin.
+    Their beliefs converge — not because they negotiate, but because each new flip adds the same
+    weight to each of their ledgers. But watch the fourth observer, the one who started at
+    exactly <em>zero</em>. Zero odds times any likelihood ratio is still zero: they never move,
+    no matter what they see. This is <em>Cromwell's rule</em> — named for his plea, "think it
+    possible you may be mistaken" — and it is the mathematical anatomy of a closed mind.
+    Certainty isn't the strongest belief; it's the belief that has opted out of evidence
+    entirely. The practical rule: reserve 0% and 100% for logical impossibilities, and
+    not always then.</p>
+
+  <div class="inst">
+    <p class="hint">Four observers, one coin. Priors: 1%, 50%, 99% — and one at exactly 0%.</p>
+    <canvas id="c5" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>True bias of the coin <output id="o5b">60% heads</output></label>
+        <input type="range" id="r5b" min="400" max="700" value="600"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b5f">Flip &times;50</button><button id="b5F">&times;500</button><button id="b5r">Reset</button></div>
+    </div>
+    <div class="readout" id="c5Read"></div>
+  </div>
+
+  <div class="rule"><b>Never say zero. Leave a door.</b>
+    <span class="why">A prior of exactly 0% or 100% is the one position no evidence can ever
+    revise. If you notice a belief of yours that no conceivable observation could move,
+    you haven't found a certainty — you've found an exit from rationality.</span></div>
+</section>
+
+<!-- ============ 06 CONSERVATION ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / EXPECTED EVIDENCE</div>
+  <h2>You cannot expect to be persuaded</h2>
+  <p class="thesis">A quiet theorem with loud consequences: your <em>expected</em> posterior,
+    averaged over the outcomes you think possible, exactly equals your prior. Evidence can be
+    expected to move you only if you don't know which way — if you already know the direction,
+    the update has already happened and you're just not admitting it.</p>
+
+  <p class="body">The balance below makes it physical. From your current belief, a test can come
+    back positive (belief rises) or negative (belief falls). But the outcomes aren't equally
+    likely — <em>your own prior</em> says how often each occurs — and when you weight each
+    posterior by its probability, the beam balances exactly at the prior, always, for any test.
+    Strong tests spread the weights far apart; weak ones huddle near the pivot; the balance
+    point never moves. The corollaries cut deep. If you're "waiting for more evidence" but know
+    it will confirm your view — update now, that's your real belief. If a theory's defenders
+    can explain every possible outcome — then no outcome carries weight, and the theory floats
+    free of the world. Confirmation must be purchasable only with risk of disconfirmation;
+    that's not a norm of science, it's arithmetic.</p>
+
+  <div class="inst">
+    <p class="hint">Two possible results, each with its posterior and its probability. The beam always balances at your prior.</p>
+    <canvas id="c6" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Your prior <output id="o6p">30%</output></label>
+        <input type="range" id="r6p" min="20" max="980" value="300"></div>
+      <div class="ctrl"><label>Test strength <output id="o6q">80%</output></label>
+        <input type="range" id="r6q" min="520" max="990" value="800"></div>
+    </div>
+    <div class="readout" id="c6Read"></div>
+  </div>
+
+  <div class="rule"><b>If you can predict your update, you've already earned it.</b>
+    <span class="why">Knowing that tomorrow's evidence will convince you is already the
+    conviction. And a belief that would survive every possible observation isn't strong —
+    it's unfalsifiable, which in this arithmetic means: weightless.</span></div>
+</section>
+
+<!-- ============ 07 OCCAM'S LEDGER ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / THE PRICE OF VAGUENESS</div>
+  <h2>Occam's razor is built in — and it's an accountant</h2>
+  <p class="thesis">"Prefer the simpler theory" sounds like taste. In Bayesian arithmetic it's a
+    <em>ledger</em>. A hypothesis owns exactly 100% of probability to spread over the outcomes
+    it allows. A sharp theory piles its stake on a few outcomes; a vague theory smears it thin
+    over all of them. When the data land, the likelihood ratio pays the theory that
+    <em>bet</em> on this outcome — so vagueness is charged automatically, no philosophy
+    required.</p>
+
+  <p class="body">Below, two theories predict tomorrow's measurement. The sharp one says
+    "close to 50"; the vague one shrugs, "anywhere from 0 to 100." Both are <em>consistent</em>
+    with a reading of 52 — but the sharp theory assigned that outcome several times more
+    probability, so a 52 pays it several bits. Now drag the observation away from 50 and watch
+    the ledger flip: the sharp theory staked everything on its prediction, and when the world
+    lands outside it, it loses everything. That's the deal. Precision is the entry fee for
+    earning evidence — a theory that can't lose big can't win at all. The psychic who predicts
+    "someone will experience change this year" is running the vague curve: never wrong,
+    never worth a bit. And a theory with extra adjustable knobs is quietly doing the same
+    thing — every parameter it's free to tune spreads its stake wider, which is why Bayes
+    charges complexity by the knob, not by the syllable.</p>
+
+  <div class="inst">
+    <p class="hint">Two theories, one measurement. Sharpen the bold one, then drag where the data lands.</p>
+    <canvas id="c7" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Sharp theory's precision <output id="o7w">&plusmn;8</output></label>
+        <input type="range" id="r7w" min="2" max="40" value="8"></div>
+      <div class="ctrl"><label>Where the data lands <output id="o7x">52</output></label>
+        <input type="range" id="r7x" min="0" max="100" value="52"></div>
+    </div>
+    <div class="readout" id="c7Read"></div>
+  </div>
+
+  <div class="rule"><b>A theory that can explain anything earns nothing.</b>
+    <span class="why">Before crediting an explanation, ask what it <em>forbade</em>. Evidence
+    flows only to hypotheses that took a risk — the razor isn't a preference for elegance,
+    it's the arithmetic of stakes.</span></div>
+</section>
+
+<!-- ============ 08 EXPLAINING AWAY ============ -->
+<section id="s8" class="s8">
+  <div class="no">08 / COMPETING CAUSES</div>
+  <h2>Explaining away: suspects share one pool</h2>
+  <p class="thesis">Your burglar alarm is ringing. Burglars are one explanation; the small
+    earthquake you felt is another. Here is the strange part: learning the earthquake was real
+    makes "burglar" <em>less</em> likely — though earthquakes tell you nothing about burglars.
+    Competing explanations are coupled through the evidence they compete to explain,
+    like suspects who can't both have done it.</p>
+
+  <p class="body">Watch the bars. Before the alarm, burglar and earthquake are independent —
+    knowing one tells you nothing about the other. The alarm rings: both jump, because both
+    explain it. Then the radio confirms the earthquake — and the burglar's bar collapses back
+    toward its prior. The alarm's demand for explanation has been <em>met</em>; the burglar is
+    off the hook, not because of any burglar-related fact, but because the job is filled.
+    This pattern — <em>explaining away</em> — is everywhere once you see it: the medical result
+    explained by the benign condition, so the scary one recedes; the failure explained by the
+    deploy, so the hardware is cleared; your friend's curtness explained by their terrible day,
+    so "they're angry at me" quietly deflates. It's also the engine of alibis, and of that
+    rhetorical trick where a cheap explanation is offered <em>in order to</em> drain a costly
+    one. The defense is always the same question: does the offered cause actually carry
+    the load?</p>
+
+  <div class="inst">
+    <p class="hint">Set the priors, then step through the story: quiet street &rarr; alarm rings &rarr; quake confirmed.</p>
+    <canvas id="c8" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>P(burglar tonight) <output id="o8a">5%</output></label>
+        <input type="range" id="r8a" min="5" max="500" value="50"></div>
+      <div class="ctrl"><label>P(small quake tonight) <output id="o8b">10%</output></label>
+        <input type="range" id="r8b" min="5" max="500" value="100"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b8q">Quiet</button><button id="b8e">Alarm rings</button><button id="b8c">+ Quake confirmed</button></div>
+    </div>
+    <div class="readout" id="c8Read"></div>
+  </div>
+
+  <div class="rule"><b>When one explanation is confirmed, its rivals must give back their gains.</b>
+    <span class="why">And the con works in reverse: anyone who hands you an easy explanation is —
+    knowingly or not — draining belief from the hard one. Check whether the easy cause
+    actually suffices before you let it.</span></div>
+</section>
+
+<!-- ============ 09 CARRYING IT OUT ============ -->
+<section id="s9" class="s9">
+  <div class="no">09 / PRACTICE</div>
+  <h2>Carrying it out the door</h2>
+  <p class="thesis">You won't do the arithmetic in the checkout line. You don't have to.
+    The machinery above compiles down to a handful of reflexes, and the reflexes are the point.</p>
+
+  <div class="rule"><b>Put a number on it.</b>
+    <span class="why">Before checking, before arguing, before deciding: "I'd say 70%." The number
+    makes you checkable, and being checkable is how calibration is built. People who practice
+    this get measurably good at it; "sure" and "doubtful" never improve.</span></div>
+
+  <div class="rule"><b>Hunt for the likelihood ratio, not the fit.</b>
+    <span class="why">When evidence arrives, the reflex is: <em>how surprised would I be by this
+    if I were wrong?</em> If the answer is "not very," the evidence is lighter than it feels —
+    whatever it feels like it confirms.</span></div>
+
+  <div class="rule"><b>Ask "how common is the target?" before trusting an alarm.</b>
+    <span class="why">Diagnoses, accusations, anomaly alerts, spam filters, gut feelings about
+    strangers: every one is a test with a base rate behind it. Rare target, common alarm —
+    most hits are misses.</span></div>
+
+  <div class="rule"><b>Prefer many small honest updates to one dramatic conversion.</b>
+    <span class="why">Drift beats verdict. The person who moves a quarter-bit at a time,
+    including backwards, ends up at the truth before the person waiting for
+    knock-down proof.</span></div>
+
+  <div class="rule"><b>Notice what would change your mind — in advance.</b>
+    <span class="why">Name the observation that would move you, and its direction, before you
+    look. If nothing could, see Cromwell. If you already know which way it'll go,
+    see section six — you've updated already.</span></div>
+
+  <p class="body" style="margin-top:34px">One last reframe to keep. This page never once asked
+    what is <em>true</em> — only what weight the evidence puts where. That's not a retreat from
+    truth; it's the only vehicle that reliably drives toward it. Beliefs held as numbers stay
+    <em>revisable</em>, and revisable beliefs are the only kind that improve. The alternative
+    isn't conviction. It's a walk that stopped.</p>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #8FD46A3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8FD46A;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../arrows/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #8FD46A1F"><span style="color:#C4553B">Arrows</span><span style="opacity:.62"> &mdash; belief updated by cause</span></a>
+    <a href="../manifold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #8FD46A1F"><span style="color:#C7D6EA">Manifold</span><span style="opacity:.62"> &mdash; priors in thin air</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #8FD46A1F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; selection is inference</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #8FD46A1F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; bits of evidence, spent</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#8FD46A">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <span class="mono" style="color:var(--gn);font-size:12px;letter-spacing:.14em;text-transform:uppercase">Sources &amp; further</span>
+  <p>Bayes' 1763 essay (via Richard Price) and Laplace's <em>Essai philosophique sur les
+    probabilités</em>; E.&nbsp;T. Jaynes, <em>Probability Theory: The Logic of Science</em>;
+    I.&nbsp;J. Good on weights of evidence; Abraham Wald's sequential probability ratio test;
+    Gigerenzer &amp; Hoffrage on natural frequencies; Kahneman &amp; Tversky on base-rate neglect;
+    Dennis Lindley on Cromwell's rule. The bits-of-evidence framing continues
+    <a href="../surprise/">Surprise</a>, where the bit itself is built.</p>
+  <p><a href="../">&larr; Back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+(function(){
+"use strict";
+var GN='#8FD46A',BL='#6FA8E8',OR='#F09A5A',RD='#E06060',VI='#B48AE8',CY='#5FCBC0',
+    DIM='#84957F',INK='#EAF0E8',LINE='#1C271B',PANEL='#0C120C';
+function $(id){return document.getElementById(id)}
+function fit(c){
+  var w=c.clientWidth|0,h=+c.getAttribute('height'),d=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+    c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.height=h+'px';}
+  var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  g.fillStyle=PANEL;g.fillRect(0,0,w,h);
+  return {g:g,w:w,h:h};
+}
+function mono(g,s){g.font=s+'px ui-monospace,Consolas,monospace'}
+function pct(p,d){return (100*p).toFixed(d===undefined?1:d)+'%'}
+function lg(x){return Math.log(x)/Math.LN2}
+function clamp(x,a,b){return x<a?a:(x>b?b:x)}
+function oddsStr(p){
+  var o=p/(1-p);
+  if(o>=1) return o>=100?Math.round(o)+' : 1':(+o.toFixed(o>=10?1:2))+' : 1';
+  var i=1/o; return '1 : '+(i>=100?Math.round(i):+i.toFixed(i>=10?1:2));
+}
+
+/* ---------- 01 three faces ---------- */
+var r1p=$('r1p');
+function draw1(){
+  var f=fit($('c1')),g=f.g,w=f.w,h=f.h;
+  var p=r1p.value/1000, L=54, R=w-54, W=R-L;
+  mono(g,11);
+  // probability ruler
+  var y1=58;
+  g.fillStyle=DIM;g.fillText('PROBABILITY',L,y1-22);
+  g.strokeStyle=LINE;g.lineWidth=6;g.beginPath();g.moveTo(L,y1);g.lineTo(R,y1);g.stroke();
+  g.strokeStyle=GN;g.beginPath();g.moveTo(L,y1);g.lineTo(L+W*p,y1);g.stroke();
+  g.fillStyle=DIM;
+  [0,.25,.5,.75,1].forEach(function(t){
+    g.fillRect(L+W*t,y1+6,1,5);g.fillText(Math.round(t*100)+'%',L+W*t-8,y1+24);});
+  g.fillStyle=GN;g.beginPath();g.arc(L+W*p,y1,7,0,7);g.fill();
+  // odds
+  var y2=134;
+  g.fillStyle=DIM;g.fillText('ODDS (FOR : AGAINST)',L,y2-22);
+  g.strokeStyle=LINE;g.lineWidth=14;g.beginPath();g.moveTo(L,y2);g.lineTo(R,y2);g.stroke();
+  g.strokeStyle=GN;g.beginPath();g.moveTo(L,y2);g.lineTo(L+W*p,y2);g.stroke();
+  g.fillStyle=INK;mono(g,13);
+  g.fillText(oddsStr(p),L+W*.5-26,y2+4);
+  mono(g,11);
+  // log-odds
+  var y3=214, B=10; // +-10 bits
+  var lo=clamp(lg(p/(1-p)),-B,B);
+  g.fillStyle=DIM;g.fillText('LOG-ODDS (BITS OF CONVICTION)',L,y3-22);
+  g.strokeStyle=LINE;g.lineWidth=2;g.beginPath();g.moveTo(L,y3);g.lineTo(R,y3);g.stroke();
+  for(var b=-B;b<=B;b+=2){
+    var x=L+W*(b+B)/(2*B);
+    g.fillStyle=DIM;g.fillRect(x,y3-4,1,8);
+    g.fillText((b>0?'+':'')+b,x-7,y3+22);
+  }
+  var xm=L+W*(lo+B)/(2*B);
+  g.fillStyle=GN;g.beginPath();g.arc(xm,y3,7,0,7);g.fill();
+  $('o1p').textContent=pct(p);
+  $('c1Read').innerHTML='belief <b>'+pct(p)+'</b> &nbsp;=&nbsp; odds <b>'+oddsStr(p)+
+    '</b> &nbsp;=&nbsp; <span class="good">'+(lo>=0?'+':'')+lo.toFixed(2)+' bits</span>'+
+    ' &nbsp;&middot;&nbsp; each +1 bit doubles the odds';
+}
+r1p.addEventListener('input',draw1);
+
+/* ---------- 02 likelihood ratio scale ---------- */
+var r2p=$('r2p'),r2a=$('r2a'),r2b=$('r2b');
+function draw2(){
+  var f=fit($('c2')),g=f.g,w=f.w,h=f.h;
+  var p0=r2p.value/1000,pa=r2a.value/1000,pb=r2b.value/1000;
+  var LR=pa/pb, bits=lg(LR);
+  var post=(p0*pa)/(p0*pa+(1-p0)*pb);
+  var L=54,R=w-54,W=R-L,B=8,y=86;
+  var lo0=clamp(lg(p0/(1-p0)),-B,B), lo1=clamp(lo0+bits,-B,B);
+  mono(g,11);
+  g.fillStyle=DIM;g.fillText('THE RULER OF BELIEF (BITS)',L,30);
+  g.strokeStyle=LINE;g.lineWidth=2;g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();
+  for(var b=-B;b<=B;b+=2){
+    var x=L+W*(b+B)/(2*B);
+    g.fillStyle=DIM;g.fillRect(x,y-4,1,8);g.fillText((b>0?'+':'')+b,x-7,y+22);
+  }
+  var x0=L+W*(lo0+B)/(2*B), x1=L+W*(lo1+B)/(2*B);
+  // arrow
+  g.strokeStyle=bits>=0?GN:RD;g.lineWidth=3;
+  g.beginPath();g.moveTo(x0,y-26);g.lineTo(x1,y-26);g.stroke();
+  var dir=x1>=x0?1:-1;
+  if(Math.abs(x1-x0)>6){
+    g.beginPath();g.moveTo(x1,y-26);g.lineTo(x1-9*dir,y-32);g.lineTo(x1-9*dir,y-20);g.closePath();
+    g.fillStyle=bits>=0?GN:RD;g.fill();}
+  g.fillStyle=BL;g.beginPath();g.arc(x0,y,7,0,7);g.fill();
+  g.fillStyle=OR;g.beginPath();g.arc(x1,y,7,0,7);g.fill();
+  g.fillStyle=BL;g.fillText('PRIOR',x0-16,y+40);
+  g.fillStyle=OR;g.fillText('POSTERIOR',x1-30,y+56);
+  // likelihood bars
+  var by=190,bw=Math.min(280,W*.42);
+  g.fillStyle=DIM;g.fillText('P(OBS | H TRUE)',L,by-10);
+  g.fillStyle=LINE;g.fillRect(L,by,bw,14);g.fillStyle=GN;g.fillRect(L,by,bw*pa,14);
+  g.fillStyle=DIM;g.fillText('P(OBS | H FALSE)',L,by+40);
+  g.fillStyle=LINE;g.fillRect(L,by+50,bw,14);g.fillStyle=RD;g.fillRect(L,by+50,bw*pb,14);
+  g.fillStyle=INK;mono(g,13);
+  g.fillText('LR = '+LR.toFixed(2)+'  ('+(bits>=0?'+':'')+bits.toFixed(2)+' bits)',L+bw+24,by+38);
+  $('o2p').textContent=pct(p0,0);$('o2a').textContent=pct(pa,0);$('o2b').textContent=pct(pb,0);
+  $('c2Read').innerHTML='likelihood ratio <b>'+LR.toFixed(2)+'</b> &rarr; '+
+    '<span class="'+(bits>=0?'good':'bad')+'">'+(bits>=0?'+':'')+bits.toFixed(2)+' bits</span>'+
+    ' &nbsp;&middot;&nbsp; belief <span class="au">'+pct(p0)+'</span> &rarr; <b>'+pct(post)+'</b>'+
+    (Math.abs(bits)<.15?' &nbsp;&middot;&nbsp; <span class="bad">ratio &asymp; 1: this "evidence" is a horoscope</span>':'');
+}
+[r2p,r2a,r2b].forEach(function(r){r.addEventListener('input',draw2)});
+
+/* ---------- 03 town of 1000 ---------- */
+var r3v=$('r3v'),r3s=$('r3s'),r3f=$('r3f');
+var perm=(function(){var a=[],i,j,t,s=42;for(i=0;i<1000;i++)a[i]=i;
+  function rnd(){s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}
+  for(i=999;i>0;i--){j=Math.floor(rnd()*(i+1));t=a[i];a[i]=a[j];a[j]=t}return a})();
+function draw3(){
+  var f=fit($('c3')),g=f.g,w=f.w,h=f.h;
+  var prev=r3v.value/1000,sens=r3s.value/1000,fpr=r3f.value/1000;
+  var nS=Math.max(1,Math.round(prev*1000)),nH=1000-nS;
+  var tp=Math.round(sens*nS),fp=Math.round(fpr*nH);
+  var cols=50,rows=20,pad=16;
+  var cw=(w-2*pad)/cols,ch=(h-2*pad-26)/rows,rad=Math.min(cw,ch)*.32;
+  // status per person: sick if perm rank < nS ; positives: first tp of sick, first fp of healthy (by perm order)
+  var sickSeen=0,healthySeen=0;
+  for(var i=0;i<1000;i++){
+    var id=perm[i],cx=pad+cw*(id%cols)+cw/2,cy=pad+ch*Math.floor(id/cols)+ch/2;
+    var sick=i<nS,pos;
+    if(sick){pos=(sickSeen++)<tp}else{pos=(healthySeen++)<fp}
+    if(sick&&pos){g.fillStyle=RD;g.beginPath();g.arc(cx,cy,rad+.6,0,7);g.fill();}
+    else if(sick){g.strokeStyle=RD;g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,rad,0,7);g.stroke();}
+    else if(pos){g.fillStyle=OR;g.beginPath();g.arc(cx,cy,rad+.6,0,7);g.fill();}
+    else{g.fillStyle='#22301F';g.beginPath();g.arc(cx,cy,rad*.68,0,7);g.fill();}
+  }
+  mono(g,11);
+  var ly=h-12;
+  g.fillStyle=RD;g.beginPath();g.arc(pad+5,ly-4,4,0,7);g.fill();
+  g.fillStyle=DIM;g.fillText('SICK + POSITIVE ('+tp+')',pad+16,ly);
+  g.fillStyle=OR;g.beginPath();g.arc(pad+205,ly-4,4,0,7);g.fill();
+  g.fillStyle=DIM;g.fillText('HEALTHY, FALSE ALARM ('+fp+')',pad+216,ly);
+  var ppv=tp+fp>0?tp/(tp+fp):0;
+  $('o3v').textContent=pct(prev,1);$('o3s').textContent=pct(sens,1);$('o3f').textContent=pct(fpr,1);
+  $('c3Read').innerHTML='positives: <b>'+(tp+fp)+'</b> of 1,000 &nbsp;&middot;&nbsp; truly sick among them: '+
+    '<span class="bad">'+tp+'</span> &nbsp;&rarr;&nbsp; P(sick | positive) = <b>'+pct(ppv)+'</b>'+
+    (ppv<.5&&tp+fp>0?' &nbsp;&middot;&nbsp; <span class="au">most alarms are false</span>':'');
+}
+[r3v,r3s,r3f].forEach(function(r){r.addEventListener('input',draw3)});
+
+/* ---------- 04 evidence walk ---------- */
+var r4b=$('r4b'),walk=[0],flips=0,heads=0;
+var wH=lg(.6/.5),wT=lg(.4/.5);
+function flip4(n){
+  var bias=r4b.value/1000;
+  for(var i=0;i<n;i++){
+    var head=Math.random()<bias;if(head)heads++;
+    flips++;walk.push(clamp(walk[walk.length-1]+(head?wH:wT),-14,14));
+  }
+  draw4();
+}
+function draw4(){
+  var f=fit($('c4')),g=f.g,w=f.w,h=f.h;
+  var L=44,R=w-16,T=18,Bm=h-40,W=R-L,H=Bm-T,B=12;
+  function Y(lo){return T+H*(1-(clamp(lo,-B,B)+B)/(2*B))}
+  // bands
+  g.fillStyle='#14240F';g.fillRect(L,T,W,Y(5)-T);
+  g.fillStyle='#241111';g.fillRect(L,Y(-5),W,Bm-Y(-5));
+  g.strokeStyle=LINE;g.lineWidth=1;
+  g.beginPath();g.moveTo(L,Y(0));g.lineTo(R,Y(0));g.stroke();
+  mono(g,11);
+  g.fillStyle=GN;g.fillText('CALL IT: BIASED (+5 BITS, ~97%)',L+8,Y(5)-6);
+  g.fillStyle=RD;g.fillText('CALL IT: FAIR (−5 BITS)',L+8,Y(-5)+16);
+  g.fillStyle=DIM;g.fillText('0',L-14,Y(0)+4);g.fillText('+'+B,L-24,Y(B)+10);g.fillText('−'+B,L-24,Y(-B));
+  // path
+  var n=walk.length,xmax=Math.max(100,n-1);
+  g.strokeStyle=OR;g.lineWidth=2;g.beginPath();
+  for(var i=0;i<n;i++){
+    var x=L+W*i/xmax,y=Y(walk[i]);
+    if(i)g.lineTo(x,y);else g.moveTo(x,y);
+  }
+  g.stroke();
+  var lo=walk[n-1],xe=L+W*(n-1)/xmax;
+  g.fillStyle=OR;g.beginPath();g.arc(xe,Y(lo),4,0,7);g.fill();
+  g.fillStyle=DIM;g.fillText('FLIPS → (axis grows)',L+8,h-12);
+  var p=1/(1+Math.pow(2,-lo));
+  $('o4b').textContent=pct(r4b.value/1000,0)+' heads';
+  $('c4Read').innerHTML='flips <b>'+flips+'</b> ('+heads+' heads) &nbsp;&middot;&nbsp; weight for "biased": '+
+    '<span class="'+(lo>=0?'good':'bad')+'">'+(lo>=0?'+':'')+lo.toFixed(2)+' bits</span>'+
+    ' &nbsp;&middot;&nbsp; P(biased) = <b>'+pct(p)+'</b>'+
+    (Math.abs(lo)>=5?' &nbsp;&middot;&nbsp; <span class="au">threshold crossed — you may call it</span>':'');
+}
+$('b4f1').addEventListener('click',function(){flip4(1)});
+$('b4f25').addEventListener('click',function(){flip4(25)});
+$('b4f200').addEventListener('click',function(){flip4(200)});
+$('b4r').addEventListener('click',function(){walk=[0];flips=0;heads=0;draw4()});
+r4b.addEventListener('input',draw4);
+
+/* ---------- 05 convergence ---------- */
+var r5b=$('r5b');
+var priors=[.01,.5,.99,0],cols5=[BL,GN,VI,RD],labs5=['1%','50%','99%','0% (CLOSED)'];
+var hist5=[priors.slice()],flips5=0,heads5=0;
+function post5(prior,lo){ // posterior given accumulated bits lo
+  if(prior<=0)return 0;
+  var l0=lg(prior/(1-prior)),l=l0+lo;
+  return 1/(1+Math.pow(2,-l));
+}
+var lo5=0;
+function flip5(n){
+  var bias=r5b.value/1000;
+  for(var i=0;i<n;i++){
+    var head=Math.random()<bias;if(head)heads5++;
+    flips5++;lo5+=head?wH:wT;
+    hist5.push(priors.map(function(p){return post5(p,lo5)}));
+  }
+  draw5();
+}
+function draw5(){
+  var f=fit($('c5')),g=f.g,w=f.w,h=f.h;
+  var L=44,R=w-16,T=16,Bm=h-58,W=R-L,H=Bm-T;
+  function Y(p){return T+H*(1-p)}
+  g.strokeStyle=LINE;g.lineWidth=1;
+  [0,.5,1].forEach(function(t){g.beginPath();g.moveTo(L,Y(t));g.lineTo(R,Y(t));g.stroke()});
+  mono(g,11);g.fillStyle=DIM;
+  g.fillText('100%',L-34,Y(1)+4);g.fillText('50%',L-28,Y(.5)+4);g.fillText('0%',L-22,Y(0)+4);
+  var n=hist5.length,xmax=Math.max(60,n-1);
+  for(var a=0;a<4;a++){
+    g.strokeStyle=cols5[a];g.lineWidth=a===3?1.4:2;
+    if(a===3)g.setLineDash([4,4]);
+    g.beginPath();
+    for(var i=0;i<n;i++){
+      var x=L+W*i/xmax,y=Y(hist5[i][a]);
+      if(i)g.lineTo(x,y);else g.moveTo(x,y);
+    }
+    g.stroke();g.setLineDash([]);
+  }
+  var ly=h-14,lx=L;
+  for(a=0;a<4;a++){
+    g.fillStyle=cols5[a];g.fillRect(lx,ly-8,10,3);
+    g.fillStyle=DIM;g.fillText('PRIOR '+labs5[a],lx+16,ly);
+    lx+=118;
+  }
+  var cur=hist5[n-1];
+  $('o5b').textContent=pct(r5b.value/1000,0)+' heads';
+  $('c5Read').innerHTML='flips <b>'+flips5+'</b> ('+heads5+' heads) &nbsp;&middot;&nbsp; beliefs now: '+
+    '<span class="au">'+pct(cur[0])+'</span> / <span class="good">'+pct(cur[1])+'</span> / '+
+    '<span style="color:#B48AE8">'+pct(cur[2])+'</span> / <span class="bad">'+pct(cur[3])+' — unmoved forever</span>';
+}
+$('b5f').addEventListener('click',function(){flip5(50)});
+$('b5F').addEventListener('click',function(){flip5(500)});
+$('b5r').addEventListener('click',function(){hist5=[priors.slice()];flips5=0;heads5=0;lo5=0;draw5()});
+r5b.addEventListener('input',draw5);
+
+/* ---------- 06 conservation balance ---------- */
+var r6p=$('r6p'),r6q=$('r6q');
+function draw6(){
+  var f=fit($('c6')),g=f.g,w=f.w,h=f.h;
+  var p=r6p.value/1000,q=r6q.value/1000; // P(pos|H)=q, P(pos|~H)=1-q
+  var pPos=p*q+(1-p)*(1-q);
+  var postPos=p*q/pPos, postNeg=p*(1-q)/(1-pPos);
+  var L=54,R=w-54,W=R-L,y=150;
+  function X(v){return L+W*v}
+  mono(g,11);
+  // beam
+  g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();
+  g.fillStyle=DIM;
+  [0,.25,.5,.75,1].forEach(function(t){
+    g.fillRect(X(t),y+4,1,5);g.fillText(Math.round(t*100)+'%',X(t)-8,y+24);});
+  // fulcrum at prior
+  var xp=X(p);
+  g.fillStyle=BL;
+  g.beginPath();g.moveTo(xp,y+2);g.lineTo(xp-11,y+34);g.lineTo(xp+11,y+34);g.closePath();g.fill();
+  g.fillText('PRIOR '+pct(p,0),xp-24,y+52);
+  // weights hanging: sizes by probability
+  function weight(x,prob,col,lab,lab2){
+    var r=6+26*Math.sqrt(prob);
+    g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-30);g.stroke();
+    g.fillStyle=col;g.beginPath();g.arc(x,y-30-r,r,0,7);g.fill();
+    g.fillStyle=INK;g.fillText(lab,x-16,y-30-r-10);
+    g.fillStyle=DIM;g.fillText(lab2,x-30,y-30-r-24);
+  }
+  weight(X(postNeg),1-pPos,RD,pct(postNeg,0),'IF NEGATIVE ('+pct(1-pPos,0)+' likely)');
+  weight(X(postPos),pPos,GN,pct(postPos,0),'IF POSITIVE ('+pct(pPos,0)+' likely)');
+  var mean=pPos*postPos+(1-pPos)*postNeg;
+  g.fillStyle=DIM;
+  g.fillText('WEIGHTED AVERAGE OF POSTERIORS = '+pct(mean)+'  (YOUR PRIOR, ALWAYS)',L,h-16);
+  $('o6p').textContent=pct(p,0);$('o6q').textContent=pct(q,0);
+  $('c6Read').innerHTML='if positive: belief &rarr; <span class="good">'+pct(postPos)+'</span> '+
+    '(chance '+pct(pPos)+') &nbsp;&middot;&nbsp; if negative: &rarr; <span class="bad">'+pct(postNeg)+'</span> '+
+    '(chance '+pct(1-pPos)+') &nbsp;&middot;&nbsp; expected posterior <b>'+pct(mean)+'</b> = prior. No free persuasion.';
+}
+[r6p,r6q].forEach(function(r){r.addEventListener('input',draw6)});
+
+/* ---------- 07 occam's ledger ---------- */
+var r7w=$('r7w'),r7x=$('r7x');
+function draw7(){
+  var f=fit($('c7')),g=f.g,w=f.w,h=f.h;
+  var sig=+r7w.value,x0=+r7x.value;
+  var L=44,R=w-16,T=20,Bm=h-46,W=R-L,H=Bm-T;
+  // discrete distributions over 0..100
+  var sharp=[],s=0,i;
+  for(i=0;i<=100;i++){sharp[i]=Math.exp(-0.5*Math.pow((i-50)/sig,2));s+=sharp[i]}
+  for(i=0;i<=100;i++)sharp[i]/=s;
+  var vague=1/101;
+  var ymax=Math.max(sharp[50],vague)*1.15;
+  function X(v){return L+W*v/100}
+  function Y(p){return Bm-H*p/ymax}
+  // vague line
+  g.strokeStyle=DIM;g.lineWidth=2;g.setLineDash([5,5]);
+  g.beginPath();g.moveTo(X(0),Y(vague));g.lineTo(X(100),Y(vague));g.stroke();g.setLineDash([]);
+  // sharp curve
+  g.strokeStyle=BL;g.lineWidth=2;g.beginPath();
+  for(i=0;i<=100;i++){var xx=X(i),yy=Y(sharp[i]);if(i)g.lineTo(xx,yy);else g.moveTo(xx,yy)}
+  g.stroke();
+  // observation
+  var lr=sharp[x0]/vague,bits=lg(lr);
+  g.strokeStyle=lr>=1?GN:RD;g.lineWidth=2;
+  g.beginPath();g.moveTo(X(x0),T);g.lineTo(X(x0),Bm);g.stroke();
+  mono(g,11);
+  g.fillStyle=BL;g.fillText('SHARP: "NEAR 50"',L+8,T+14);
+  g.fillStyle=DIM;g.fillText('VAGUE: "ANYWHERE 0–100"',L+8,Y(vague)-8);
+  g.fillStyle=lr>=1?GN:RD;
+  var lab='DATA: '+x0, lx=clamp(X(x0)+6,L,R-90);
+  g.fillText(lab,lx,Bm-8);
+  g.strokeStyle=LINE;g.lineWidth=1;g.beginPath();g.moveTo(L,Bm);g.lineTo(R,Bm);g.stroke();
+  g.fillStyle=DIM;
+  [0,25,50,75,100].forEach(function(t){g.fillRect(X(t),Bm,1,5);g.fillText(t,X(t)-6,Bm+20)});
+  $('o7w').textContent='±'+sig;$('o7x').textContent=x0;
+  $('c7Read').innerHTML='P(data | sharp) / P(data | vague) = <b>'+
+    (lr>=100?Math.round(lr):lr.toFixed(2))+'</b> &rarr; '+
+    '<span class="'+(bits>=0?'good':'bad')+'">'+(bits>=0?'+':'')+bits.toFixed(2)+
+    ' bits for the '+(bits>=0?'sharp':'vague')+' theory</span>'+
+    ' &nbsp;&middot;&nbsp; the stake was placed before the data landed';
+}
+[r7w,r7x].forEach(function(r){r.addEventListener('input',draw7)});
+
+/* ---------- 08 explaining away ---------- */
+var r8a=$('r8a'),r8b=$('r8b'),mode8=0;
+function post8(){
+  var a=r8a.value/1000,b=r8b.value/1000,l=.02,st=.95;
+  // enumerate A,B in {0,1}; noisy-OR alarm
+  var states=[],pA=0,pB=0,pE=0,pA_E=0,pB_E=0,pE_B=0,pA_EB=0;
+  [0,1].forEach(function(A){[0,1].forEach(function(B){
+    var pr=(A?a:1-a)*(B?b:1-b);
+    var pe=1-(1-l)*(A?1-st:1)*(B?1-st:1);
+    pE+=pr*pe;
+    if(A)pA_E+=pr*pe;
+    if(B)pB_E+=pr*pe;
+    if(B){pE_B+=(A?a:1-a)*pe; if(A)pA_EB+=(A?a:1-a)*pe;}
+  })});
+  return {a:a,b:b,
+    aE:pA_E/pE, bE:pB_E/pE,
+    aEB:pA_EB/pE_B};
+}
+function draw8(){
+  var f=fit($('c8')),g=f.g,w=f.w,h=f.h;
+  var q=post8();
+  var scen=[
+    {t:'QUIET STREET',a:q.a,b:q.b,note:'independent — knowing one says nothing about the other'},
+    {t:'ALARM RINGS',a:q.aE,b:q.bE,note:'both rise: each explains the alarm'},
+    {t:'ALARM + QUAKE CONFIRMED',a:q.aEB,b:1,note:'burglar gives back its gains — the job is filled'}
+  ];
+  var cur=scen[mode8];
+  var L=44,R=w-16,T=40,Bm=h-64,W=R-L,H=Bm-T;
+  mono(g,11);
+  g.fillStyle=INK;g.fillText('SCENARIO: '+cur.t,L,22);
+  // two big bars
+  var bw=Math.min(150,W*.28), gap=Math.min(120,W*.18), x1=L+W*.5-bw-gap/2, x2=L+W*.5+gap/2;
+  function bar(x,p,col,lab,prior){
+    g.strokeStyle=LINE;g.strokeRect(x,T,bw,H);
+    g.fillStyle=col;var bh=H*p;g.fillRect(x,T+H-bh,bw,bh);
+    // prior tick
+    g.strokeStyle=INK;g.setLineDash([3,3]);g.beginPath();
+    g.moveTo(x-6,T+H-H*prior);g.lineTo(x+bw+6,T+H-H*prior);g.stroke();g.setLineDash([]);
+    g.fillStyle=INK;mono(g,13);g.fillText(pct(p,1),x+bw/2-22,T+H-bh-8<T+14?T+H-bh+16:T+H-bh-8);
+    mono(g,11);g.fillStyle=DIM;g.fillText(lab,x+bw/2-30,Bm+20);
+  }
+  bar(x1,cur.a,RD,'BURGLAR',q.a);
+  bar(x2,cur.b,OR,'EARTHQUAKE',q.b);
+  g.fillStyle=DIM;g.fillText('DASHED = TONIGHT’S PRIOR',L,Bm+40);
+  g.fillStyle=DIM;g.fillText(cur.note.toUpperCase(),L,h-8);
+  $('o8a').textContent=pct(q.a,1);$('o8b').textContent=pct(q.b,1);
+  $('c8Read').innerHTML='P(burglar): <span class="au">'+pct(q.a,1)+'</span> quiet &rarr; '+
+    '<span class="bad">'+pct(q.aE,1)+'</span> alarm &rarr; '+
+    '<b>'+pct(q.aEB,1)+'</b> alarm + quake confirmed'+
+    ' &nbsp;&middot;&nbsp; the quake said nothing about burglars — it just took the case';
+}
+$('b8q').addEventListener('click',function(){mode8=0;draw8()});
+$('b8e').addEventListener('click',function(){mode8=1;draw8()});
+$('b8c').addEventListener('click',function(){mode8=2;draw8()});
+[r8a,r8b].forEach(function(r){r.addEventListener('input',draw8)});
+
+/* ---------- boot & resize ---------- */
+function drawAll(){draw1();draw2();draw3();draw4();draw5();draw6();draw7();draw8()}
+window.addEventListener('resize',drawAll);
+drawAll();
+})();
+</script>
+</body>
+</html>

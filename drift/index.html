@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drift — an interactive course in random walks, first passage, and diffusion</title>
+<meta name="description" content="A particle on a lattice flips a coin and steps left or right. Nothing else happens. Out of that one rule comes the square-root law that governs how far anything spreads by chance, the Gaussian that appears no matter what the step looked like, the exact hitting probabilities of absorbing boundaries, Polya's theorem that a walk returns forever in two dimensions and escapes in three, and — in the continuum limit — the diffusion equation itself. Every number on this page is measured live from walks simulated in your browser.">
+<style>
+  :root{
+    --bg:#050A0F; --card:#0A1219; --panel:#071016; --ink:#E9F2F0; --dim:#7A8C93; --line:#152530;
+    --ac:#06ACF9; --co:#FF6B5A; --am:#FFB454; --vi:#A98BFF; --wh:#E9F2F0;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;overflow-x:hidden}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(46px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:118px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(26px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700;line-height:1.14}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--am)} .s3 h2{color:var(--vi)}
+  .s4 h2{color:var(--co)} .s5 h2{color:var(--ac)} .s6 h2{color:var(--am)} .s7 h2{color:var(--vi)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;max-width:100%;display:block;background:var(--panel);
+    border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 14px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(57,224,176,.09)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;
+    line-height:1.9;overflow-wrap:anywhere}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .am{color:var(--am)} .readout .vi{color:var(--vi)}
+  .readout .co{color:var(--co)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in random walks, first passage &amp; diffusion</div>
+  <h1>Drift<b>.</b></h1>
+  <p class="lede">Drop a speck of dye in still water and it spreads — not because anything pushes it,
+    but because each molecule is being knocked about by water molecules from every side, and the
+    knocks do not perfectly cancel. Strip that down to its bones and you get the simplest object in
+    probability: a point on a line that flips a coin and steps <em>one to the left or one to the
+    right</em>. Nothing more. And yet almost everything about how substances spread, how heat creeps
+    along a bar, how errors accumulate in an oscillator, and how a dopant atom finds its place in
+    silicon is already contained in that one rule. It produces the <em>square-root law</em> — go
+    twice as far and it takes four times as long. It produces the <em>bell curve</em> from a coin
+    flip. It gives exact answers to boundary problems that look hopeless. It knows, remarkably, the
+    difference between <em>two</em> dimensions and <em>three</em>: a walk on a plane returns home
+    with certainty, a walk in space may leave forever. And in the limit of small steps it becomes a
+    partial differential equation — the diffusion equation — which is where physics usually starts
+    the story. Here we start with the coin. Every curve below is measured from walks run on the
+    spot.</p>
+  <nav class="toc">
+    <a href="#s1">01 The walk itself</a><a href="#s2">02 Square-root time</a>
+    <a href="#s3">03 The bell emerges</a><a href="#s4">04 First passage</a>
+    <a href="#s5">05 One, two, three dimensions</a><a href="#s6">06 From walk to diffusion</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE WALK ITSELF</div>
+  <h2>One coin per step, and an ensemble that fans out into a widening envelope.</h2>
+  <p class="thesis">Here is the whole machine. A particle sits at position 0 on the integer line. At
+    every tick it flips a fair coin and moves to <em>x</em>+1 or <em>x</em>&minus;1. That is the
+    simple random walk on <em>Z</em>, and it is a Markov chain: the next position depends on the
+    current one and on nothing else in its history. Run one and you get a jagged line with no
+    tendency to return, no memory, no plan. Run four hundred at once and something orderly appears
+    that no single walk contains — the cloud of positions fans out, and the fan has a definite
+    shape.</p>
+
+  <p class="body">The traced walks below are drawn; behind them, four hundred more are stepping
+    invisibly, and their statistics are what the readout reports. The two curved
+    <span style="color:var(--am)">amber</span> lines are &plusmn;&radic;<em>t</em> — not fitted,
+    just plotted. Watch how the traces stay mostly inside them and how the boundary itself keeps
+    widening. This is a picture of a molecule of dye at four hundred independent instants of the
+    same experiment, or of four hundred identical oscillators whose phases are wandering.</p>
+
+  <div class="inst">
+    <p class="hint">12 traced walks &middot; 400 running in the background &middot; amber curves are &plusmn;&radic;t</p>
+    <canvas id="c1" class="sim" height="360"></canvas>
+    <div class="btnrow">
+      <button id="b1run" class="on">Pause</button>
+      <button id="b1new">Restart the ensemble</button>
+    </div>
+    <div class="readout" id="c1r">stepping&hellip;</div>
+  </div>
+
+  <div class="rule"><b>The individual walk is structureless. The ensemble has a shape, and the shape has a width that grows like &radic;t.</b>
+    <span class="why">Nothing steers any particle toward the envelope; the envelope is a statement
+    about the collection. This is the first move of statistical physics in miniature: give up on the
+    trajectory, keep the distribution. The fraction sitting at or beyond
+    &plusmn;&radic;<em>t</em> settles near 32% and then stays there as <em>t</em> grows, because the
+    yardstick grows with the cloud — the readout prints the exact lattice prediction beside the
+    measurement so you can watch the two agree.</span></div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / SQUARE-ROOT TIME</div>
+  <h2>Distance grows as the square root of time: twice as far costs four times as long.</h2>
+  <p class="thesis">Each step is &plusmn;1 with equal probability, so its mean is zero and its
+    variance is 1. Steps are independent, so variances add: after <em>t</em> steps the variance of
+    position is exactly <em>t</em>, and the root-mean-square displacement is exactly
+    &radic;<em>t</em>. That single line of arithmetic is the spine of the whole subject. It says
+    that random spreading is <em>slow</em> — brutally, unintuitively slow — because the exponent is
+    &frac12; and not 1. A walk that has drifted 10 units in 100 steps needs 10,000 steps to drift
+    100.</p>
+
+  <p class="body">The machine runs an ensemble of 3,000 independent walks for 10,000 steps each —
+    thirty million coin flips, in chunks so the page stays alive — and records the RMS displacement
+    at forty sampling times. On the left, RMS against <em>t</em> on linear axes: the familiar
+    flattening curve of anything that grows sublinearly. On the right, the same data on log-log
+    axes, where a power law becomes a straight line, with a live least-squares fit of the slope.
+    The slope is the exponent. It should be 0.500, and the fit is over measured points, so it will
+    wobble in the third decimal.</p>
+
+  <div class="inst">
+    <p class="hint">Left: linear axes. Right: log-log, where a power law is a straight line and the slope is the exponent.</p>
+    <canvas id="c2" class="sim" height="340"></canvas>
+    <div class="btnrow">
+      <button id="b2run">Re-run the ensemble</button>
+    </div>
+    <div class="readout" id="c2r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>&radic;t is the signature of accumulated independent randomness — and it is the reason mixing by diffusion alone is hopeless over any real distance.</b>
+    <span class="why">A dye molecule in still water has a diffusion coefficient near
+    10<sup>&minus;9</sup> m&sup2;/s. Crossing a millimetre takes about a quarter of an hour; crossing
+    a metre, by the same law, takes about thirty years. Nothing is wrong with the water — the
+    exponent is just &frac12;, and every factor of ten in distance costs a factor of a hundred in
+    time. This is why your coffee needs a spoon and why cells are small.</span></div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / THE BELL EMERGES</div>
+  <h2>Histogram the endpoints and a Gaussian appears, though every step was a coin flip.</h2>
+  <p class="thesis">A step is a two-valued thing: &minus;1 or +1, with nothing bell-shaped about it.
+    Add <em>T</em> of them and the sum's distribution is binomial — and for large <em>T</em> the
+    binomial is indistinguishable from a normal distribution with mean 0 and standard deviation
+    &radic;<em>T</em>. That is the central limit theorem, arriving unbidden. The important part is
+    what it does <em>not</em> depend on: not on the shape of the step, only on its mean and
+    variance. Replace the coin flip with steps drawn from any well-behaved distribution of the same
+    variance and the endpoint histogram is the same bell.</p>
+
+  <p class="body">Below, six thousand fresh walks are run to your chosen <em>T</em> and their
+    endpoints are histogrammed. The smooth <span style="color:var(--co)">coral</span> curve is not
+    fitted to the bars — it is the Gaussian with &sigma; = &radic;<em>T</em>, drawn from theory
+    alone. The readout gives two live goodness measures: the largest deviation of any bar from the
+    curve as a percentage of the peak height, and a reduced chi-square over the populated bins. Note
+    the parity: after an even number of steps the walk can only be at an even position, so each bar
+    is deliberately made wide enough to cover several lattice sites.</p>
+
+  <div class="inst">
+    <p class="hint">Bars: measured endpoints of 6,000 walks. Coral curve: the Gaussian with &sigma; = &radic;T, not fitted.</p>
+    <canvas id="c3" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Steps T <output id="o3t">400</output></label>
+        <input type="range" id="r3t" min="0" max="4" value="2" step="1"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b3run">Re-deal 6,000 walks</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">T &isin; {100, 200, 400, 800, 1600}</span></div>
+    </div>
+    <div class="readout" id="c3r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>The Gaussian is not an assumption about the noise. It is what sums of independent noise become.</b>
+    <span class="why">This is why measurement error, thermal position, packet jitter, and phase
+    noise all end up bell-shaped without anyone arranging it: each is a sum of many small
+    independent contributions, and the sum forgets everything about the contributions except their
+    variance. The forgetting is the theorem.</span></div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / FIRST PASSAGE</div>
+  <h2>Put absorbing walls at &minus;a and +b, and the exit probabilities come out exactly a/(a+b).</h2>
+  <p class="thesis">Now stop asking where the walk is and start asking when it first
+    <em>arrives</em> somewhere. Place absorbing barriers at &minus;<em>a</em> and +<em>b</em> and
+    start at 0. Two numbers have exact closed forms, and they are among the prettiest results in
+    elementary probability: the walk is absorbed at +<em>b</em> with probability
+    <em>a</em>/(<em>a</em>+<em>b</em>), and the expected number of steps before absorption is exactly
+    <em>a</em>&middot;<em>b</em>. Both fall out of the boundary-value problem for the Markov chain —
+    the classical setup is known as <em>gambler's ruin</em>, and the name is just the traditional
+    label for a two-sided absorbing boundary.</p>
+
+  <p class="body">The derivation is worth a sentence because it is pure boundary conditions. Let
+    <em>h</em>(<em>x</em>) be the probability of reaching +<em>b</em> first from <em>x</em>. One step
+    of the chain gives <em>h</em>(<em>x</em>) = &frac12;<em>h</em>(<em>x</em>&minus;1) +
+    &frac12;<em>h</em>(<em>x</em>+1), which says <em>h</em> is <em>harmonic</em> — its discrete
+    second difference vanishes — so it must be linear in <em>x</em>. Pin it with
+    <em>h</em>(&minus;<em>a</em>)=0 and <em>h</em>(<em>b</em>)=1 and you are done. The same argument
+    with the extra &ldquo;+1 per step&rdquo; term gives the mean time as the parabola
+    (<em>x</em>+<em>a</em>)(<em>b</em>&minus;<em>x</em>), which at <em>x</em>=0 is <em>ab</em>. Below,
+    five thousand walks are run for real against your chosen barriers.</p>
+
+  <div class="inst">
+    <p class="hint">Sample paths, colour-coded by which wall absorbed them. Statistics from 5,000 trials.</p>
+    <canvas id="c4" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Lower barrier &minus;a <output id="o4a">3</output></label>
+        <input type="range" id="r4a" min="1" max="12" value="3"></div>
+      <div class="ctrl"><label>Upper barrier +b <output id="o4b">7</output></label>
+        <input type="range" id="r4b" min="1" max="12" value="7"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b4run">Re-run 5,000 trials</button></div>
+    </div>
+    <div class="readout" id="c4r">measuring&hellip;</div>
+  </div>
+
+  <p class="body">Now remove one wall. With a single absorbing barrier the walk returns to it with
+    probability 1 — certainty — and yet the expected time to do so is <em>infinite</em>. Those two
+    facts are not in conflict: the return-time distribution has a tail falling like
+    <em>t</em><sup>&minus;3/2</sup>, which is heavy enough that the mean diverges while the total
+    probability still sums to one. The experimental signature is unmistakable: the sample mean of
+    return times refuses to settle. Extend the run-length cap and the measured average simply climbs,
+    roughly as &radic;(cap), forever.</p>
+
+  <div class="inst">
+    <p class="hint">2,000 first-return times, then the sample mean recomputed under three different run-length caps.</p>
+    <canvas id="c4b" class="sim" height="300"></canvas>
+    <div class="btnrow">
+      <button id="b4brun">Re-run the return times</button>
+    </div>
+    <div class="readout" id="c4br">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>&ldquo;It always happens&rdquo; and &ldquo;the average wait is infinite&rdquo; are both true, and the second is the one that bites.</b>
+    <span class="why">A buffer that empties with probability 1 can still have an unbounded mean
+    drain time. When a quantity is certain but its mean diverges, the sample mean of your
+    measurements is not an estimate converging to something — it is a number that grows with how
+    long you watched. Report the median and the tail exponent instead.</span></div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / ONE, TWO, THREE DIMENSIONS</div>
+  <h2>A drunk walker on a plane always finds the way home; in space, he may not.</h2>
+  <p class="thesis">Take the same rule to higher lattices: on <em>Z</em>&sup2; step to one of four
+    neighbours, on <em>Z</em>&sup3; to one of six. Polya proved in 1921 that the walk on
+    <em>Z</em> and on <em>Z</em>&sup2; is <em>recurrent</em> — it returns to the origin with
+    probability 1, and in fact infinitely often — while the walk on <em>Z</em>&sup3; is
+    <em>transient</em>: the return probability is only 0.340537&hellip;, and with probability about
+    0.659 the walker never comes back at all. The reason is a volume count. The cloud has radius
+    &radic;<em>t</em>, so the density at the origin falls as <em>t</em><sup>&minus;d/2</sup>, and
+    the expected number of returns is the sum of those densities: divergent for
+    <em>d</em>&nbsp;&le;&nbsp;2, convergent for <em>d</em>&nbsp;&ge;&nbsp;3.</p>
+
+  <p class="body">Below, 1,200 walks in each dimension are stepped in parallel and the fraction that
+    has visited the origin again by step <em>T</em> is plotted against log <em>T</em>. Read them
+    honestly. The <span style="color:var(--ac)">1D</span> curve climbs steadily. The
+    <span style="color:var(--vi)">2D</span> curve also climbs, but agonisingly — its approach to 1 is
+    logarithmic, roughly 1&nbsp;&minus;&nbsp;const/log&nbsp;<em>t</em>, so at any simulable
+    <em>T</em> it is still well short of 1 and would need astronomically long runs to look
+    convincing. The <span style="color:var(--co)">3D</span> curve does something different in kind:
+    it flattens. The dashed line is the exact Polya constant. Our finite <em>T</em> will land
+    <em>below</em> it, because returns keep trickling in after the run ends — the deficit shrinks
+    like 1/&radic;<em>T</em>, which is why it is still visible at T&nbsp;=&nbsp;4096.</p>
+
+  <div class="inst">
+    <p class="hint">Fraction of walks that have returned to the origin by step T. 1,200 walks per dimension.</p>
+    <canvas id="c5" class="sim" height="330"></canvas>
+    <div class="btnrow">
+      <button id="b5run">Re-run all three dimensions</button>
+    </div>
+    <div class="readout" id="c5r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>Recurrence is a property of dimension, not of the walker. Two is the last dimension in which wandering guarantees return.</b>
+    <span class="why">Practically: a defect diffusing on a surface will find a given trap eventually,
+    while the same defect diffusing through a bulk crystal may never meet it. Surface reactions and
+    bulk reactions have genuinely different kinetics for this reason, and it is a theorem about
+    lattices, not about chemistry.</span></div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / FROM WALK TO DIFFUSION</div>
+  <h2>Shrink the step and the coin flip becomes a partial differential equation.</h2>
+  <p class="thesis">Let <em>C</em>(<em>x</em>,<em>t</em>) be the density of walkers. A walker at
+    <em>x</em> at time <em>t</em>+1 came from <em>x</em>&minus;1 or <em>x</em>+1, each with
+    probability &frac12; — so <em>C</em>(<em>x</em>,<em>t</em>+1) =
+    &frac12;<em>C</em>(<em>x</em>&minus;1,<em>t</em>) + &frac12;<em>C</em>(<em>x</em>+1,<em>t</em>).
+    Rearrange: the change in <em>C</em> over one tick equals half the discrete second difference in
+    <em>x</em>. Take the lattice spacing to zero and that is exactly
+    &part;<em>C</em>/&part;<em>t</em> = <em>D</em> &part;&sup2;<em>C</em>/&part;<em>x</em>&sup2;,
+    with <em>D</em> = &frac12; in lattice units. The diffusion equation is not a separate model of
+    spreading; it is the random walk, viewed from far enough away.</p>
+
+  <p class="body">The panel runs both at once on the same axis. The <span style="color:var(--ac)">aqua
+    bars</span> are 6,000 actual lattice walkers, released at the origin and stepping. The
+    <span style="color:var(--co)">coral curve</span> is a numerical solution of the PDE by explicit
+    finite differences (forward Euler, <em>r</em> = <em>D</em>&Delta;<em>t</em>/&Delta;<em>x</em>&sup2;
+    = 0.05, comfortably inside the stability limit of &frac12;), started from a spike and never told
+    anything about the walkers. They track each other. The readout reports the profile width
+    &radic;(2&langle;<em>x</em>&sup2;&rangle;<sub>c</sub>) at three checkpoint times against the
+    theoretical &radic;(4<em>Dt</em>).</p>
+
+  <p class="body">Then bias the coin. With probability &frac12;+&epsilon; of stepping right, the
+    walk acquires a drift velocity <em>v</em> = 2&epsilon; and the PDE picks up an advection term,
+    &part;<em>C</em>/&part;<em>t</em> = <em>D</em>&part;&sup2;<em>C</em>/&part;<em>x</em>&sup2;
+    &minus; <em>v</em>&part;<em>C</em>/&part;<em>x</em>. The packet now translates while it
+    spreads — and here is the crucial asymmetry: the centre moves like <em>t</em> while the width
+    grows like &radic;<em>t</em>. However tiny the bias, it eventually wins.</p>
+
+  <div class="inst">
+    <p class="hint">Aqua: 6,000 lattice walkers. Coral: the diffusion equation solved by finite differences on the same axis.</p>
+    <canvas id="c6" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Step bias &epsilon; <output id="o6e">0.000</output></label>
+        <input type="range" id="r6e" min="0" max="60" value="0"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b6run" class="on">Pause</button>
+        <button id="b6new">Release again</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">D = &frac12; &middot; v = 2&epsilon; &middot; loops at t = 340</span></div>
+    </div>
+    <div class="readout" id="c6r">running&hellip;</div>
+  </div>
+
+  <div class="rule"><b>Diffusion spreads as &radic;t; drift moves as t. Their ratio grows without bound, so any drift eventually dominates any diffusion.</b>
+    <span class="why">The crossover time is where <em>vt</em> = &radic;(2<em>Dt</em>), i.e.
+    <em>t</em>* = 2<em>D</em>/<em>v</em>&sup2;. Below it the packet looks like pure spreading and
+    the bias is invisible in the noise; above it the packet is simply being carried. This ratio,
+    <em>vL</em>/<em>D</em>, is the Peclet number, and it decides whether you are looking at a
+    diffusion problem or a transport problem.</span></div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>What changes once you can feel the exponent &frac12;.</h2>
+  <p class="thesis">The walk is a toy; the reflexes are not. Four of them are worth carrying out of
+    this page, and each one is just the square-root law or the boundary problem worn as
+    engineering.</p>
+
+  <p class="body"><b style="color:var(--ink)">Never expect diffusion to move anything far.</b>
+    Because the time to cover a distance <em>L</em> is <em>L</em>&sup2;/(2<em>D</em>), doubling the
+    distance quadruples the time and multiplying it by ten multiplies the time by a hundred.
+    Diffusion is superb at the micron scale and useless at the metre scale, and this single fact
+    explains the architecture of a great many things: why lungs subdivide until the last gap oxygen
+    must cross unaided is a fraction of a millimetre, why heat sinks use fins and fans rather than
+    waiting for conduction through air, why reactors are stirred, and why a stagnant thermal
+    interface is a design defect rather than an inconvenience. If your process relies on molecules
+    finding each other by wandering, shrink the distance — you cannot usefully increase <em>D</em>.
+  </p>
+
+  <p class="body"><b style="color:var(--ink)">An unbiased error still grows.</b> &ldquo;It averages
+    out&rdquo; is true of the <em>mean</em> and false of the <em>spread</em>. An oscillator whose
+    period is perturbed symmetrically has zero expected phase offset and an accumulated phase error
+    growing like &radic;<em>t</em>; a counter incremented by a zero-mean rounding error drifts away
+    from truth at the same rate. Nothing is broken and nothing is biased — the accumulation of
+    independent zero-mean increments is a random walk, and random walks leave. Any system that must
+    stay near a set point over long times needs a restoring term, not merely an unbiased one; that
+    is the entire practical argument for periodic resynchronisation.</p>
+
+  <p class="body"><b style="color:var(--ink)">Watch for the small bias that outlives the large
+    noise.</b> Section 06 makes it visual: a drift you cannot see at short times is guaranteed to
+    dominate at long ones, because <em>t</em> beats &radic;<em>t</em>. If a measurement looks like
+    pure noise over your observation window, that is a statement about the window, not about the
+    absence of drift. Estimate <em>t</em>* = 2<em>D</em>/<em>v</em>&sup2; and ask whether your
+    system lives long enough to reach it.</p>
+
+  <p class="body"><b style="color:var(--ink)">For anything with a boundary, ask the first-passage
+    question, not the position question.</b> Where a walk typically is and when it first hits a
+    threshold are different questions with different answers, and the interesting engineering
+    quantity is nearly always the second: when does the buffer first overflow, when does the
+    accumulated wear first exceed tolerance, when does the diffusing dopant first reach the junction.
+    Section 04's exact results are the model case — the hitting probability is harmonic, so it is
+    linear between the walls, and the mean hitting time is quadratic. And keep the caution attached:
+    a first-passage time can be certain to occur and still have no finite mean.</p>
+
+  <div class="rule"><b>One coin, one lattice, one step — and out of it the &radic;t law, the Gaussian, the boundary problem, a dimension threshold, and the diffusion equation.</b>
+    <span class="why">You came in knowing that things spread out. You leave knowing what kind of
+    fact that is: not a force, not a tendency, but the arithmetic of adding independent increments —
+    variances add, so widths go as &radic;<em>t</em>; sums forget their summands, so the shape is
+    Gaussian; and the whole continuum theory of diffusion is a coarse-grained view of a particle
+    flipping a coin.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #06ACF93D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#06ACF9;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../aeons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #06ACF91F"><span style="color:#E09A55">Aeons</span><span style="opacity:.62"> &mdash; square root of time</span></a>
+    <a href="../cascade/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #06ACF91F"><span style="color:#B6E82B">Cascade</span><span style="opacity:.62"> &mdash; dice, not sensitivity</span></a>
+    <a href="../manifold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #06ACF91F"><span style="color:#C7D6EA">Manifold</span><span style="opacity:.62"> &mdash; a walk in n dimensions</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #06ACF91F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; noise with a direction</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #06ACF91F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; how transport percolates</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#06ACF9">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Drift</b> — a course on random walks and diffusion, in
+  an open collection of interactive explanations. Sources &amp; further wonder: Albert Einstein,
+  &ldquo;&Uuml;ber die von der molekularkinetischen Theorie der W&auml;rme geforderte Bewegung&hellip;&rdquo;
+  (1905), which tied Brownian motion to the diffusion coefficient and gave Perrin the route to
+  Avogadro's number; Marian Smoluchowski's parallel treatment (1906); George Polya, &ldquo;&Uuml;ber
+  eine Aufgabe der Wahrscheinlichkeitsrechnung betreffend die Irrfahrt im Stra&szlig;ennetz&rdquo;
+  (1921), where recurrence in 1D and 2D and transience in 3D were proved — the constant
+  0.3405373&hellip; for <em>Z</em>&sup3; was computed later by Watson's triple integral; Norbert
+  Wiener's construction of Brownian motion (1923); William Feller, <em>An Introduction to Probability
+  Theory and Its Applications</em>, vol. I, for gambler's ruin, the arcsine laws, and the
+  <em>t</em><sup>&minus;3/2</sup> return-time tail; and Sidney Redner, <em>A Guide to First-Passage
+  Processes</em> (2001). Every number on this page is measured from walks generated in your browser
+  the moment you loaded it, so the fits wobble in the last decimal each run — because they are
+  measurements, not captions.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+var C_AC='#06ACF9', C_CO='#FF6B5A', C_AM='#FFB454', C_VI='#A98BFF', C_LINE='#152530', C_DIM='#59707A';
+function frame(g,W,H,m){ g.clearRect(0,0,W,H); g.strokeStyle=C_LINE; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m); g.font='10px ui-monospace,monospace'; }
+function lsq(xs,ys){var n=xs.length,sx=0,sy=0,sxx=0,sxy=0,i;for(i=0;i<n;i++){sx+=xs[i];sy+=ys[i];sxx+=xs[i]*xs[i];sxy+=xs[i]*ys[i];}return (n*sxy-sx*sy)/(n*sxx-sx*sx);}
+function coin(){ return Math.random()<0.5?-1:1; }
+// Abramowitz & Stegun 7.1.26 erf, good to ~1.5e-7 — used for exact Gaussian tail predictions
+function erf(z){var s=z<0?-1:1;z=Math.abs(z);var t=1/(1+0.3275911*z);
+  var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z);
+  return s*y;}
+function tail2(z){ return 1-erf(z/Math.SQRT2); }   // P(|Z| > z)
+
+// ============ 01 THE WALK ITSELF ============
+(function(){
+  var cv=R('c1'), out=R('c1r'), brun=R('b1run'), bnew=R('b1new');
+  var TMAX=900, NTRACE=12, NHID=400, SPT=2;
+  var trace=[], pos=null, t=0, running=true, snaps={};
+  var TRCOL=[C_AC,C_AM,C_VI,C_CO];
+  function reset(){
+    t=0; snaps={}; trace=[]; pos=new Int32Array(NHID);
+    for(var k=0;k<NTRACE;k++) trace.push([0]);
+  }
+  function step(){
+    if(t>=TMAX) return;
+    for(var s=0;s<SPT&&t<TMAX;s++){
+      t++;
+      for(var k=0;k<NTRACE;k++) trace[k].push(trace[k][trace[k].length-1]+coin());
+      for(var i=0;i<NHID;i++) pos[i]+=coin();
+      if(t===100||t===400||t===900) snaps[t]=outside();
+    }
+  }
+  // "at or beyond the envelope": |x| >= sqrt(t). Reachable sites are spaced 2 apart and share the
+  // parity of t, so the effective threshold is the first reachable site k at or past sqrt(t).
+  // With the half-spacing continuity correction the exact prediction is the Gaussian tail at
+  // z = (k-1)/sqrt(t) — which wobbles with parity and settles on the continuum 31.7% as t grows.
+  function outside(){ var r=Math.sqrt(t),c=0; for(var i=0;i<NHID;i++) if(Math.abs(pos[i])>=r) c++; return c/NHID; }
+  function pred(tt){
+    if(tt<1) return 0;
+    var s=Math.sqrt(tt), k=Math.ceil(s);
+    if(((k-tt)%2+2)%2!==0) k++;
+    return tail2((k-1)/s);
+  }
+  function draw(){
+    var g=fit(cv,360), W=cv.width, H=cv.height, m=34;
+    frame(g,W,H,m);
+    var YM=3.4*Math.sqrt(TMAX);
+    var PX=function(tt){return m+tt/TMAX*(W-2*m);}, PY=function(x){return H/2-x/YM*(H/2-m);};
+    g.strokeStyle='rgba(233,242,240,.13)'; g.beginPath(); g.moveTo(m,PY(0)); g.lineTo(W-m,PY(0)); g.stroke();
+    // sqrt envelope
+    var sgn,i2;
+    g.strokeStyle='rgba(255,180,84,.75)'; g.lineWidth=1.4;
+    for(sgn=-1;sgn<=1;sgn+=2){ g.beginPath();
+      for(i2=0;i2<=TMAX;i2+=6){ var px=PX(i2), py=PY(sgn*Math.sqrt(i2)); (i2?g.lineTo(px,py):g.moveTo(px,py)); }
+      g.stroke(); }
+    g.lineWidth=1.1;
+    for(var k=0;k<NTRACE;k++){
+      g.strokeStyle=TRCOL[k%4]; g.globalAlpha=.62; g.beginPath();
+      var a=trace[k];
+      for(var i=0;i<a.length;i++){ var qx=PX(i), qy=PY(a[i]); (i?g.lineTo(qx,qy):g.moveTo(qx,qy)); }
+      g.stroke();
+    }
+    g.globalAlpha=1;
+    g.fillStyle=C_DIM;
+    g.fillText('0',m-10,PY(0)+4); g.fillText('+'+Math.round(YM),m-24,m+10); g.fillText('-'+Math.round(YM),m-24,H-m-2);
+    g.fillText('t = 0',m,H-m+14); g.fillText('t = '+TMAX,W-m-42,H-m+14);
+    g.fillStyle=C_AM; g.fillText('+/- sqrt(t)',PX(TMAX*0.72),PY(Math.sqrt(TMAX*0.72))-6);
+    var sq=Math.sqrt(Math.max(t,1));
+    var txt='step <b class="ac">t = '+t+'</b> &nbsp; sqrt(t) = <b>'+sq.toFixed(2)+'</b>'+
+      ' &nbsp; walks at or beyond &plusmn;sqrt(t) right now: <b class="am">'+(t>0?(outside()*100).toFixed(1):'0.0')+'%</b>'+
+      ' of '+NHID+' &nbsp; (lattice prediction <b class="vi">'+(pred(t)*100).toFixed(1)+'%</b>)';
+    var parts=[];
+    [100,400,900].forEach(function(T){ if(snaps[T]!==undefined)
+      parts.push('t='+T+': <b>'+(snaps[T]*100).toFixed(1)+'%</b> vs <span class="vi">'+(pred(T)*100).toFixed(1)+'%</span>'); });
+    txt+='<br><span style="color:#59707A">measured vs predicted, beyond the envelope &mdash; '+
+      (parts.length?parts.join(' &nbsp; '):'accumulating&hellip;')+
+      ' &nbsp; (continuum limit 2(1&minus;&Phi;(1)) = 31.7%; the prediction wobbles around it at small t because the walk can only land on sites of one parity, so the envelope rarely falls on a reachable site &mdash; a discreteness effect that dies as 1/sqrt(t))</span>';
+    out.innerHTML=txt;
+  }
+  brun.addEventListener('click',function(){ running=!running; brun.textContent=running?'Pause':'Resume'; brun.classList.toggle('on',running); });
+  bnew.addEventListener('click',function(){ reset(); draw(); });
+  window.addEventListener('resize',draw);
+  reset();
+  setInterval(function(){ if(running) step(); draw(); },40);
+})();
+
+// ============ 02 SQUARE-ROOT TIME ============
+(function(){
+  var cv=R('c2'), out=R('c2r'), brun=R('b2run');
+  var M=3000, T=10000, BATCH=25;
+  var times=[], isS=new Int32Array(T+1), sums=null, done=0, timer=null, res=null;
+  (function(){
+    var set={}, i;
+    for(i=0;i<40;i++){ var v=Math.round(Math.pow(10,(i+1)/40*4)); if(v<1)v=1; if(v>T)v=T; set[v]=1; }
+    for(var kk in set) times.push(+kk);
+    times.sort(function(a,b){return a-b;});
+    for(i=0;i<=T;i++) isS[i]=-1;
+    for(i=0;i<times.length;i++) isS[times[i]]=i;
+  })();
+  function begin(){
+    sums=new Float64Array(times.length); done=0; res=null;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(done<M && Date.now()-t0<26){
+      for(var w=0;w<BATCH&&done<M;w++){
+        var x=0;
+        for(var t=1;t<=T;t++){ x+=Math.random()<0.5?-1:1; var s=isS[t]; if(s>=0) sums[s]+=x*x; }
+        done++;
+      }
+    }
+    if(done>=M){ clearInterval(timer); timer=null; analyse(); }
+    draw();
+  }
+  function analyse(){
+    var rms=[], i;
+    for(i=0;i<times.length;i++) rms.push(Math.sqrt(sums[i]/M));
+    var xs=[], ys=[];
+    for(i=0;i<times.length;i++) if(times[i]>=50){ xs.push(Math.log(times[i])); ys.push(Math.log(rms[i])); }
+    res={rms:rms, slope:lsq(xs,ys), npts:xs.length, last:rms[rms.length-1]};
+  }
+  function draw(){
+    var g=fit(cv,340), W=cv.width, H=cv.height, m=32;
+    g.clearRect(0,0,W,H); g.font='10px ui-monospace,monospace';
+    var gap=18, pw=(W-gap)/2;
+    var rms=res?res.rms:null;
+    if(!rms){ rms=[]; for(var q=0;q<times.length;q++) rms.push(done>0?Math.sqrt(sums[q]/done):0); }
+    // ---- left: linear ----
+    var L0=0, LW=pw;
+    g.strokeStyle=C_LINE; g.strokeRect(L0+m,m,LW-m-8,H-2*m);
+    var AX=function(t){return L0+m+t/T*(LW-m-8);}, AY=function(v){return H-m-v/110*(H-2*m);};
+    g.strokeStyle='rgba(255,180,84,.55)'; g.setLineDash([4,4]); g.beginPath();
+    for(var t2=0;t2<=T;t2+=200){ var px=AX(t2), py=AY(Math.sqrt(t2)); (t2?g.lineTo(px,py):g.moveTo(px,py)); }
+    g.stroke(); g.setLineDash([]);
+    g.strokeStyle=C_AC; g.lineWidth=2; g.beginPath();
+    for(var i=0;i<rms.length;i++){ if(!rms[i])continue; var bx=AX(times[i]), by=AY(rms[i]); (i?g.lineTo(bx,by):g.moveTo(bx,by)); }
+    g.stroke(); g.lineWidth=1;
+    g.fillStyle=C_DIM; g.fillText('t (linear) ->',L0+m+4,H-m+14); g.fillText('100',L0+m-24,AY(100)+3); g.fillText('0',L0+m-12,AY(0)+3);
+    g.fillStyle=C_AC; g.fillText('RMS displacement',L0+m+6,m+13);
+    g.fillStyle=C_AM; g.fillText('sqrt(t)',L0+m+6,m+26);
+    // ---- right: log-log ----
+    var R0=pw+gap;
+    g.strokeStyle=C_LINE; g.strokeRect(R0+m,m,W-R0-m-8,H-2*m);
+    var LX0=Math.log(1), LX1=Math.log(T), LY0=Math.log(0.8), LY1=Math.log(140);
+    var BX=function(t){return R0+m+(Math.log(t)-LX0)/(LX1-LX0)*(W-R0-m-8);};
+    var BY=function(v){return H-m-(Math.log(v)-LY0)/(LY1-LY0)*(H-2*m);};
+    g.fillStyle=C_DIM;
+    var sup=['1','2','3','4'];
+    for(var d=1;d<=4;d++){ var sv=Math.pow(10,d); g.fillText('1e'+sup[d-1],BX(sv)-9,H-m+14); }
+    g.fillText('t (log) ->',R0+m+4,H-m+26);
+    g.fillText('1',R0+m-12,BY(1)+3); g.fillText('100',R0+m-24,BY(100)+3);
+    g.strokeStyle='rgba(255,180,84,.55)'; g.setLineDash([4,4]); g.beginPath();
+    g.moveTo(BX(1),BY(1)); g.lineTo(BX(T),BY(Math.sqrt(T))); g.stroke(); g.setLineDash([]);
+    g.strokeStyle=C_AC; g.lineWidth=2; g.beginPath();
+    var started=false;
+    for(var j=0;j<rms.length;j++){ if(!rms[j])continue; var cx=BX(times[j]), cy=BY(rms[j]); if(!started){g.moveTo(cx,cy);started=true;} else g.lineTo(cx,cy); }
+    g.stroke(); g.lineWidth=1;
+    g.fillStyle=C_AC; g.fillText('log RMS vs log t',R0+m+6,m+13);
+    g.fillStyle=C_AM; g.fillText('slope 1/2 reference',R0+m+6,m+26);
+    if(res){
+      out.innerHTML='ensemble complete: <b>'+M.toLocaleString()+'</b> walks &times; <b>'+T.toLocaleString()+'</b> steps ('+(M*T/1e6)+'M coin flips)'+
+        '<br>fitted log-log slope over t &ge; 50 ('+res.npts+' points) = <b class="ac">'+res.slope.toFixed(4)+'</b>'+
+        ' &nbsp; exact exponent = <b class="am">0.5000</b> &nbsp; |&Delta;| = <b>'+Math.abs(res.slope-0.5).toFixed(4)+'</b>'+
+        '<br>RMS at t = '+T.toLocaleString()+': <b class="ac">'+res.last.toFixed(2)+'</b> &nbsp; vs sqrt(10000) = <b class="am">100.00</b>'+
+        ' &nbsp; ratio <b>'+(res.last/100).toFixed(4)+'</b>'+
+        '<br><span style="color:#59707A">The straight line on log-log axes is the assertion. Its slope is the exponent, and the exponent is one half.</span>';
+    } else {
+      out.innerHTML='measuring&hellip; '+done+' / '+M+' walks of '+T.toLocaleString()+' steps';
+    }
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 03 THE BELL EMERGES ============
+(function(){
+  var cv=R('c3'), out=R('c3r'), rt=R('r3t'), ot=R('o3t'), brun=R('b3run');
+  var TS=[100,200,400,800,1600], M=6000, T=400;
+  var ends=null, done=0, timer=null, res=null;
+  function begin(){
+    T=TS[+rt.value]; ot.textContent=T;
+    ends=new Int32Array(M); done=0; res=null;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+    draw();
+  }
+  function tick(){
+    var t0=Date.now();
+    while(done<M && Date.now()-t0<26){
+      for(var w=0;w<40&&done<M;w++){
+        var x=0;
+        for(var t=0;t<T;t++) x+=Math.random()<0.5?-1:1;
+        ends[done++]=x;
+      }
+    }
+    if(done>=M){ clearInterval(timer); timer=null; analyse(); }
+    draw();
+  }
+  function analyse(){
+    var sig=Math.sqrt(T);
+    var bw=2*Math.max(1,Math.round(sig/9));       // even bin width: equal lattice sites per bin
+    var half=Math.ceil(4.0*sig/bw), nb=2*half+1;
+    var hist=new Float64Array(nb), i;
+    for(i=0;i<M;i++){
+      var b=Math.round(ends[i]/bw)+half;
+      if(b>=0&&b<nb) hist[b]++;
+    }
+    var exp=new Float64Array(nb), peak=0, chi=0, dof=0, maxdev=0;
+    for(i=0;i<nb;i++){
+      var xc=(i-half)*bw;
+      exp[i]=M*bw*Math.exp(-xc*xc/(2*sig*sig))/(sig*Math.sqrt(2*Math.PI));
+      if(exp[i]>peak) peak=exp[i];
+    }
+    for(i=0;i<nb;i++){
+      if(exp[i]>=5){ var dv=hist[i]-exp[i]; chi+=dv*dv/exp[i]; dof++; }
+      var dd=Math.abs(hist[i]-exp[i]); if(dd>maxdev) maxdev=dd;
+    }
+    var vs=0, mn=0;
+    for(i=0;i<M;i++) mn+=ends[i];
+    mn/=M;
+    for(i=0;i<M;i++) vs+=(ends[i]-mn)*(ends[i]-mn);
+    vs/=(M-1);
+    res={hist:hist,exp:exp,nb:nb,half:half,bw:bw,sig:sig,peak:peak,
+         maxpct:maxdev/peak*100, chi:chi/Math.max(dof,1), dof:dof, sd:Math.sqrt(vs), mean:mn};
+  }
+  function draw(){
+    var g=fit(cv,330), W=cv.width, H=cv.height, m=34;
+    frame(g,W,H,m);
+    if(!res){ out.innerHTML='measuring&hellip; '+done+' / '+M+' walks of '+T+' steps'; return; }
+    var span=4.0*res.sig;
+    var PX=function(x){return m+(x+span)/(2*span)*(W-2*m);};
+    var PY=function(v){return H-m-v/(res.peak*1.25)*(H-2*m);};
+    var wpx=(W-2*m)*res.bw/(2*span);
+    for(var i=0;i<res.nb;i++){
+      var xc=(i-res.half)*res.bw, h=res.hist[i];
+      if(h<=0) continue;
+      g.fillStyle='rgba(57,224,176,.42)';
+      g.fillRect(PX(xc)-wpx/2, PY(h), Math.max(wpx-1,1), H-m-PY(h));
+    }
+    g.strokeStyle=C_CO; g.lineWidth=2; g.beginPath();
+    for(var x=-span;x<=span;x+=span/220){
+      var e=M*res.bw*Math.exp(-x*x/(2*res.sig*res.sig))/(res.sig*Math.sqrt(2*Math.PI));
+      var px=PX(x), py=PY(e); (x===-span?g.moveTo(px,py):g.lineTo(px,py));
+    }
+    g.stroke(); g.lineWidth=1;
+    g.strokeStyle='rgba(169,139,255,.6)'; g.setLineDash([3,4]);
+    [-1,1].forEach(function(s){ g.beginPath(); g.moveTo(PX(s*res.sig),m); g.lineTo(PX(s*res.sig),H-m); g.stroke(); });
+    g.setLineDash([]);
+    g.fillStyle=C_VI; g.fillText('-sigma',PX(-res.sig)-16,m+12); g.fillText('+sigma',PX(res.sig)+4,m+12);
+    g.fillStyle=C_DIM;
+    g.fillText('-'+Math.round(span),m,H-m+14); g.fillText('0',W/2-3,H-m+14); g.fillText('+'+Math.round(span),W-m-24,H-m+14);
+    g.fillText('endpoint position after T = '+T+' steps ->',m+4,H-m+26);
+    g.fillStyle=C_CO; g.fillText('Gaussian, sigma = sqrt(T) = '+res.sig.toFixed(2)+' (theory, not fitted)',m+6,m+14);
+    out.innerHTML='T = <b>'+T+'</b> &nbsp; '+M.toLocaleString()+' walks &nbsp; bin width <b>'+res.bw+'</b> ('+(res.bw/2)+' reachable sites per bin)'+
+      '<br>measured s.d. of endpoints = <b class="ac">'+res.sd.toFixed(2)+'</b> vs sqrt(T) = <b class="co">'+res.sig.toFixed(2)+'</b>'+
+      ' &nbsp; measured mean = <b>'+res.mean.toFixed(2)+'</b> (theory 0)'+
+      '<br>max bin deviation from the Gaussian: <b class="am">'+res.maxpct.toFixed(2)+'%</b> of peak height'+
+      ' &nbsp; reduced chi-square = <b class="vi">'+res.chi.toFixed(2)+'</b> over '+res.dof+' bins'+
+      '<br><span style="color:#59707A">A reduced chi-square near 1 means the bars deviate from the curve by about as much as Poisson counting noise alone would make them. Nothing was fitted: the curve is sigma = sqrt(T), full stop.</span>';
+  }
+  rt.addEventListener('input',begin);
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 04a TWO ABSORBING BARRIERS ============
+(function(){
+  var cv=R('c4'), out=R('c4r'), ra=R('r4a'), rb=R('r4b'), oa=R('o4a'), ob=R('o4b'), brun=R('b4run');
+  var TRIALS=5000, a=3, b=7;
+  var hitB=0, steps=0, done=0, timer=null, paths=[], res=null;
+  function begin(){
+    a=+ra.value; b=+rb.value; oa.textContent=a; ob.textContent=b;
+    hitB=0; steps=0; done=0; paths=[]; res=null;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+    draw();
+  }
+  function tick(){
+    var t0=Date.now();
+    while(done<TRIALS && Date.now()-t0<26){
+      for(var w=0;w<120&&done<TRIALS;w++){
+        var x=0, n=0, keep=paths.length<48, p=keep?[0]:null;
+        while(x>-a&&x<b){ x+=Math.random()<0.5?-1:1; n++; if(keep&&n<=520) p.push(x); if(n>200000) break; }
+        steps+=n; if(x>=b) hitB++;
+        if(keep) paths.push({p:p,up:x>=b});
+        done++;
+      }
+    }
+    if(done>=TRIALS){ clearInterval(timer); timer=null;
+      res={pb:hitB/TRIALS, mt:steps/TRIALS}; }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,330), W=cv.width, H=cv.height, m=34;
+    frame(g,W,H,m);
+    var maxlen=1; for(var i=0;i<paths.length;i++) if(paths[i].p.length>maxlen) maxlen=paths[i].p.length;
+    maxlen=Math.max(maxlen,40);
+    var PX=function(t){return m+t/maxlen*(W-2*m);};
+    var PY=function(x){return m+ (b-x)/(a+b) * (H-2*m);};
+    g.strokeStyle=C_AC; g.lineWidth=1.6;
+    g.beginPath(); g.moveTo(m,PY(b)); g.lineTo(W-m,PY(b)); g.stroke();
+    g.strokeStyle=C_CO;
+    g.beginPath(); g.moveTo(m,PY(-a)); g.lineTo(W-m,PY(-a)); g.stroke();
+    g.lineWidth=1;
+    g.strokeStyle='rgba(233,242,240,.14)'; g.beginPath(); g.moveTo(m,PY(0)); g.lineTo(W-m,PY(0)); g.stroke();
+    for(i=0;i<paths.length;i++){
+      var pp=paths[i]; g.strokeStyle=pp.up?'rgba(57,224,176,.5)':'rgba(255,107,90,.5)';
+      g.beginPath();
+      for(var j=0;j<pp.p.length;j++){ var qx=PX(j), qy=PY(pp.p[j]); (j?g.lineTo(qx,qy):g.moveTo(qx,qy)); }
+      g.stroke();
+    }
+    g.fillStyle=C_AC; g.fillText('absorbing wall at +b = '+b,m+6,PY(b)-5);
+    g.fillStyle=C_CO; g.fillText('absorbing wall at -a = -'+a,m+6,PY(-a)+13);
+    g.fillStyle=C_DIM; g.fillText('start x = 0',m+6,PY(0)-5); g.fillText('steps ->',W-m-52,H-m+14);
+    if(res){
+      var th=a/(a+b), thT=a*b;
+      var se=Math.sqrt(th*(1-th)/TRIALS);
+      out.innerHTML='a = <b>'+a+'</b>, b = <b>'+b+'</b> &nbsp; '+TRIALS.toLocaleString()+' trials'+
+        '<br>P(absorbed at +b) measured = <b class="ac">'+res.pb.toFixed(4)+'</b>'+
+        ' &nbsp; theory a/(a+b) = <b class="am">'+th.toFixed(4)+'</b>'+
+        ' &nbsp; &Delta; = <b>'+(res.pb-th>=0?'+':'')+(res.pb-th).toFixed(4)+'</b> (1 s.e. = '+se.toFixed(4)+')'+
+        '<br>mean absorption time measured = <b class="vi">'+res.mt.toFixed(2)+'</b> steps'+
+        ' &nbsp; theory a&middot;b = <b class="am">'+thT+'</b>'+
+        ' &nbsp; ratio <b>'+(res.mt/thT).toFixed(4)+'</b>'+
+        '<br><span style="color:#59707A">Both exact results come from the same boundary-value problem: the hitting probability is harmonic hence linear, the mean time solves the same equation with a source and is the parabola (x+a)(b&minus;x).</span>';
+    } else {
+      out.innerHTML='measuring&hellip; '+done+' / '+TRIALS+' trials with walls at -'+a+' and +'+b;
+    }
+  }
+  ra.addEventListener('input',begin);
+  rb.addEventListener('input',begin);
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 04b SINGLE BARRIER: RETURN TIMES ============
+(function(){
+  var cv=R('c4b'), out=R('c4br'), brun=R('b4brun');
+  var N=2000, CAP=1000000, CAPS=[100,10000,1000000];
+  var rets=null, done=0, timer=null, res=null;
+  function begin(){
+    rets=new Float64Array(N); done=0; res=null;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+    draw();
+  }
+  function tick(){
+    var t0=Date.now();
+    while(done<N && Date.now()-t0<26){
+      var x=Math.random()<0.5?-1:1, n=1;
+      while(x!==0&&n<CAP){ x+=Math.random()<0.5?-1:1; n++; }
+      rets[done++]=n;
+      if(Date.now()-t0>=26) break;
+    }
+    if(done>=N){ clearInterval(timer); timer=null; analyse(); }
+    draw();
+  }
+  function analyse(){
+    var means=[], fracs=[], i, k;
+    for(k=0;k<CAPS.length;k++){
+      var c=CAPS[k], s=0, nf=0;
+      for(i=0;i<N;i++){ s+=Math.min(rets[i],c); if(rets[i]<=c) nf++; }
+      means.push(s/N); fracs.push(nf/N);
+    }
+    // survival curve P(T > t) on log-log; theory ~ t^(-1/2)
+    var ts=[], sv=[];
+    for(var e=0;e<=12;e+=0.5){
+      var tv=Math.pow(2,e), c2=0;
+      for(i=0;i<N;i++) if(rets[i]>tv) c2++;
+      ts.push(tv); sv.push(c2/N);
+    }
+    var xs=[], ys=[];
+    for(i=0;i<ts.length;i++) if(ts[i]>=8&&sv[i]>0.01){ xs.push(Math.log(ts[i])); ys.push(Math.log(sv[i])); }
+    res={means:means,fracs:fracs,ts:ts,sv:sv,slope:xs.length>3?lsq(xs,ys):NaN};
+  }
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height, m=36;
+    frame(g,W,H,m);
+    if(!res){ out.innerHTML='measuring&hellip; '+done+' / '+N+' first-return times (cap 10^6 steps)'; return; }
+    var LX0=Math.log(1), LX1=Math.log(4096), LY0=Math.log(0.01), LY1=Math.log(1.05);
+    var PX=function(t){return m+(Math.log(t)-LX0)/(LX1-LX0)*(W-2*m);};
+    var PY=function(v){return H-m-(Math.log(v)-LY0)/(LY1-LY0)*(H-2*m);};
+    g.strokeStyle='rgba(255,180,84,.6)'; g.setLineDash([4,4]); g.beginPath();
+    g.moveTo(PX(4),PY(0.55)); g.lineTo(PX(4096),PY(0.55*Math.sqrt(4/4096))); g.stroke(); g.setLineDash([]);
+    g.strokeStyle=C_CO; g.lineWidth=2; g.beginPath();
+    var st=false;
+    for(var i=0;i<res.ts.length;i++){
+      if(res.ts[i]>4096||res.sv[i]<=0.01) continue;
+      var px=PX(res.ts[i]), py=PY(res.sv[i]); if(!st){g.moveTo(px,py);st=true;} else g.lineTo(px,py);
+    }
+    g.stroke(); g.lineWidth=1;
+    g.fillStyle=C_DIM;
+    for(var d=0;d<=3;d++){ var sv2=Math.pow(10,d); g.fillText('1e'+d,PX(sv2)-8,H-m+14); }
+    g.fillText('return time t (log) ->',m+4,H-m+26);
+    g.fillText('1',m-12,PY(1)+3); g.fillText('.1',m-16,PY(0.1)+3);
+    g.fillStyle=C_CO; g.fillText('P(no return yet by t)',m+6,m+14);
+    g.fillStyle=C_AM; g.fillText('slope -1/2 reference',m+6,m+27);
+    var mm=res.means, ff=res.fracs;
+    out.innerHTML=N.toLocaleString()+' first-return times, simulated once and then re-averaged under three caps:'+
+      '<br>cap 10<sup>2</sup>: sample mean <b class="ac">'+mm[0].toFixed(1)+'</b> ('+(ff[0]*100).toFixed(1)+'% had returned)'+
+      ' &nbsp; cap 10<sup>4</sup>: <b class="am">'+mm[1].toFixed(1)+'</b> ('+(ff[1]*100).toFixed(1)+'%)'+
+      ' &nbsp; cap 10<sup>6</sup>: <b class="co">'+mm[2].toFixed(1)+'</b> ('+(ff[2]*100).toFixed(1)+'%)'+
+      '<br>each hundredfold extension multiplies the &ldquo;average&rdquo; by roughly <b>'+
+        (mm[1]>0?(mm[1]/Math.max(mm[0],1e-9)).toFixed(1):'&mdash;')+'&times;</b> then <b>'+
+        (mm[2]>0?(mm[2]/Math.max(mm[1],1e-9)).toFixed(1):'&mdash;')+'&times;</b>'+
+      ' &nbsp; <span style="color:#59707A">(&radic;100 = 10 &mdash; the mean is not converging, it is tracking &radic;cap)</span>'+
+      '<br>fitted survival slope = <b class="vi">'+(isNaN(res.slope)?'&mdash;':res.slope.toFixed(3))+'</b> vs theory <b class="am">&minus;0.500</b>'+
+      ' &nbsp; <span style="color:#59707A">P(T &gt; t) ~ t<sup>&minus;1/2</sup> means the density falls as t<sup>&minus;3/2</sup>: total probability 1, mean infinite.</span>';
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 05 POLYA ============
+(function(){
+  var cv=R('c5'), out=R('c5r'), brun=R('b5run');
+  var M=1200, T=4096, POLYA=0.340537;
+  var CH=[], si=0, ret=null, pos=null, tnow=0, timer=null, curves=[[],[],[]], done=false;
+  (function(){ for(var e=1;e<=12;e++) CH.push(Math.pow(2,e)); })();
+  function begin(){
+    curves=[[],[],[]]; si=0; done=false; startDim(0);
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+    draw();
+  }
+  function startDim(d){
+    si=d; tnow=0; ret=new Uint8Array(M); pos=new Int32Array(M*3);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(si<3 && Date.now()-t0<26){
+      var d=si+1, i, k;
+      // advance a block of steps
+      var blk=Math.min(64, T-tnow);
+      for(var s=0;s<blk;s++){
+        tnow++;
+        if(d===1){
+          for(i=0;i<M;i++){ var o=i*3; pos[o]+=Math.random()<0.5?-1:1; if(!ret[i]&&pos[o]===0) ret[i]=1; }
+        } else if(d===2){
+          for(i=0;i<M;i++){ var o2=i*3, r=(Math.random()*4)|0;
+            if(r===0)pos[o2]++; else if(r===1)pos[o2]--; else if(r===2)pos[o2+1]++; else pos[o2+1]--;
+            if(!ret[i]&&pos[o2]===0&&pos[o2+1]===0) ret[i]=1; }
+        } else {
+          for(i=0;i<M;i++){ var o3=i*3, r3=(Math.random()*6)|0;
+            if(r3===0)pos[o3]++; else if(r3===1)pos[o3]--; else if(r3===2)pos[o3+1]++;
+            else if(r3===3)pos[o3+1]--; else if(r3===4)pos[o3+2]++; else pos[o3+2]--;
+            if(!ret[i]&&pos[o3]===0&&pos[o3+1]===0&&pos[o3+2]===0) ret[i]=1; }
+        }
+        for(k=0;k<CH.length;k++) if(CH[k]===tnow){
+          var c=0; for(i=0;i<M;i++) if(ret[i]) c++;
+          curves[si].push([tnow,c/M]);
+        }
+      }
+      if(tnow>=T){ if(si<2) startDim(si+1); else { si=3; done=true; } }
+    }
+    if(done||si>=3){ if(timer){clearInterval(timer);timer=null;} }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,330), W=cv.width, H=cv.height, m=38;
+    frame(g,W,H,m);
+    var LX0=Math.log(2), LX1=Math.log(T);
+    var PX=function(t){return m+(Math.log(t)-LX0)/(LX1-LX0)*(W-2*m);};
+    var PY=function(v){return H-m-v*(H-2*m);};
+    g.strokeStyle='rgba(255,180,84,.7)'; g.setLineDash([4,4]); g.beginPath();
+    g.moveTo(m,PY(POLYA)); g.lineTo(W-m,PY(POLYA)); g.stroke(); g.setLineDash([]);
+    g.fillStyle=C_AM; g.fillText('Polya constant 0.340537 (exact, 3D)',m+6,PY(POLYA)-5);
+    var COLS=[C_AC,C_VI,C_CO], NAMES=['d = 1 (recurrent)','d = 2 (recurrent, log-slow)','d = 3 (transient)'];
+    for(var s=0;s<3;s++){
+      var cu=curves[s]; if(!cu.length) continue;
+      g.strokeStyle=COLS[s]; g.lineWidth=2; g.beginPath();
+      for(var i=0;i<cu.length;i++){ var px=PX(cu[i][0]), py=PY(cu[i][1]); (i?g.lineTo(px,py):g.moveTo(px,py)); }
+      g.stroke();
+      for(i=0;i<cu.length;i++){ g.fillStyle=COLS[s]; g.beginPath(); g.arc(PX(cu[i][0]),PY(cu[i][1]),2.5,0,7); g.fill(); }
+      g.fillStyle=COLS[s]; g.fillText(NAMES[s],W-m-166,m+14+s*14);
+    }
+    g.lineWidth=1;
+    g.fillStyle=C_DIM;
+    g.fillText('1.0',m-22,PY(1)+3); g.fillText('0.5',m-22,PY(0.5)+3); g.fillText('0',m-12,PY(0)+3);
+    g.fillText('T = 2',m-6,H-m+14); g.fillText('T = 4096',W-m-46,H-m+14);
+    g.fillText('fraction returned to origin by step T (log T ->)',m+4,H-m+26);
+    function last(s){ var c=curves[s]; return c.length?c[c.length-1][1]:null; }
+    function at(s,t){ var c=curves[s]; for(var i=0;i<c.length;i++) if(c[i][0]===t) return c[i][1]; return null; }
+    if(si>=3){
+      var l1=last(0), l2=last(1), l3=last(2);
+      var m1=at(0,256), m2=at(1,256), m3=at(2,256);
+      out.innerHTML=M.toLocaleString()+' walks per dimension, T = '+T.toLocaleString()+' steps'+
+        '<br>fraction returned at T=256 &rarr; T=4096: &nbsp;'+
+        '<span class="ac">1D '+(m1*100).toFixed(1)+'% &rarr; <b>'+(l1*100).toFixed(1)+'%</b></span> &nbsp; '+
+        '<span class="vi">2D '+(m2*100).toFixed(1)+'% &rarr; <b>'+(l2*100).toFixed(1)+'%</b></span> &nbsp; '+
+        '<span class="co">3D '+(m3*100).toFixed(1)+'% &rarr; <b>'+(l3*100).toFixed(1)+'%</b></span>'+
+        '<br>1D and 2D are still climbing; 3D has essentially stopped. Measured 3D fraction <b class="co">'+l3.toFixed(4)+
+        '</b> vs exact Polya <b class="am">0.340537</b>, shortfall <b>'+(POLYA-l3).toFixed(4)+'</b>.'+
+        '<br><span style="color:#59707A">The shortfall is real and expected, not an error: a transient walk can still return late, and the un-returned probability decays like 1/&radic;T, so at T=4096 a couple of percent of the eventual returns have not happened yet. Extending T closes the gap slowly; nothing closes the 2D gap on any simulable T, because there it closes like 1/log T.</span>';
+    } else {
+      out.innerHTML='measuring&hellip; dimension d = '+(si+1)+' , step '+tnow+' / '+T;
+    }
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+// ============ 06 WALK -> DIFFUSION ============
+(function(){
+  var cv=R('c6'), out=R('c6r'), re=R('r6e'), oe=R('o6e'), brun=R('b6run'), bnew=R('b6new');
+  var L=150, NX=2*L+1, M=6000, TEND=340, D=0.5, SUB=10, DT=0.1;
+  var walk=new Int16Array(M), Cc=new Float64Array(NX), Ct=new Float64Array(NX);
+  var t=0, eps=0, running=true, marks={};
+  function reset(){
+    t=0; marks={};
+    for(var i=0;i<M;i++) walk[i]=0;
+    for(var j=0;j<NX;j++) Cc[j]=0;
+    Cc[L]=1;
+  }
+  function stepAll(){
+    var pr=0.5+eps, v=2*eps, i, j;
+    for(i=0;i<M;i++) walk[i]+=Math.random()<pr?1:-1;
+    for(var s=0;s<SUB;s++){
+      var r=D*DT;
+      for(j=1;j<NX-1;j++){
+        var lap=Cc[j-1]-2*Cc[j]+Cc[j+1];
+        var adv=v*DT*(Cc[j+1]-Cc[j-1])/2;
+        Ct[j]=Cc[j]+r*lap-adv;
+      }
+      Ct[0]=0; Ct[NX-1]=0;
+      for(j=0;j<NX;j++) Cc[j]=Ct[j];
+    }
+    t++;
+    if(t===64||t===144||t===256) marks[t]=stats();
+  }
+  function stats(){
+    var i, s=0, s2=0;
+    for(i=0;i<M;i++){ s+=walk[i]; s2+=walk[i]*walk[i]; }
+    var mw=s/M, vw=s2/M-mw*mw;
+    var sp=0, sx=0, sxx=0;
+    for(i=0;i<NX;i++){ var x=i-L; sp+=Cc[i]; sx+=Cc[i]*x; sxx+=Cc[i]*x*x; }
+    var mp=sp>0?sx/sp:0, vp=sp>0?sxx/sp-mp*mp:0;
+    return {mw:mw, ww:Math.sqrt(2*Math.max(vw,0)), mp:mp, wp:Math.sqrt(2*Math.max(vp,0)), th:Math.sqrt(4*D*t), com:2*eps*t};
+  }
+  function draw(){
+    var g=fit(cv,330), W=cv.width, H=cv.height, m=34;
+    frame(g,W,H,m);
+    var PX=function(x){return m+(x+L)/(2*L)*(W-2*m);};
+    // walker histogram, bin width 2 (parity)
+    var nb=L, hist=new Float64Array(nb+1), i;
+    for(i=0;i<M;i++){ var bi=Math.floor((walk[i]+L)/2); if(bi>=0&&bi<=nb) hist[bi]++; }
+    var dmax=0.10;
+    var PY=function(v){return H-m-Math.min(v/dmax,1)*(H-2*m);};
+    var bw=(W-2*m)*2/(2*L);
+    for(i=0;i<=nb;i++){
+      if(!hist[i]) continue;
+      var dens=hist[i]/(M*2);
+      var xc=i*2-L+1;
+      g.fillStyle='rgba(57,224,176,.45)';
+      g.fillRect(PX(xc)-bw/2, PY(dens), Math.max(bw-0.5,1), H-m-PY(dens));
+    }
+    g.strokeStyle=C_CO; g.lineWidth=2; g.beginPath();
+    for(i=0;i<NX;i++){ var px=PX(i-L), py=PY(Cc[i]); (i?g.lineTo(px,py):g.moveTo(px,py)); }
+    g.stroke(); g.lineWidth=1;
+    g.strokeStyle='rgba(233,242,240,.12)'; g.beginPath(); g.moveTo(PX(0),m); g.lineTo(PX(0),H-m); g.stroke();
+    g.fillStyle=C_DIM; g.fillText('-'+L,m,H-m+14); g.fillText('0',PX(0)-3,H-m+14); g.fillText('+'+L,W-m-18,H-m+14);
+    g.fillText('position x ->',m+4,H-m+26);
+    g.fillStyle=C_AC; g.fillText('6,000 lattice walkers',m+6,m+14);
+    g.fillStyle=C_CO; g.fillText('dC/dt = D d2C/dx2 - v dC/dx  (finite difference)',m+6,m+27);
+    var st=stats();
+    var rows=[];
+    [64,144,256].forEach(function(T){
+      if(marks[T]) rows.push('t='+T+': walkers <b class="ac">'+marks[T].ww.toFixed(2)+
+        '</b> / PDE <b class="co">'+marks[T].wp.toFixed(2)+'</b> / sqrt(4Dt) <b class="am">'+marks[T].th.toFixed(2)+'</b>');
+    });
+    out.innerHTML='t = <b>'+t+'</b> &nbsp; &epsilon; = <b class="vi">'+eps.toFixed(3)+'</b> &nbsp; v = 2&epsilon; = <b>'+(2*eps).toFixed(3)+'</b>'+
+      '<br>width sqrt(2&langle;x&sup2;&rangle;<sub>c</sub>) now: walkers <b class="ac">'+st.ww.toFixed(2)+
+        '</b> &nbsp; PDE <b class="co">'+st.wp.toFixed(2)+'</b> &nbsp; theory sqrt(4Dt) <b class="am">'+st.th.toFixed(2)+'</b>'+
+      '<br>centre of mass: walkers <b class="ac">'+st.mw.toFixed(2)+'</b> &nbsp; PDE <b class="co">'+st.mp.toFixed(2)+
+        '</b> &nbsp; theory vt = <b class="am">'+st.com.toFixed(2)+'</b>'+
+      (rows.length?'<br>checkpoints &mdash; '+rows.join(' &nbsp; '):'')+
+      '<br><span style="color:#59707A">The bars were never told about the curve and the curve was never told about the bars. Raise &epsilon; and watch the centre march linearly while the width still crawls as sqrt(t).</span>';
+  }
+  re.addEventListener('input',function(){ eps=+re.value/1000; oe.textContent=eps.toFixed(3); });
+  brun.addEventListener('click',function(){ running=!running; brun.textContent=running?'Pause':'Resume'; brun.classList.toggle('on',running); });
+  bnew.addEventListener('click',function(){ reset(); draw(); });
+  window.addEventListener('resize',draw);
+  reset();
+  setInterval(function(){ if(running){ stepAll(); if(t>=TEND) reset(); } draw(); },55);
+})();
+</script>
+</body>
+</html>

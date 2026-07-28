@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Delta Map — a survey of your value in the age of AI</title>
+<meta name="description" content="AI has made average competence nearly free, but not judgment, trust, or agency — this instrument has you take readings across eight dimensions that still command a premium, plots your delta map against the frontier, and generates a 90-day route, alongside the Embodiment Horizon, the Human Ledger, and the Flourishing Dividend.">
+<style>
+  :root{
+    --paper:#ECEFEA; --ink:#1C2725; --ink-soft:#4A5B55; --contour:#9FB0A8;
+    --contour-faint:#C9D2CC; --signal:#A62960; --signal-soft:#A6296018;
+    --card:#F4F6F2; --line:#B9C4BC;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#0F1917; --ink:#E4EAE5; --ink-soft:#93A69D; --contour:#3A4B44;
+      --contour-faint:#22302B; --signal:#E15A93; --signal-soft:#E15A9322;
+      --card:#152220; --line:#2C3B35; }
+  }
+  :root[data-theme="dark"]{ --paper:#0F1917; --ink:#E4EAE5; --ink-soft:#93A69D; --contour:#3A4B44;
+    --contour-faint:#22302B; --signal:#E15A93; --signal-soft:#E15A9322; --card:#152220; --line:#2C3B35; }
+  :root[data-theme="light"]{ --paper:#ECEFEA; --ink:#1C2725; --ink-soft:#4A5B55; --contour:#9FB0A8;
+    --contour-faint:#C9D2CC; --signal:#A62960; --signal-soft:#A6296018; --card:#F4F6F2; --line:#B9C4BC; }
+
+  *{box-sizing:border-box}
+  body{ background:var(--paper); color:var(--ink);
+    font-family:Charter,"Bitstream Charter",Georgia,serif; line-height:1.6; margin:0; }
+  .disp{ font-family:"Avenir Next Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif; }
+  .mono{ font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-variant-numeric:tabular-nums; }
+
+  #topo{ position:fixed; inset:0; z-index:0; opacity:.5; pointer-events:none; }
+  main{ position:relative; z-index:1; max-width:880px; margin:0 auto; padding:0 24px 96px; }
+
+  header{ padding:88px 0 56px; }
+  .eyebrow{ text-transform:uppercase; letter-spacing:.22em; font-size:13px; color:var(--signal); font-weight:600; }
+  h1{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; font-weight:700;
+    font-size:clamp(44px,8vw,84px); line-height:.95; margin:.25em 0 .35em; text-transform:uppercase;
+    letter-spacing:.01em; text-wrap:balance; }
+  .lede{ max-width:60ch; font-size:19px; color:var(--ink-soft); }
+  .lede strong{ color:var(--ink); }
+
+  h2{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; text-transform:uppercase;
+    letter-spacing:.08em; font-size:26px; margin:72px 0 8px; }
+  h2 .sect{ color:var(--signal); margin-right:.6em; }
+  .sub{ color:var(--ink-soft); max-width:62ch; margin:0 0 28px; }
+
+  .gauges{ display:grid; gap:14px; }
+  @media(min-width:720px){ .gauges{ grid-template-columns:1fr 1fr; } }
+  .gauge{ background:var(--card); border:1px solid var(--line); padding:18px 20px 14px; }
+  .gauge h3{ margin:0; font-size:16px; font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;
+    text-transform:uppercase; letter-spacing:.06em; display:flex; justify-content:space-between; align-items:baseline;}
+  .gauge h3 .val{ color:var(--signal); font-family:ui-monospace,monospace; font-size:15px;}
+  .gauge p{ margin:4px 0 12px; font-size:14.5px; color:var(--ink-soft); }
+  .kind{ font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--contour);
+    font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; }
+  input[type=range]{ width:100%; appearance:none; height:2px; background:var(--contour); outline:none; margin:10px 0 4px;}
+  input[type=range]::-webkit-slider-thumb{ appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--signal); border:3px solid var(--paper); box-shadow:0 0 0 1px var(--signal); cursor:pointer;}
+  input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 3px var(--signal); }
+  .ticks{ display:flex; justify-content:space-between; font-size:10.5px; color:var(--contour);
+    font-family:ui-monospace,monospace; }
+
+  .chartwrap{ background:var(--card); border:1px solid var(--line); padding:24px; overflow-x:auto; }
+  svg text{ fill:var(--ink); }
+
+  .plan{ display:grid; gap:14px; }
+  .step{ background:var(--card); border:1px solid var(--line); border-left:4px solid var(--signal);
+    padding:18px 22px; }
+  .step h3{ margin:0 0 4px; font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;
+    text-transform:uppercase; letter-spacing:.05em; font-size:17px;}
+  .step .meta{ font-size:12px; color:var(--signal); font-family:ui-monospace,monospace; }
+  .step p{ margin:8px 0 0; font-size:15.5px; }
+
+  .qa{ margin-top:10px; }
+  .qa details{ border-bottom:1px solid var(--line); padding:14px 0; }
+  .qa summary{ cursor:pointer; font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;
+    font-size:18px; letter-spacing:.02em; list-style:none; }
+  .qa summary::before{ content:"→ "; color:var(--signal); }
+  .qa details[open] summary::before{ content:"↓ "; }
+  .qa p{ color:var(--ink-soft); max-width:64ch; margin:10px 0 0; }
+
+  .layer{ margin-top:120px; padding-top:32px; border-top:2px solid var(--ink); }
+  .layer .eyebrow{ font-size:12px; }
+  .layer h2:first-of-type{ margin-top:16px; }
+
+  .yearrow{ display:flex; align-items:baseline; gap:18px; margin:0 0 12px; }
+  .yearrow .year{ font-size:44px; font-weight:700; color:var(--signal);
+    font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; min-width:120px; }
+  .yearrow input[type=range]{ flex:1; margin:0; }
+  .hnote{ background:var(--card); border:1px solid var(--line); padding:14px 18px; min-height:64px;
+    font-size:15px; margin-top:14px; }
+  .hnote b{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; text-transform:uppercase;
+    letter-spacing:.05em; }
+  #hchart circle{ cursor:pointer; transition:opacity .4s, fill .4s; }
+
+  .ledger{ display:grid; gap:14px; margin-top:28px; }
+  @media(min-width:720px){ .ledger{ grid-template-columns:1fr 1fr; } }
+  .ledger .col{ background:var(--card); border:1px solid var(--line); padding:20px 24px; }
+  .ledger h3{ margin:0 0 4px; font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;
+    text-transform:uppercase; letter-spacing:.08em; font-size:18px; color:var(--signal); }
+  .ledger .col > p{ font-size:13.5px; color:var(--ink-soft); margin:0 0 14px; }
+  .ledger ul{ margin:0; padding:0; list-style:none; }
+  .ledger li{ padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .ledger li:last-child{ border-bottom:none; }
+  .ledger li b{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; letter-spacing:.03em; }
+  .ledger li span{ display:block; font-size:13.5px; color:var(--ink-soft); }
+
+  .budget{ font-family:ui-monospace,monospace; font-size:14px; color:var(--signal); margin-bottom:14px; }
+  .bloomwrap{ display:grid; gap:24px; align-items:start; }
+  @media(min-width:760px){ .bloomwrap{ grid-template-columns:320px 1fr; } }
+  #bloom{ width:100%; max-width:320px; aspect-ratio:1; display:block; margin:0 auto; }
+  .domains{ display:grid; gap:8px; }
+  .domain{ display:flex; align-items:center; gap:12px; background:var(--card);
+    border:1px solid var(--line); padding:10px 14px; }
+  .domain .dn{ flex:1; }
+  .domain .dn b{ font-family:"Avenir Next Condensed","Arial Narrow",sans-serif; text-transform:uppercase;
+    letter-spacing:.05em; font-size:15px; }
+  .domain .dn span{ display:block; font-size:12.5px; color:var(--ink-soft); }
+  .domain button{ width:32px; height:32px; border:1px solid var(--ink); background:none; color:var(--ink);
+    font-size:18px; cursor:pointer; font-family:ui-monospace,monospace; }
+  .domain button:hover{ background:var(--signal); border-color:var(--signal); color:var(--paper); }
+  .domain button:focus-visible{ outline:2px solid var(--signal); }
+  .domain .dv{ width:22px; text-align:center; font-family:ui-monospace,monospace; color:var(--signal); font-weight:700;}
+  .divs{ display:grid; gap:14px; margin-top:24px; }
+  @media(min-width:720px){ .divs{ grid-template-columns:1fr 1fr; } }
+  .div-card{ background:var(--card); border:1px solid var(--line); border-top:4px solid var(--signal); padding:18px 22px;}
+  .div-card h3{ margin:0 0 6px; font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;
+    text-transform:uppercase; letter-spacing:.05em; font-size:17px; }
+  .div-card p{ font-size:14.5px; margin:8px 0 0; }
+  .div-card p b{ color:var(--signal); font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;
+    text-transform:uppercase; letter-spacing:.08em; font-size:12px; display:block; margin-bottom:2px;}
+
+  footer{ margin-top:96px; font-size:13px; color:var(--contour); font-family:ui-monospace,monospace; }
+  @media (prefers-reduced-motion: reduce){ *{transition:none!important; animation:none!important;} }
+</style>
+</head>
+<body>
+
+<canvas id="topo" aria-hidden="true"></canvas>
+<main>
+<header>
+  <div class="eyebrow disp">Field survey · one sitting · no account</div>
+  <h1>The Delta Map</h1>
+  <p class="lede">AI has collapsed the price of <strong>competence</strong> — correct, average work is nearly free.
+  What it hasn't collapsed is the price of <strong>judgment, trust, and agency</strong>.
+  This instrument surveys where you stand on the eight dimensions that still command a premium,
+  draws the gap between your position and the frontier, and hands you a 90-day route.</p>
+</header>
+
+<h2><span class="sect">01</span>Take your readings</h2>
+<p class="sub">Rate yourself honestly, 0–10, on each dimension. The map redraws as you move each scale.</p>
+<div class="gauges" id="gauges"></div>
+
+<h2><span class="sect">02</span>Your delta map</h2>
+<p class="sub">Ink marks your current elevation; the ridge line is the frontier — where the market pays a premium. The steepest weighted slopes are where your effort compounds fastest.</p>
+<div class="chartwrap"><svg id="chart" width="820" height="420" role="img" aria-label="Slope chart of current level versus frontier for eight skills"></svg></div>
+
+<h2><span class="sect">03</span>Your 90-day route</h2>
+<p class="sub">Ranked by leverage-weighted delta — the biggest gaps on the dimensions the market rewards most.</p>
+<div class="plan" id="plan"></div>
+
+<h2><span class="sect">04</span>The questions worth asking</h2>
+<div class="qa">
+  <details><summary>What can't AI do that I already do?</summary>
+    <p>Accountability, physical presence, relationships, and being the one who decides. Inventory those in your current work — that's your moat. Deepen it deliberately rather than defending the parts AI already does better.</p></details>
+  <details><summary>Should I go deep or broad?</summary>
+    <p>Deep in one domain plus broad in AI leverage. The T-shape became a π-shape: one deep leg of domain expertise, one deep leg of AI fluency, a broad bar of communication connecting them.</p></details>
+  <details><summary>How do I actually practice judgment?</summary>
+    <p>Make real decisions with real stakes: publish, ship, sell something small, be wrong in public. Judgment is calibrated by consequences, not courses.</p></details>
+  <details><summary>What should I stop investing in?</summary>
+    <p>Skills whose value came from scarcity of production: routine drafting, boilerplate code, basic analysis, format translation. Keep them as literacy; stop treating them as the product.</p></details>
+  <details><summary>How will I know I'm becoming more valuable?</summary>
+    <p>Watch the ratio of problems you're handed to problems you define. When it shifts toward the latter — when people bring you ambiguity instead of tasks — your value is compounding.</p></details>
+</div>
+
+<section class="layer">
+  <div class="eyebrow disp">Layer II · The body keeps its premium</div>
+  <h2><span class="sect">05</span>The Embodiment Horizon</h2>
+  <p class="sub">Software eats symbols first. Atoms come later — robot saturation of the physical world is a
+  decades-long project of hardware, liability, and trust, not a model release. Drag the year and watch
+  which embodied skills fade as machines reach rough parity, and which stay lit because their value was
+  never the mechanics. Tap any point for its story.</p>
+  <div class="yearrow">
+    <span class="year mono" id="hyear">2026</span>
+    <input type="range" min="2026" max="2045" step="1" value="2026" id="hslider" aria-label="Fast-forward the year">
+  </div>
+  <div class="chartwrap"><svg id="hchart" width="820" height="440" role="img"
+    aria-label="Embodied skills plotted by year of machine parity and human premium"></svg></div>
+  <div class="hnote" id="hnote"><b>Drag the timeline.</b> Filled marks are skills where humans still hold
+  the edge in the selected year; hollow marks have crossed machine parity. Rings mark skills whose core
+  value is presence, touch, or trust — parity in mechanics never fully dims them.</div>
+
+  <h2><span class="sect">06</span>The Human Ledger</h2>
+  <p class="sub">Skills that don't mention AI at all — and get more valuable as everything around them speeds up.</p>
+  <div class="ledger">
+    <div class="col">
+      <h3>Hard human skills</h3>
+      <p>Trainable, certifiable, done with hands and bodies in the physical world.</p>
+      <ul>
+        <li><b>Hands-on care</b><span>Nursing, eldercare, physical therapy — touch plus accountability.</span></li>
+        <li><b>Skilled trades</b><span>Electrical, plumbing, HVAC in old, weird, unstructured buildings.</span></li>
+        <li><b>Emergency response</b><span>Improvisation under chaos, with a body on the scene.</span></li>
+        <li><b>Growing & making food</b><span>Land stewardship, cooking as hospitality, not just output.</span></li>
+        <li><b>Craft & repair</b><span>Bespoke work where provenance — a human made this — is the value.</span></li>
+        <li><b>Movement mastery</b><span>Athletics, dance, physical performance; the body as instrument.</span></li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3>Soft human skills</h3>
+      <p>Slow to build, impossible to download, felt rather than measured.</p>
+      <ul>
+        <li><b>Presence</b><span>Full attention in a distracted world — the rarest gift you can give.</span></li>
+        <li><b>Reading a room</b><span>Sensing what's unsaid; timing; knowing when not to speak.</span></li>
+        <li><b>Holding hard conversations</b><span>Conflict, grief, feedback — staying in the room.</span></li>
+        <li><b>Earning and keeping trust</b><span>Consistency over years; being accountable when it costs you.</span></li>
+        <li><b>Hosting & gathering</b><span>Making strangers into a group; rituals, meals, belonging.</span></li>
+        <li><b>Steadiness</b><span>Being the calm one — nervous systems co-regulate before words land.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="layer">
+  <div class="eyebrow disp">Layer III · Point the machine at flourishing</div>
+  <h2><span class="sect">07</span>The Flourishing Dividend</h2>
+  <p class="sub">Cheap intelligence pays a dividend: hours and cognitive surplus it hands back to you.
+  The dividend is only worth what you point it at. You have <b>12 units</b> of reclaimed capacity —
+  allocate them across the six domains of a flourishing life. The bloom grows where you invest,
+  and your top domains tell you what to delegate to the machine and what only you can do.</p>
+  <div class="budget mono" id="budget">12 UNITS REMAINING</div>
+  <div class="bloomwrap">
+    <canvas id="bloom" width="640" height="640" role="img" aria-label="Radial bloom showing your allocation across six life domains"></canvas>
+    <div class="domains" id="domains"></div>
+  </div>
+  <div class="divs" id="divs"></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #E15A933D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#E15A93;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../descent/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E15A931F"><span style="color:#7C6CF4">Descent</span><span style="opacity:.62"> &mdash; self-model and worth</span></a>
+    <a href="../inner-atlas/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E15A931F"><span style="color:#5B8DEF">Inner Atlas</span><span style="opacity:.62"> &mdash; minds and their value</span></a>
+    <a href="../payoff/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E15A931F"><span style="color:#D8A93F">Payoff</span><span style="opacity:.62"> &mdash; incentives in the age of AI</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#E15A93">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->SURVEY N-8 · DELTA MAP v2 · THREE LAYERS · drag any scale to re-plot<br><a href="../" style="color:var(--signal)">&larr; back to the collection</a></footer>
+</main>
+
+<script>
+const DIMS=[
+ {k:"orch",name:"AI Orchestration",kind:"HARD",w:1.3,desc:"Decomposing fuzzy goals into AI-doable work, verifying output, knowing when it's wrong.",
+  act:"Take one real weekly task and rebuild it as an AI-assisted pipeline. Verify every output. Log where the model failed and why — that log is the skill."},
+ {k:"domain",name:"Domain Depth",kind:"HARD",w:1.25,desc:"Expertise deep enough to verify work and spot what's missing in your field.",
+  act:"Pick the one domain you'll anchor on. Read its primary sources 30 min/day and write a weekly public note — teaching is the fastest depth test."},
+ {k:"systems",name:"Systems Thinking",kind:"HARD",w:1.1,desc:"Seeing how pieces connect: pipelines, incentives, feedback loops — owning systems, not tasks.",
+  act:"Diagram one system you work inside — inputs, outputs, incentives, failure modes. Find the bottleneck and propose a fix to whoever owns it."},
+ {k:"build",name:"Building & Shipping",kind:"HARD",w:1.0,desc:"Turning ideas into artifacts people can use — code, prototypes, processes, products.",
+  act:"Ship one small thing end-to-end every two weeks with AI as your build partner. Done and public beats perfect and private."},
+ {k:"judge",name:"Judgment",kind:"SOFT",w:1.35,desc:"Deciding what's worth doing under ambiguity — and bearing the responsibility.",
+  act:"Make one decision per week you'd normally defer upward. Write a two-line rationale before, review it after. Calibration comes from scoring yourself."},
+ {k:"trust",name:"Trust & Relationships",kind:"SOFT",w:1.2,desc:"People buy from, hire, and follow people. Reputation, warmth, accountability.",
+  act:"Do one unprompted, generous, competent thing per week for someone in your field — an intro, a review, a fix. Trust compounds off-payroll."},
+ {k:"taste",name:"Taste & Curation",kind:"SOFT",w:1.05,desc:"When generation is infinite, knowing what's good becomes the scarce good.",
+  act:"Study 10 excellent examples in your field and write down why each works. Then cut your own next piece of work by 30% — editing trains taste."},
+ {k:"agency",name:"Agency & Learning Velocity",kind:"SOFT",w:1.3,desc:"Initiating instead of waiting to be assigned; re-skilling in months, not years.",
+  act:"Start one thing nobody asked for that solves a real problem you can see. Timebox it to 90 days and tell three people the deadline."}
+];
+const FRONTIER=9;
+const state=Object.fromEntries(DIMS.map(d=>[d.k,5]));
+
+// gauges
+const g=document.getElementById('gauges');
+DIMS.forEach(d=>{
+  const el=document.createElement('div'); el.className='gauge';
+  el.innerHTML=`<span class="kind">${d.kind} · weight ×${d.w}</span>
+   <h3>${d.name} <span class="val" id="v-${d.k}">5</span></h3><p>${d.desc}</p>
+   <input type="range" min="0" max="10" step="1" value="5" id="r-${d.k}" aria-label="${d.name} rating">
+   <div class="ticks"><span>0</span><span>NOVICE</span><span>5</span><span>FLUENT</span><span>10</span></div>`;
+  g.appendChild(el);
+  el.querySelector('input').addEventListener('input',e=>{
+    state[d.k]=+e.target.value;
+    document.getElementById('v-'+d.k).textContent=e.target.value;
+    render();
+  });
+});
+
+const svg=document.getElementById('chart');
+function render(){
+  const W=820,H=420,L=210,R=W-110,T=28,B=H-36;
+  const y=v=>B-(v/10)*(B-T);
+  let s='';
+  for(let i=0;i<=10;i+=2) s+=`<line x1="${L}" x2="${R}" y1="${y(i)}" y2="${y(i)}" stroke="var(--contour-faint)"/>
+    <text x="${L-14}" y="${y(i)+4}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="var(--contour)">${i}</text>`;
+  const rows=[...DIMS].sort((a,b)=>state[a.k]-state[b.k]);
+  const n=rows.length, gap=(B-T)/(n-1);
+  rows.forEach((d,i)=>{
+    const yv=y(state[d.k]), yf=y(FRONTIER);
+    const delta=((FRONTIER-state[d.k])*d.w).toFixed(1);
+    s+=`<text x="${L-40}" y="${yv+4}" text-anchor="end" font-size="13"
+        font-family="'Avenir Next Condensed','Arial Narrow',sans-serif" style="text-transform:uppercase" letter-spacing="0.5">${d.name}</text>
+      <line x1="${L}" y1="${yv}" x2="${R}" y2="${yf}" stroke="var(--signal)" stroke-width="1.5" opacity="0.75"/>
+      <circle cx="${L}" cy="${yv}" r="5" fill="var(--signal)"/>
+      <circle cx="${R}" cy="${yf}" r="4" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+      <text x="${R+14}" y="${yf+4-i*0.001}" font-size="11" font-family="ui-monospace,monospace" fill="var(--ink-soft)">Δ ${delta}</text>`;
+  });
+  s+=`<text x="${L}" y="${T-10}" font-size="11" font-family="ui-monospace,monospace" fill="var(--contour)">YOU, TODAY</text>
+      <text x="${R}" y="${T-10}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="var(--contour)">FRONTIER</text>`;
+  // deltas at same frontier point overlap; nudge labels
+  svg.innerHTML=s;
+
+  // plan: top 3 weighted deltas
+  const ranked=[...DIMS].map(d=>({d,score:(FRONTIER-state[d.k])*d.w})).sort((a,b)=>b.score-a.score).slice(0,3);
+  document.getElementById('plan').innerHTML=ranked.map((r,i)=>`
+    <div class="step"><span class="meta">PRIORITY ${i+1} · WEIGHTED Δ ${r.score.toFixed(1)} · DAYS ${i*30+1}–${(i+1)*30}</span>
+    <h3>${r.d.name}</h3><p>${r.d.act}</p></div>`).join('')+
+    `<div class="step" style="border-left-color:var(--contour)"><span class="meta">EVERY WEEK, ALL 90 DAYS</span>
+    <h3>The compounding loop</h3><p>Ship something visible, ask one person for blunt feedback, and write three lines on what you'd do differently. The loop matters more than any single priority.</p></div>`;
+}
+render();
+
+// topo background
+const cv=document.getElementById('topo'),ctx=cv.getContext('2d');
+function topo(){
+  cv.width=innerWidth; cv.height=innerHeight;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--contour-faint').trim();
+  ctx.strokeStyle=col; ctx.lineWidth=1;
+  for(let c=0;c<14;c++){
+    ctx.beginPath();
+    for(let x=0;x<=cv.width;x+=8){
+      const yy=cv.height*0.5 + Math.sin(x*0.004+c*1.7)*60 + Math.sin(x*0.011+c*0.6)*30 + (c-7)*46;
+      x===0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+  }
+}
+/* ---------- Layer II: Embodiment Horizon ---------- */
+const SKILLS=[
+ {n:"Warehouse picking",y:2028,p:2.5,ring:false,note:"Structured environments fall first: fixed shelving, barcoded items, measurable throughput. This is where robot capital concentrates earliest."},
+ {n:"Routine driving",y:2029,p:3,ring:false,note:"Mapped roads are a semi-structured world. Long-haul routes and delivery loops cross parity early; edge-case city driving lingers longer than the demos suggest."},
+ {n:"Routine inspection",y:2030,p:3.5,ring:false,note:"Cameras plus drones plus vision models: reading gauges, spotting cracks, walking a checklist. The clipboard jobs go before the wrench jobs."},
+ {n:"Line cooking",y:2033,p:4,ring:false,note:"Fixed menu, fixed kitchen: automatable. But cooking as hospitality — a meal made for you, by someone — moves up the premium axis instead of disappearing."},
+ {n:"Farming & land work",y:2035,p:5,ring:false,note:"Fields are semi-structured; orchards and livestock are not. Stewardship — reading soil, weather, and seasons across years — outlasts the picking."},
+ {n:"Bespoke craft & repair",y:2037,p:6,ring:true,note:"A machine will make the object sooner than it makes the meaning. Provenance — a human chose this, shaped this — is the product. Repair of old, undocumented things stays stubbornly human."},
+ {n:"Skilled trades, retrofit",y:2038,p:7,ring:false,note:"New construction gets robots; the world's existing buildings are a museum of undocumented weirdness. Crawlspaces, century-old wiring, judgment calls with liability attached."},
+ {n:"Teaching & coaching",y:2039,p:7.5,ring:true,note:"AI tutors will beat humans at explanation. But a coach's product is belief, accountability, and being known — a relationship, not information transfer."},
+ {n:"Emergency response",y:2040,p:8,ring:true,note:"Chaos is the opposite of a structured environment. Improvisation, command presence, and a human bearing responsibility on scene — trust bottlenecks harder than hardware here."},
+ {n:"Bodywork & therapy",y:2041,p:8,ring:true,note:"Massage, physical therapy, hands-on healing. Touch from a machine and touch from a person are different products. The mechanics may reach parity; the consent and warmth don't transfer."},
+ {n:"Hands-on care",y:2042,p:9,ring:true,note:"Eldercare, nursing, hospice. The most protected work there is: touch, dignity, liability, and the deep human preference to be cared for by someone who can care."},
+ {n:"Childcare",y:2044,p:9,ring:true,note:"No parent is outsourcing attachment. The bond is the job. Machines assist at the edges — safety, logistics — while the center stays human indefinitely."},
+ {n:"Live performance",y:2045,p:8.5,ring:true,note:"Recorded music got infinitely cheap and live shows got more expensive. Scarcity migrated to presence: being in the room, together, once. Expect the same everywhere."}
+];
+const hsvg=document.getElementById('hchart'), hnote=document.getElementById('hnote'),
+      hslider=document.getElementById('hslider'), hyearEl=document.getElementById('hyear');
+let hsel=null;
+function renderHorizon(){
+  const yr=+hslider.value; hyearEl.textContent=yr;
+  const W=820,H=440,L=64,R=W-30,T=30,B=H-56;
+  const x=y=>L+((y-2026)/(2045-2026))*(R-L);
+  const yy=p=>B-(p/10)*(B-T);
+  let s='';
+  for(let p=0;p<=10;p+=2) s+=`<line x1="${L}" x2="${R}" y1="${yy(p)}" y2="${yy(p)}" stroke="var(--contour-faint)"/>`;
+  for(let g=2026;g<=2045;g+=4) s+=`<text x="${x(g)}" y="${B+22}" text-anchor="middle" font-size="11" font-family="ui-monospace,monospace" fill="var(--contour)">${g}</text>`;
+  s+=`<text x="${L-8}" y="${T+4}" text-anchor="end" font-size="10" font-family="ui-monospace,monospace" fill="var(--contour)" transform="rotate(-90 ${L-8} ${T+4})"></text>
+      <text x="${L}" y="${T-12}" font-size="11" font-family="ui-monospace,monospace" fill="var(--contour)">HUMAN PREMIUM ↑ · YEAR OF ROUGH MACHINE PARITY →</text>
+      <line x1="${x(yr)}" x2="${x(yr)}" y1="${T}" y2="${B}" stroke="var(--signal)" stroke-dasharray="4 4"/>
+      <text x="${x(yr)+6}" y="${T+12}" font-size="11" font-family="ui-monospace,monospace" fill="var(--signal)">NOW: ${yr}</text>`;
+  SKILLS.forEach((k,i)=>{
+    const crossed=yr>=k.y, dim=crossed&&!k.ring;
+    const cx=x(k.y), cy=yy(k.p), seld=hsel===i;
+    if(k.ring) s+=`<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="var(--signal)" opacity="${crossed?0.9:0.45}"/>`;
+    s+=`<circle data-i="${i}" cx="${cx}" cy="${cy}" r="${seld?7:5.5}"
+        fill="${crossed?(k.ring?'var(--signal)':'none'):'var(--ink)'}"
+        stroke="${dim?'var(--contour)':'var(--ink)'}" stroke-width="1.5" opacity="${dim?0.45:1}"/>
+      <text x="${cx}" y="${cy-14}" text-anchor="middle" font-size="12" opacity="${dim?0.4:1}"
+        font-family="'Avenir Next Condensed','Arial Narrow',sans-serif" ${seld?'font-weight="700" fill="var(--signal)"':''}>${k.n}</text>`;
+  });
+  hsvg.innerHTML=s;
+}
+hsvg.addEventListener('click',e=>{
+  const c=e.target.closest('circle[data-i]'); if(!c) return;
+  hsel=+c.dataset.i; const k=SKILLS[hsel];
+  hnote.innerHTML=`<b>${k.n} · parity ≈ ${k.y}</b><br>${k.note}`;
+  renderHorizon();
+});
+hslider.addEventListener('input',renderHorizon);
+renderHorizon();
+
+/* ---------- Layer III: Flourishing Dividend ---------- */
+const DOMAINS=[
+ {k:"body",n:"Body",d:"Strength, sleep, food, movement",
+  m:"Let the machine plan training blocks, decode bloodwork, design meals around what you'll actually eat.",
+  h:"Only you can do the rep, take the walk, go to bed. The machine removes every excuse; the effort stays yours — and that's the point."},
+ {k:"mind",n:"Mind",d:"Learning, depth, attention",
+  m:"Use it as the tireless tutor: explain anything at your level, quiz you, build the curriculum for whatever you're curious about.",
+  h:"Protect long, undivided attention — reading whole books, thinking without input. Cognition is cheap now; contemplation isn't."},
+ {k:"craft",n:"Craft",d:"Making things worth making",
+  m:"Delegate the scaffolding: drafts, boilerplate, research, iteration speed. Ten prototypes where you used to afford one.",
+  h:"Taste, standards, and the decision that it's done. A craft you keep for its own sake — garden, guitar, woodshop — needs no optimizing at all."},
+ {k:"kin",n:"Kin",d:"The handful of people who matter most",
+  m:"Point it at logistics: the calendar, the trip, the gift, the admin that crowds out presence. Buy back hours and spend them at the table.",
+  h:"Presence can't be delegated. Phones down, full attention, hard conversations held. Nobody on their deathbed wished they'd automated more of their family."},
+ {k:"community",n:"Community",d:"Neighbors, belonging, civic life",
+  m:"Let it run the plumbing of gathering: invites, scheduling, the newsletter, finding the venue — the friction that kills most gatherings.",
+  h:"Showing up is the product. Host the dinner, learn the names, be someone people can call. Community is built by the bodies in the room."},
+ {k:"wonder",n:"Wonder",d:"Meaning, awe, the questions",
+  m:"A patient companion for the big questions — philosophy, faith, mortality — that never tires of your asking.",
+  h:"Awe happens away from screens: night skies, music, silence, grief, gratitude. The machine can point at the mountain; you still have to climb it."}
+];
+const BUDGET=12, alloc=Object.fromEntries(DOMAINS.map(d=>[d.k,2]));
+const domEl=document.getElementById('domains'), budEl=document.getElementById('budget'),
+      divsEl=document.getElementById('divs'), bloom=document.getElementById('bloom'), bctx=bloom.getContext('2d');
+DOMAINS.forEach(d=>{
+  const row=document.createElement('div'); row.className='domain';
+  row.innerHTML=`<div class="dn"><b>${d.n}</b><span>${d.d}</span></div>
+    <button data-k="${d.k}" data-d="-1" aria-label="Less ${d.n}">−</button>
+    <span class="dv" id="a-${d.k}">2</span>
+    <button data-k="${d.k}" data-d="1" aria-label="More ${d.n}">+</button>`;
+  domEl.appendChild(row);
+});
+domEl.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  const k=b.dataset.k, dd=+b.dataset.d, used=Object.values(alloc).reduce((a,v)=>a+v,0);
+  if(dd>0&&used>=BUDGET) return;
+  alloc[k]=Math.max(0,Math.min(6,alloc[k]+dd));
+  renderBloom();
+});
+function renderBloom(){
+  const used=Object.values(alloc).reduce((a,v)=>a+v,0);
+  budEl.textContent=(BUDGET-used)+" UNITS REMAINING · "+used+" INVESTED";
+  DOMAINS.forEach(d=>document.getElementById('a-'+d.k).textContent=alloc[d.k]);
+  const css=getComputedStyle(document.documentElement),
+        sig=css.getPropertyValue('--signal').trim(), ink=css.getPropertyValue('--ink').trim(),
+        cont=css.getPropertyValue('--contour').trim();
+  const S=640,C=S/2; bctx.clearRect(0,0,S,S);
+  bctx.strokeStyle=cont; bctx.globalAlpha=.35;
+  [70,140,210,275].forEach(r=>{bctx.beginPath();bctx.arc(C,C,r,0,7);bctx.stroke();});
+  bctx.globalAlpha=1;
+  DOMAINS.forEach((d,i)=>{
+    const a=-Math.PI/2+i*Math.PI/3, v=alloc[d.k], len=40+v*38;
+    // petal: two quadratic curves out and back
+    const tipX=C+Math.cos(a)*len, tipY=C+Math.sin(a)*len, wa=.42;
+    bctx.beginPath(); bctx.moveTo(C,C);
+    bctx.quadraticCurveTo(C+Math.cos(a-wa)*len*.75, C+Math.sin(a-wa)*len*.75, tipX,tipY);
+    bctx.quadraticCurveTo(C+Math.cos(a+wa)*len*.75, C+Math.sin(a+wa)*len*.75, C,C);
+    bctx.closePath();
+    bctx.fillStyle=sig; bctx.globalAlpha=v===0?0.06:0.14+v*0.09; bctx.fill();
+    bctx.globalAlpha=v===0?0.25:0.9; bctx.strokeStyle=v===0?cont:sig; bctx.lineWidth=1.5; bctx.stroke();
+    bctx.globalAlpha=1; bctx.fillStyle=ink;
+    bctx.font='700 17px "Avenir Next Condensed","Arial Narrow",sans-serif';
+    bctx.textAlign='center';
+    const lx=C+Math.cos(a)*(len+26), ly=C+Math.sin(a)*(len+26)+6;
+    bctx.fillText(d.n.toUpperCase(),lx,ly);
+  });
+  bctx.beginPath(); bctx.arc(C,C,6,0,7); bctx.fillStyle=ink; bctx.fill();
+  // dividend cards: top 2 allocations
+  const top=[...DOMAINS].sort((a,b)=>alloc[b.k]-alloc[a.k]).slice(0,2).filter(d=>alloc[d.k]>0);
+  divsEl.innerHTML=top.map(d=>`<div class="div-card"><h3>${d.n} · ${alloc[d.k]} units</h3>
+    <p><b>Point the machine at</b>${d.m}</p><p><b>Only you can</b>${d.h}</p></div>`).join('')
+    ||'<div class="div-card"><h3>Nothing invested yet</h3><p>Allocate at least one unit to see where to point the machine — and what stays yours.</p></div>';
+}
+renderBloom();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(renderBloom,50));
+new MutationObserver(()=>renderBloom()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+topo(); addEventListener('resize',topo);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',topo);
+new MutationObserver(topo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+</body>
+</html>

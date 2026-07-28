@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payoff — an interactive course in strategic thinking</title>
+<meta name="description" content="Game theory from zero: payoff matrices, Nash equilibria, the prisoner's dilemma, tit-for-tat tournaments, the evolution of cooperation, and why incentives beat intentions.">
+<style>
+  :root{
+    --felt:#0E1613; --felt2:#121C18; --card:#15211C; --ink:#E9E4D3; --dim:#8A9A8C;
+    --line:#233229; --gold:#D8A93F; --red:#CF5B45; --blue:#5C9BC7; --green:#7DBB7A;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--felt);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--gold);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,100px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--gold);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--gold)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--gold)} .s2 h2{color:var(--red)} .s3 h2{color:var(--blue)}
+  .s4 h2{color:var(--green)} .s5 h2{color:var(--red)} .s6 h2{color:var(--blue)}
+  .s7 h2{color:var(--green)} .s8 h2{color:var(--red)} .s9 h2{color:var(--gold)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--felt2);border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--gold)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--gold);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--gold);color:var(--gold)}
+  button.on{border-color:var(--gold);color:var(--gold);background:#2A2413}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .good{color:var(--green)} .readout .bad{color:var(--red)} .readout .au{color:var(--gold)}
+
+  /* payoff matrix */
+  .mx{display:grid;grid-template-columns:110px 1fr 1fr;gap:6px;max-width:520px;margin:0 auto;
+    font-family:ui-monospace,monospace;font-size:13px}
+  .mx .hd{display:flex;align-items:center;justify-content:center;color:var(--dim);
+    text-transform:uppercase;letter-spacing:.1em;font-size:11px;padding:8px 4px;text-align:center}
+  .mx .cell{border:1px solid var(--line);background:var(--felt2);padding:14px 10px;text-align:center;
+    position:relative;transition:border-color .2s, background .2s}
+  .mx .cell .pr{font-size:17px}
+  .mx .cell .pr .r{color:var(--red)} .mx .cell .pr .c{color:var(--blue)}
+  .mx .cell .mark{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    margin-top:6px;color:transparent}
+  .mx .cell.nash{border-color:var(--gold);background:#221D0F}
+  .mx .cell.nash .mark{color:var(--gold)}
+  .mx .cell .br{position:absolute;font-size:13px}
+  .mx .cell .brR{color:var(--red);left:6px;top:4px} .mx .cell .brC{color:var(--blue);right:6px;top:4px}
+
+  .rule{border-left:3px solid var(--gold);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  /* one-shot PD buttons */
+  .duel{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0}
+  .duel button{font-size:14px;padding:14px 26px}
+  .duel button.coop:hover{border-color:var(--green);color:var(--green)}
+  .duel button.defe:hover{border-color:var(--red);color:var(--red)}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in strategic thinking</div>
+  <h1>Payoff <b>&#9632;</b></h1>
+  <p class="lede">Most decisions you make are moves in a game: the outcome depends not just on
+    what <em>you</em> choose, but on what everyone else chooses, knowing you're choosing too.
+    Game theory is the study of that entanglement. It explains why smart people produce
+    dumb outcomes, why cooperation survives among the selfish, and why
+    <em>changing the payoffs beats changing the players</em>. Every claim below is a
+    game you can play.</p>
+  <nav class="toc">
+    <a href="#s1">01 The matrix</a><a href="#s2">02 The dilemma</a><a href="#s3">03 The shadow of the future</a>
+    <a href="#s4">04 Evolution of cooperation</a><a href="#s5">05 The commons</a><a href="#s6">06 Calibrated unpredictability</a>
+    <a href="#s7">07 Commitment</a><a href="#s8">08 The winner's curse</a><a href="#s9">09 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE MATRIX ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / GAMES &amp; EQUILIBRIA</div>
+  <h2>Four numbers that decide everything</h2>
+  <p class="thesis">A two-player game fits in a small table: each cell holds what each player
+    gets for each pair of choices. From those numbers alone you can predict where the game
+    <em>settles</em> — before anyone plays a single round.</p>
+
+  <p class="body">The key idea is the <em>best response</em>: for each thing the other player might do,
+    which of my options pays me most? A cell where <em>both</em> players are already playing their best
+    response to each other is a <em>Nash equilibrium</em> — a place nobody wants to leave unilaterally.
+    It is not necessarily good for anyone. It is merely <em>stable</em>. Flip through the four classic
+    games below and watch where the equilibrium lands. Notice the Prisoner's Dilemma: the only stable
+    cell is the one both players like least of the cooperative options.</p>
+
+  <div class="inst">
+    <p class="hint">Pick a game. Dots mark best responses (red = row player, blue = column player). A gold cell — where both dots meet — is a Nash equilibrium.</p>
+    <div class="btnrow" id="gamePick" style="justify-content:center;margin-bottom:18px"></div>
+    <div class="mx" id="mx"></div>
+    <div class="readout" id="mxRead"></div>
+  </div>
+
+  <div class="rule"><b>Equilibrium means stable, not good.</b>
+    <span class="why">A Nash equilibrium is where the game stops moving — even when every player
+    would prefer somewhere else. Traffic jams, arms races, and reply-all storms are all equilibria.</span></div>
+</section>
+
+<!-- ============ 02 THE DILEMMA ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE PRISONER'S DILEMMA</div>
+  <h2>Why rational players choose the worst outcome</h2>
+  <p class="thesis">One game earns its own chapter, because it is the skeleton of pollution,
+    overfishing, doping, price wars, and cold wars. Two players. Cooperate or defect.
+    Whatever the other one does, <em>you</em> are better off defecting. So both defect —
+    and both end up worse than if both had cooperated.</p>
+
+  <p class="body">Play it yourself. Your opponent is perfectly rational and cannot see your move.
+    Payoffs: both cooperate → 3 each. Both defect → 1 each. You defect while they cooperate → you 5, they 0.
+    Try to beat the logic. You will find that the dilemma isn't a puzzle to be solved with cleverness —
+    it's a trap built into the payoffs themselves.</p>
+
+  <div class="inst">
+    <p class="hint">One shot. Choose. Your opponent reasons about incentives, not about you.</p>
+    <div class="duel">
+      <button class="coop" id="pdC">Cooperate</button>
+      <button class="defe" id="pdD">Defect</button>
+    </div>
+    <div class="readout" id="pdRead" style="text-align:center">No move yet. Whatever they do, defecting gains you exactly +1 or +2 over cooperating. They know it too.</div>
+  </div>
+
+  <div class="rule"><b>Don't blame the players — read the payoffs.</b>
+    <span class="why">When a group of decent people produces a rotten outcome, look for a dilemma
+    structure before looking for villains. The fix is almost never "be better people";
+    it's changing what defection pays.</span></div>
+</section>
+
+<!-- ============ 03 SHADOW OF THE FUTURE ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / REPETITION</div>
+  <h2>The shadow of the future</h2>
+  <p class="thesis">Everything changes when the game repeats. If we'll meet again, my defection today
+    can be punished tomorrow — and suddenly cooperation can be the selfish choice.
+    In Axelrod's famous tournaments, the winner was the simplest entry:
+    <em>Tit for Tat</em> — cooperate first, then copy whatever they did last.</p>
+
+  <p class="body">Below, five strategies play a round-robin tournament — every strategy against every
+    other (and itself), 150 rounds per match, standard dilemma payoffs. <em>Tit for Tat</em> never beats
+    a single opponent head-to-head. It wins the tournament anyway, by eliciting cooperation from anyone
+    willing to give it. Now raise the <em>noise</em> slider: sometimes a move gets flipped by accident.
+    Watch Tit for Tat stumble — one accidental defection between two copies of it triggers an endless
+    echo of revenge — and watch the forgiving variant pull ahead.</p>
+
+  <div class="inst">
+    <p class="hint">Run the tournament. Then add noise and run it again.</p>
+    <canvas id="c3" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Noise (flipped moves) <output id="o3n">0%</output></label>
+        <input type="range" id="r3n" min="0" max="25" value="0"></div>
+      <div class="ctrl"><label>Rounds per match <output id="o3r">150</output></label>
+        <input type="range" id="r3r" min="20" max="500" value="150" step="10"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end"><button id="b3run">Re-run tournament</button></div>
+    </div>
+    <div class="readout" id="c3Read"></div>
+  </div>
+
+  <div class="rule"><b>Be nice, retaliatory, forgiving, and clear.</b>
+    <span class="why">Axelrod's four properties of winning strategies. Never defect first; answer
+    defection promptly; don't hold grudges (especially in a noisy world); and be simple enough
+    that others can learn to cooperate with you.</span></div>
+</section>
+
+<!-- ============ 04 EVOLUTION OF COOPERATION ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / POPULATION DYNAMICS</div>
+  <h2>How cooperation invades a world of defectors</h2>
+  <p class="thesis">Forget tournaments — run evolution. A population of strategies plays the repeated
+    dilemma; strategies that score well multiply, ones that score poorly die out. Defectors can't be
+    invaded by lone cooperators. But a small <em>cluster</em> of reciprocators, meeting each other
+    often enough, can invade — and then take over.</p>
+
+  <p class="body">The chart tracks population shares over generations. Start with the default: 90%
+    Always-Defect, a sliver of Tit for Tat, a sliver of Always-Cooperate. TFT gains from meeting its
+    own kind, overruns the defectors — and then something subtle happens. In TFT's safe new world,
+    Always-Cooperate does just as well and drifts upward. Cooperators are harmless… until you add
+    noise or drop in fresh defectors, who feast on them. Cooperation isn't a destination; it's an
+    ecosystem that has to keep its immune system.</p>
+
+  <div class="inst">
+    <p class="hint">Press run. Then try more initial TFT, more noise, or a mid-run defector invasion.</p>
+    <canvas id="c4" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Initial Tit-for-Tat share <output id="o4t">8%</output></label>
+        <input type="range" id="r4t" min="0" max="40" value="8"></div>
+      <div class="ctrl"><label>Noise <output id="o4n">2%</output></label>
+        <input type="range" id="r4n" min="0" max="20" value="2"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b4run">Run evolution</button><button id="b4inv">Inject defectors</button></div>
+    </div>
+    <div class="readout" id="c4Read"></div>
+  </div>
+
+  <div class="rule"><b>Cooperation needs clusters and consequences.</b>
+    <span class="why">Reciprocators must meet each other often enough to profit from their own kind,
+    and defection must carry a future cost. Remove either — anonymity does both — and cooperation decays.</span></div>
+</section>
+
+<!-- ============ 05 THE COMMONS ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / MANY PLAYERS</div>
+  <h2>The tragedy of the commons, with your money</h2>
+  <p class="thesis">Scale the dilemma up to a group and you get the <em>public goods game</em>:
+    everyone can contribute to a common pot; the pot is multiplied and split equally —
+    including among those who gave nothing. Society in four numbers.</p>
+
+  <p class="body">You're one of four players with 10 coins each. The pot is multiplied by <em>r</em> and
+    shared equally. If <em>r</em> is less than the group size (4), every coin you contribute returns you
+    less than a coin — so your selfish best move is to give zero, no matter what others do. Yet if
+    <em>everyone</em> gives everything, everyone ends up richer. Slide your contribution and watch the
+    two truths at once: the group total rises with your generosity while your personal payoff falls.
+    Then raise the multiplier past 4 and feel the dilemma dissolve — this is what good institutions do.</p>
+
+  <div class="inst">
+    <p class="hint">You vs. three others. Move the sliders; the readout shows who ends up with what.</p>
+    <canvas id="c5" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Your contribution <output id="o5y">5</output></label>
+        <input type="range" id="r5y" min="0" max="10" value="5"></div>
+      <div class="ctrl"><label>Others' contribution (each) <output id="o5o">5</output></label>
+        <input type="range" id="r5o" min="0" max="10" value="5"></div>
+      <div class="ctrl"><label>Pot multiplier r <output id="o5r">2.0</output></label>
+        <input type="range" id="r5r" min="10" max="60" value="20"></div>
+    </div>
+    <div class="readout" id="c5Read"></div>
+  </div>
+
+  <div class="rule"><b>Institutions are payoff engineering.</b>
+    <span class="why">Taxes, reputations, contracts, audits, and gods who watch: every durable
+    society is a stack of mechanisms that raise the effective multiplier and make defection expensive.
+    Elinor Ostrom won a Nobel for documenting how real commons avoid the tragedy — always
+    with monitoring and graduated sanctions, never with sermons.</span></div>
+</section>
+
+<!-- ============ 06 MIXED STRATEGIES ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / MIXED STRATEGIES</div>
+  <h2>Calibrated unpredictability</h2>
+  <p class="thesis">Some games have no stable pure choice at all: whatever you pick, the opponent
+    who knows it can beat it. Penalty kicks, poker bluffs, audit schedules, rock-paper-scissors.
+    The equilibrium there is a <em>probability</em> — and it sits at a strange place:
+    the mix that makes your opponent <em>indifferent</em>, not the one that uses your
+    strength most often.</p>
+
+  <p class="body">You're taking penalty kicks. Your left shot is weaker (30% score rate if the
+    keeper guesses right) but deadly if they dive the wrong way (90%). Your right is your natural
+    side: 95% if unguessed, 40% if guessed. You must commit to a long-run mixing probability —
+    and the keeper, who has watched all your tape, will respond with whatever dive strategy hurts
+    you most. The chart shows your scoring rate against each keeper response; the gold curve is
+    what you actually get against a smart keeper — the <em>worst case</em>. Slide until you can't
+    be exploited. Notice where it lands: not on your strong side.</p>
+
+  <div class="inst">
+    <p class="hint">Drag your mixing probability. The keeper always picks the reply that hurts you most.</p>
+    <canvas id="c6" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>P(shoot left) <output id="o6p">50%</output></label>
+        <input type="range" id="r6p" min="0" max="100" value="50"></div>
+    </div>
+    <div class="readout" id="c6Read"></div>
+  </div>
+
+  <div class="rule"><b>At the equilibrium mix, your opponent stops mattering.</b>
+    <span class="why">The right amount of randomness is exactly the amount that makes every opponent
+    response equally good for them — so no scouting report can beat you. Real strikers, servers,
+    and poker pros measurably approximate this; predictable ones get farmed.</span></div>
+</section>
+
+<!-- ============ 07 COMMITMENT ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / SEQUENTIAL GAMES</div>
+  <h2>The power of tying your own hands</h2>
+  <p class="thesis">When moves happen in order, you solve the game <em>backwards</em>: at each final
+    choice, assume the chooser takes their best payoff, then work up the tree. Backward induction
+    exposes a brutal fact — <em>threats you wouldn't actually carry out don't count</em>.
+    And it reveals game theory's strangest lever: you can win by destroying your own options.</p>
+
+  <p class="body">A challenger decides whether to enter an incumbent's market. If they enter, the
+    incumbent chooses: start a price war (both bleed) or accommodate and share. The incumbent
+    growls "enter and I'll fight" — but read the tree from the bottom: once entry has happened,
+    fighting pays the incumbent less than accommodating, so the threat is hollow, the challenger
+    enters, and the incumbent shares. Now drag the slider: the incumbent <em>pre-commits</em> —
+    builds excess capacity, signs contracts that trigger automatic price cuts — raising what
+    fighting pays them (or lowering what accommodating pays). The moment fighting becomes their
+    genuine best response, the threat turns credible and the challenger stays out.
+    The incumbent profits by making themselves <em>less</em> flexible.</p>
+
+  <div class="inst">
+    <p class="hint">Slide the incumbent's payoff from fighting. Watch the solved path (gold) flip.</p>
+    <canvas id="c7" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Incumbent's payoff if it fights <output id="o7f">2</output></label>
+        <input type="range" id="r7f" min="0" max="9" value="2"></div>
+    </div>
+    <div class="readout" id="c7Read"></div>
+  </div>
+
+  <div class="rule"><b>A threat is only as strong as your incentive to carry it out.</b>
+    <span class="why">Schelling's insight: commitment devices — burned bridges, public promises,
+    automatic triggers, delegation to hard-liners — work precisely because they remove your future
+    self's freedom to be reasonable. This is also why "I'd never actually do it" must be invisible.</span></div>
+</section>
+
+<!-- ============ 08 WINNER'S CURSE ============ -->
+<section id="s8" class="s8">
+  <div class="no">08 / AUCTIONS &amp; SELECTION</div>
+  <h2>The winner's curse</h2>
+  <p class="thesis">Six people bid on a jar of coins. Nobody knows its true value; everyone has a
+    noisy private estimate. Here's the trap: the auction doesn't select the person who values it
+    most — it selects <em>the person whose estimate was most wrong on the high side</em>.
+    Win with a naive bid and you've probably overpaid.</p>
+
+  <p class="body">You're one of six bidders. Each auction, everyone privately estimates the jar's
+    value (true value ± noise) and bids their estimate minus a safety <em>shave</em>. The rivals
+    shave 10%. Set your own shave and run a thousand auctions. With no shave you win often — and
+    lose money on average <em>every time you win</em>, because winning itself is bad news about
+    your estimate. The cure is to bid as if you've already won: ask "what's the jar worth
+    <em>given that mine was the highest of six guesses?</em>" — then bid that. The same selection
+    logic runs hiring ("why did no one else snap them up?"), used cars, corporate takeovers,
+    and every deal that looks surprisingly easy to win.</p>
+
+  <div class="inst">
+    <p class="hint">Set your shave, run the auctions, find the profit-maximizing discipline.</p>
+    <canvas id="c8" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Your shave (bid = estimate &minus; shave) <output id="o8s">0%</output></label>
+        <input type="range" id="r8s" min="0" max="40" value="0"></div>
+      <div class="ctrl"><label>Estimate noise (&plusmn;) <output id="o8n">30%</output></label>
+        <input type="range" id="r8n" min="5" max="50" value="30"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end"><button id="b8run">Run 1,000 auctions</button></div>
+    </div>
+    <div class="readout" id="c8Read"></div>
+  </div>
+
+  <div class="rule"><b>Winning is information — usually bad information.</b>
+    <span class="why">Condition on success before celebrating it. If a competitive process handed
+    you the prize, ask what the other bidders knew. The easier the win, the harder you should look.</span></div>
+</section>
+
+<!-- ============ 09 CARRYING IT OUT ============ -->
+<section id="s9" class="s9">
+  <div class="no">09 / PRACTICE</div>
+  <h2>Carrying it out</h2>
+  <p class="thesis">Game theory is not for out-clevering people. It's a lens for reading situations —
+    and a toolkit for redesigning them.</p>
+
+  <div class="rule"><b>Ask "what game is this?" before "what should I do?"</b>
+    <span class="why">One-shot or repeated? Can players see each other's moves? Is it a dilemma,
+    a coordination problem, or pure conflict? Most strategic mistakes are category errors —
+    playing tit-for-tat in a one-shot game, or one-shot logic in a long relationship.</span></div>
+
+  <div class="rule"><b>Lengthen the shadow of the future.</b>
+    <span class="why">To get cooperation, make interactions repeat, make identities persistent,
+    and make today's behavior visible tomorrow. This is why reputations, escrow, and small towns work —
+    and why anonymity plus one-shot encounters reliably produce defection.</span></div>
+
+  <div class="rule"><b>When the outcome is bad and stable, change the payoffs, not the people.</b>
+    <span class="why">Exhortation doesn't move equilibria. Prices, penalties, defaults, and
+    transparency do. If you keep having the same argument, redesign the game you're both in.</span></div>
+
+  <div class="rule"><b>Weigh flexibility against credibility.</b>
+    <span class="why">Options are valuable — except when the game rewards commitment. Deadlines,
+    public pledges, and burned bridges are tools, not failures of nerve. Just make sure you're
+    in a commitment game before you burn anything.</span></div>
+
+  <div class="rule"><b>Beware what your metrics reward.</b>
+    <span class="why">Every incentive scheme is a game handed to strategic players, and they will
+    play the game you built, not the one you meant. Goodhart's law is game theory's invoice.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #D8A93F3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#D8A93F;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../delta-map/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #D8A93F1F"><span style="color:#E15A93">Delta Map</span><span style="opacity:.62"> &mdash; incentives in the age of AI</span></a>
+    <a href="../invariants/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #D8A93F1F"><span style="color:#E5B457">Invariants</span><span style="opacity:.62"> &mdash; the rules of the game</span></a>
+    <a href="../leverage/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #D8A93F1F"><span style="color:#55D6FF">Leverage</span><span style="opacity:.62"> &mdash; incentives inside systems</span></a>
+    <a href="../overload/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #D8A93F1F"><span style="color:#FF7A4D">Overload</span><span style="opacity:.62"> &mdash; bad stable equilibria</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #D8A93F1F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; fitness is payoff</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#D8A93F">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <span class="mono" style="color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase">Where this comes from</span>
+  <p>The spine here is von Neumann &amp; Morgenstern's founding insight, Nash's equilibrium,
+    Axelrod's <em>The Evolution of Cooperation</em>, Schelling's <em>The Strategy of Conflict</em>,
+    and Ostrom's <em>Governing the Commons</em>. Part of <a href="../">Fable</a>, a collection of
+    interactive explanations.</p>
+</footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const GOLD=css('--gold'),RED=css('--red'),BLUE=css('--blue'),GREEN=css('--green'),
+      DIM=css('--dim'),INK=css('--ink'),LINE=css('--line'),FELT2=css('--felt2');
+function fit(cv){const d=devicePixelRatio||1,w=cv.clientWidth,h=+cv.getAttribute('height'),
+  W=Math.round(w*d),H=Math.round(h*d);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.height=h+'px';}
+  const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return g;}
+
+/* ---------- 01 matrix explorer ---------- */
+const GAMES={
+ "Prisoner's Dilemma":{acts:['Cooperate','Defect'],p:[[[3,3],[0,5]],[[5,0],[1,1]]],
+  note:"The only equilibrium is mutual defection (1,1) — even though (3,3) is sitting right there. That's the dilemma: the good cell is unstable, the bad cell is stable."},
+ "Stag Hunt":{acts:['Hunt stag','Hunt hare'],p:[[[4,4],[0,2]],[[2,0],[2,2]]],
+  note:"Two equilibria: the rewarding-but-risky one and the safe-but-mediocre one. This is the game of trust — teams, startups, revolutions. The problem isn't greed; it's confidence in each other."},
+ "Chicken":{acts:['Swerve','Straight'],p:[[[2,2],[1,3]],[[3,1],[0,0]]],
+  note:"Two equilibria, and in each one somebody backs down. Brinkmanship games reward whoever can credibly commit to not swerving — which is why they're so dangerous."},
+ "Pure Coordination":{acts:['Drive left','Drive right'],p:[[[3,3],[0,0]],[[0,0],[3,3]]],
+  note:"No conflict at all — both equilibria are equally fine, you just have to match. Conventions, standards, and Schelling's focal points solve these without anyone being clever."}
+};
+let curGame="Prisoner's Dilemma";
+const pick=$('gamePick');
+Object.keys(GAMES).forEach(k=>{const b=document.createElement('button');b.textContent=k;
+  b.onclick=()=>{curGame=k;renderMx();
+    [...pick.children].forEach(x=>x.classList.toggle('on',x.textContent===k));};
+  if(k===curGame)b.classList.add('on');pick.appendChild(b);});
+function renderMx(){
+  const G=GAMES[curGame],p=G.p,mx=$('mx');
+  // best responses: row player picks row maximizing p[r][c][0] per column c; col player per row.
+  const brR=[0,1].map(c=>p[0][c][0]===p[1][c][0]?[0,1]:(p[0][c][0]>p[1][c][0]?[0]:[1]));
+  const brC=[0,1].map(r=>p[r][0][1]===p[r][1][1]?[0,1]:(p[r][0][1]>p[r][1][1]?[0]:[1]));
+  let h=`<div class="hd"></div><div class="hd" style="color:${BLUE}">They: ${G.acts[0]}</div><div class="hd" style="color:${BLUE}">They: ${G.acts[1]}</div>`;
+  let nash=[];
+  for(let r=0;r<2;r++){
+    h+=`<div class="hd" style="color:${RED}">You: ${G.acts[r]}</div>`;
+    for(let c=0;c<2;c++){
+      const isR=brR[c].includes(r),isC=brC[r].includes(c),isN=isR&&isC;
+      if(isN)nash.push(`(${G.acts[r]}, ${G.acts[c]})`);
+      h+=`<div class="cell${isN?' nash':''}">
+        ${isR?`<span class="br brR">&#9679;</span>`:''}${isC?`<span class="br brC">&#9679;</span>`:''}
+        <span class="pr"><span class="r">${p[r][c][0]}</span> , <span class="c">${p[r][c][1]}</span></span>
+        <span class="mark">Nash</span></div>`;
+    }
+  }
+  mx.innerHTML=h;
+  $('mxRead').innerHTML=`<b>${curGame}</b> — equilibri${nash.length>1?'a':'um'}: <span class="au">${nash.join(' and ')||'none in pure strategies'}</span>.<br>${G.note}`;
+}
+renderMx();
+
+/* ---------- 02 one-shot PD ---------- */
+let pdPlays=0,pdYou=0,pdThem=0;
+function pdGo(you){
+  pdPlays++;
+  const them='D'; // rational opponent defects
+  const pay={CC:[3,3],CD:[0,5],DC:[5,0],DD:[1,1]}[you+them];
+  pdYou+=pay[0];pdThem+=pay[1];
+  const msg=you==='C'
+   ?`You cooperated. They defected. <b class="bad">You: ${pay[0]}, them: ${pay[1]}.</b> Painful — but notice: even against a cooperator they'd have defected. Nothing personal.`
+   :`You defected. So did they. <b>You: ${pay[0]}, them: ${pay[1]}.</b> Both of you left 2 points on the table, and neither of you made a mistake. That's the trap.`;
+  $('pdRead').innerHTML=`${msg}<br>Lifetime after ${pdPlays} game${pdPlays>1?'s':''}: <b class="au">you ${pdYou}</b> vs them ${pdThem}. Mutual cooperation would have paid you ${pdPlays*3}.`;
+}
+$('pdC').onclick=()=>pdGo('C');$('pdD').onclick=()=>pdGo('D');
+
+/* ---------- shared PD machinery ---------- */
+const PAY={CC:[3,3],CD:[0,5],DC:[5,0],DD:[1,1]};
+const STRATS={
+ "Tit for Tat":{col:GOLD,f:(me,op)=>op.length?op[op.length-1]:'C'},
+ "Generous TFT":{col:GREEN,f:(me,op)=>{if(!op.length)return'C';
+   return op[op.length-1]==='D'&&Math.random()<0.25?'C':op[op.length-1];}},
+ "Always Defect":{col:RED,f:()=>'D'},
+ "Always Cooperate":{col:BLUE,f:()=>'C'},
+ "Grudger":{col:DIM,f:(me,op)=>op.includes('D')?'D':'C'}
+};
+function match(fa,fb,rounds,noise){
+  const ha=[],hb=[];let sa=0,sb=0;
+  for(let i=0;i<rounds;i++){
+    let a=fa(ha,hb),b=fb(hb,ha);
+    if(Math.random()<noise)a=a==='C'?'D':'C';
+    if(Math.random()<noise)b=b==='C'?'D':'C';
+    ha.push(a);hb.push(b);
+    const p=PAY[a+b];sa+=p[0];sb+=p[1];
+  }
+  return[sa/rounds,sb/rounds];
+}
+
+/* ---------- 03 tournament ---------- */
+function runTournament(){
+  const noise=+$('r3n').value/100,rounds=+$('r3r').value;
+  $('o3n').textContent=$('r3n').value+'%';$('o3r').textContent=rounds;
+  const names=Object.keys(STRATS),score={};
+  names.forEach(n=>score[n]=0);
+  for(let i=0;i<names.length;i++)for(let j=i;j<names.length;j++){
+    // average a few matches for stability
+    let sa=0,sb=0,K=6;
+    for(let k=0;k<K;k++){const[x,y]=match(STRATS[names[i]].f,STRATS[names[j]].f,rounds,noise);sa+=x;sb+=y;}
+    sa/=K;sb/=K;
+    score[names[i]]+=sa;if(i!==j)score[names[j]]+=sb;
+  }
+  const ranked=names.slice().sort((a,b)=>score[b]-score[a]);
+  const g=fit($('c3')),W=$('c3').clientWidth,H=330;
+  g.clearRect(0,0,W,H);
+  const max=score[ranked[0]],barH=38,gap=20,x0=170;
+  g.font='12px ui-monospace,monospace';
+  ranked.forEach((n,i)=>{
+    const y=26+i*(barH+gap),w=(W-x0-70)*score[n]/max;
+    g.fillStyle=DIM;g.textAlign='right';g.fillText(n,x0-12,y+barH/2+4);
+    g.fillStyle=STRATS[n].col;g.globalAlpha=.85;g.fillRect(x0,y,Math.max(w,2),barH);g.globalAlpha=1;
+    g.fillStyle=INK;g.textAlign='left';
+    g.fillText((score[n]/names.length).toFixed(2)+' avg/round',x0+w+10,y+barH/2+4);
+  });
+  const winner=ranked[0];
+  $('c3Read').innerHTML=noise<0.01
+   ?`Winner: <b class="au">${winner}</b>. Note that Tit for Tat never outscores an opponent within a match — it wins (or ties) the tournament by never getting exploited twice and by cashing in fully whenever cooperation is on offer.`
+   :`With ${$('r3n').value}% noise, winner: <b class="au">${winner}</b>. Accidents now poison strict reciprocity — two Tit for Tats caught in an echo of retaliation bleed points forever. Forgiveness stops the echo, which is why <b>Generous TFT</b> thrives exactly when the world gets messy.`;
+}
+$('b3run').onclick=runTournament;
+$('r3n').oninput=runTournament;$('r3r').oninput=runTournament;
+
+/* ---------- 04 replicator dynamics ---------- */
+const EVO=["Always Defect","Tit for Tat","Always Cooperate"];
+const EVOCOL={"Always Defect":RED,"Tit for Tat":GOLD,"Always Cooperate":BLUE};
+let evoHist=null,evoShares=null;
+function evoPayMatrix(noise){
+  // expected per-round payoff of row strat vs col strat (avg of several matches)
+  const M={};
+  EVO.forEach(a=>{M[a]={};EVO.forEach(b=>{
+    let s=0,K=8;for(let k=0;k<K;k++)s+=match(STRATS[a].f,STRATS[b].f,100,noise)[0];
+    M[a][b]=s/K;});});
+  return M;
+}
+function runEvo(){
+  const tft=+$('r4t').value/100,noise=+$('r4n').value/100;
+  $('o4t').textContent=$('r4t').value+'%';$('o4n').textContent=$('r4n').value+'%';
+  const allc=Math.min(0.05,1-tft);
+  evoShares={"Always Defect":1-tft-allc,"Tit for Tat":tft,"Always Cooperate":allc};
+  evoHist=[{...evoShares}];
+  evoStep(200,noise);
+}
+function evoStep(gens,noise){
+  const M=evoPayMatrix(noise);
+  for(let t=0;t<gens;t++){
+    const fit={};let avg=0;
+    EVO.forEach(a=>{fit[a]=EVO.reduce((s,b)=>s+M[a][b]*evoShares[b],0);avg+=fit[a]*evoShares[a];});
+    const nx={};let tot=0;
+    EVO.forEach(a=>{nx[a]=Math.max(0,evoShares[a]*(1+0.3*(fit[a]-avg)));tot+=nx[a];});
+    EVO.forEach(a=>evoShares[a]=nx[a]/tot);
+    evoHist.push({...evoShares});
+  }
+  drawEvo();
+}
+function drawEvo(){
+  const g=fit($('c4')),W=$('c4').clientWidth,H=340,pad=44;
+  g.clearRect(0,0,W,H);
+  const n=evoHist.length,x=i=>pad+(W-pad-16)*i/(n-1);
+  // stacked area
+  let base=new Array(n).fill(H-30);
+  EVO.forEach(s=>{
+    g.beginPath();
+    for(let i=0;i<n;i++)g.lineTo(x(i),base[i]);
+    const top=[];
+    for(let i=n-1;i>=0;i--){top[i]=base[i]-evoHist[i][s]*(H-60);g.lineTo(x(i),top[i]);}
+    g.closePath();g.fillStyle=EVOCOL[s];g.globalAlpha=.75;g.fill();g.globalAlpha=1;
+    base=top;
+  });
+  g.font='11px ui-monospace,monospace';g.fillStyle=DIM;g.textAlign='left';
+  g.fillText('generation 0',pad,H-10);g.textAlign='right';g.fillText('generation '+(n-1),W-16,H-10);
+  // legend
+  let lx=pad;g.textAlign='left';
+  EVO.forEach(s=>{g.fillStyle=EVOCOL[s];g.fillRect(lx,12,10,10);g.fillStyle=INK;
+    g.fillText(s+' '+(evoShares[s]*100).toFixed(0)+'%',lx+15,21);lx+=g.measureText(s).width+90;});
+  const d=evoShares["Always Defect"],tf=evoShares["Tit for Tat"],c=evoShares["Always Cooperate"];
+  $('c4Read').innerHTML= d>0.6
+   ?`Defectors hold <b class="bad">${(d*100).toFixed(0)}%</b>. The reciprocator cluster was too small to profit from itself before being ground down. Raise the initial TFT share and try again — there's a sharp threshold.`
+   :`Reciprocity won: defectors down to <b>${(d*100).toFixed(0)}%</b>, TFT at <b class="au">${(tf*100).toFixed(0)}%</b>, unconditional cooperators drifting at <b>${(c*100).toFixed(0)}%</b>. Now press <b>Inject defectors</b> — if cooperators have drifted high, watch the immune system get tested.`;
+}
+$('b4run').onclick=runEvo;
+$('b4inv').onclick=()=>{if(!evoShares)return runEvo();
+  const inj=0.15;let tot=0;
+  EVO.forEach(a=>{evoShares[a]*= (1-inj);});evoShares["Always Defect"]+=inj;
+  evoStep(200,+$('r4n').value/100);};
+$('r4t').oninput=()=>{$('o4t').textContent=$('r4t').value+'%';};
+$('r4n').oninput=()=>{$('o4n').textContent=$('r4n').value+'%';};
+
+/* ---------- 05 public goods ---------- */
+function drawPG(){
+  const you=+$('r5y').value,oth=+$('r5o').value,r=+$('r5r').value/10;
+  $('o5y').textContent=you;$('o5o').textContent=oth;$('o5r').textContent=r.toFixed(1);
+  const pot=(you+3*oth)*r,share=pot/4;
+  const yPay=10-you+share,oPay=10-oth+share;
+  const zeroPay=10-0+((0+3*oth)*r)/4; // your payoff if you free-ride
+  const g=fit($('c5')),W=$('c5').clientWidth,H=300;
+  g.clearRect(0,0,W,H);
+  const rows=[["You",yPay,GOLD],["Other 1",oPay,BLUE],["Other 2",oPay,BLUE],["Other 3",oPay,BLUE]];
+  const maxP=Math.max(20,yPay,oPay,zeroPay),x0=110,barH=34,gap=16;
+  g.font='12px ui-monospace,monospace';
+  rows.forEach((row,i)=>{
+    const y=24+i*(barH+gap),w=(W-x0-90)*row[1]/maxP;
+    g.fillStyle=DIM;g.textAlign='right';g.fillText(row[0],x0-10,y+barH/2+4);
+    g.fillStyle=row[2];g.globalAlpha=.85;g.fillRect(x0,y,Math.max(w,2),barH);g.globalAlpha=1;
+    g.fillStyle=INK;g.textAlign='left';g.fillText(row[1].toFixed(1)+' coins',x0+w+8,y+barH/2+4);
+    if(i===0){ // free-ride marker
+      const xm=x0+(W-x0-90)*zeroPay/maxP;
+      g.strokeStyle=RED;g.setLineDash([4,4]);g.beginPath();g.moveTo(xm,y-6);g.lineTo(xm,y+barH+6);g.stroke();g.setLineDash([]);
+      g.fillStyle=RED;g.fillText('if you gave 0',xm+6,y-8);
+    }
+  });
+  const total=(yPay+3*oPay).toFixed(1);
+  g.fillStyle=INK;g.textAlign='left';
+  g.fillText('group total: '+total+' coins (40 at start, '+(40*r).toFixed(0)+' if all-in)',x0,H-14);
+  const gain=(zeroPay-yPay);
+  $('c5Read').innerHTML= r<4
+   ?`Every coin you contribute comes back as ${(r/4).toFixed(2)} coins to you. Free-riding would pay you <b class="bad">${zeroPay.toFixed(1)}</b> instead of ${yPay.toFixed(1)} — a private gain of ${gain.toFixed(1)} that costs the group ${(you*r - you).toFixed(1)}. Multiply that logic by everyone and the pot dies. <b>r &lt; group size</b> is the tragedy, in one inequality.`
+   :`With r = ${r.toFixed(1)} ≥ 4, each coin you give returns <b class="good">${(r/4).toFixed(2)}</b> to you personally. Contribution is now the selfish move — the dilemma is gone. Nobody got nicer; <b class="au">the payoffs changed</b>.`;
+}
+['r5y','r5o','r5r'].forEach(id=>$(id).oninput=drawPG);
+
+/* ---------- 06 mixed strategies (penalty kicks) ---------- */
+// score prob: [shoot L][dive L]=.30 [L][R]=.90 [R][L]=.95 [R][R]=.40
+const PK={LL:.30,LR:.90,RL:.95,RR:.40};
+function drawPK(){
+  const p=+$('r6p').value/100;$('o6p').textContent=$('r6p').value+'%';
+  const g=fit($('c6')),W=$('c6').clientWidth,H=330;
+  const padL=54,padR=20,padT=26,padB=40,pw=W-padL-padR,ph=H-padT-padB;
+  const vsL=q=>q*PK.LL+(1-q)*PK.RL;  // keeper dives left
+  const vsR=q=>q*PK.LR+(1-q)*PK.RR;  // keeper dives right
+  const X=q=>padL+q*pw, Y=v=>padT+(1-v)*ph;
+  g.clearRect(0,0,W,H);
+  // axes + gridlines
+  g.strokeStyle=LINE;g.fillStyle=DIM;g.font='11px ui-monospace,monospace';
+  for(let v=0;v<=1;v+=.25){g.beginPath();g.moveTo(padL,Y(v));g.lineTo(W-padR,Y(v));g.stroke();
+    g.textAlign='right';g.fillText((v*100).toFixed(0)+'%',padL-8,Y(v)+4);}
+  g.textAlign='left';g.fillText('P(shoot left) 0%',padL,H-10);
+  g.textAlign='right';g.fillText('100%',W-padR,H-10);
+  // response lines
+  function line(f,col,label,ly){g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();
+    g.moveTo(X(0),Y(f(0)));g.lineTo(X(1),Y(f(1)));g.stroke();
+    g.fillStyle=col;g.textAlign='left';g.fillText(label,padL+6,ly);}
+  line(vsL,BLUE,'keeper dives LEFT',Y(vsL(0.06))-8);
+  line(vsR,GREEN,'keeper dives RIGHT',Y(vsR(0.06))+16);
+  // worst-case envelope
+  g.strokeStyle=GOLD;g.lineWidth=3;g.beginPath();
+  for(let i=0;i<=80;i++){const q=i/80,v=Math.min(vsL(q),vsR(q));
+    i?g.lineTo(X(q),Y(v)):g.moveTo(X(q),Y(v));}
+  g.stroke();g.lineWidth=1;
+  // equilibrium: vsL(q)=vsR(q)
+  const qs=(PK.RR-PK.RL)/(PK.LL-PK.RL-PK.LR+PK.RR);
+  g.strokeStyle=DIM;g.setLineDash([4,4]);g.beginPath();g.moveTo(X(qs),padT);g.lineTo(X(qs),H-padB);g.stroke();g.setLineDash([]);
+  // your position
+  const yours=Math.min(vsL(p),vsR(p));
+  g.fillStyle=GOLD;g.beginPath();g.arc(X(p),Y(yours),6,0,7);g.fill();
+  g.fillStyle=INK;g.textAlign=p>.7?'right':'left';
+  g.fillText('you: '+(yours*100).toFixed(1)+'% goals',X(p)+(p>.7?-12:12),Y(yours)-10);
+  const best=Math.min(vsL(qs),vsR(qs)),loss=(best-yours)*100;
+  $('c6Read').innerHTML= loss<0.5
+   ?`You're at the equilibrium mix: shoot left <b class="au">${(qs*100).toFixed(0)}%</b> of the time, scoring <b class="good">${(best*100).toFixed(1)}%</b> no matter what the keeper does. Dive left, dive right — the keeper is <b>indifferent</b>, which is exactly what makes you unexploitable. Note the mix: you use your <em>weaker</em> left nearly half the time, because its job isn't to score — it's to keep the keeper honest on your right.`
+   :`A smart keeper dives <b>${vsL(p)<vsR(p)?'left':'right'}</b> against this mix, holding you to <b class="bad">${(yours*100).toFixed(1)}%</b> — that's ${loss.toFixed(1)} points below the unexploitable ${(best*100).toFixed(1)}%. Every step away from the crossing point is free money for the opponent who scouts you.`;
+}
+$('r6p').oninput=drawPK;
+
+/* ---------- 07 commitment (entry deterrence tree) ---------- */
+function drawTree(){
+  const F=+$('r7f').value;$('o7f').textContent=F;
+  const ACC=5, CH_OUT=0, INC_OUT=10, CH_ACC=5, CH_F=-2;
+  const fight=F>ACC, enter=!fight; // challenger enters iff incumbent would accommodate (ties: accommodate)
+  const g=fit($('c7')),W=$('c7').clientWidth,H=340;
+  g.clearRect(0,0,W,H);
+  const n0={x:W*.14,y:H*.5}, nOut={x:W*.5,y:H*.82}, n1={x:W*.5,y:H*.25},
+        nAcc={x:W*.86,y:H*.12}, nFig={x:W*.86,y:H*.42};
+  function edge(a,b,label,hot){g.strokeStyle=hot?GOLD:LINE;g.lineWidth=hot?3:1.5;
+    g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.lineWidth=1;
+    g.fillStyle=hot?GOLD:DIM;g.font='12px ui-monospace,monospace';g.textAlign='center';
+    g.fillText(label,(a.x+b.x)/2,(a.y+b.y)/2-8);}
+  edge(n0,n1,'enter',enter);edge(n0,nOut,'stay out',!enter);
+  edge(n1,nAcc,'accommodate',enter&&!fight);edge(n1,nFig,'fight',enter&&fight);
+  // fight edge shown solved even if unreached: mark incumbent's choice
+  if(!enter){edge(n1,fight?nFig:nAcc,'',true);}
+  function node(n,label,col){g.fillStyle=FELT2;g.strokeStyle=col;g.lineWidth=2;
+    g.beginPath();g.arc(n.x,n.y,26,0,7);g.fill();g.stroke();g.lineWidth=1;
+    g.fillStyle=col;g.textAlign='center';g.font='11px ui-monospace,monospace';
+    g.fillText(label,n.x,n.y+4);}
+  node(n0,'CHAL',RED);node(n1,'INC',BLUE);
+  g.fillStyle=INK;g.font='12.5px ui-monospace,monospace';g.textAlign='left';
+  function pay(n,ch,inc,hot){g.fillStyle=hot?GOLD:DIM;
+    g.fillText(`chal ${ch}  ·  inc ${inc}`,n.x-40,n.y+(n===nOut?34:4));}
+  pay(nAcc,CH_ACC,ACC,enter&&!fight);pay(nFig,CH_F,F,enter&&fight);pay(nOut,CH_OUT,INC_OUT,!enter);
+  g.fillStyle=DIM;g.textAlign='left';g.font='11px ui-monospace,monospace';
+  g.fillText('solve bottom-up: incumbent picks max('+ACC+', '+F+') → '+(fight?'FIGHT':'ACCOMMODATE'),W*.14-26,H-14);
+  $('c7Read').innerHTML= fight
+   ?`Fighting now pays the incumbent <b>${F} &gt; ${ACC}</b>, so the threat is <b class="good">credible</b> — and the challenger, solving the same tree, <b class="au">stays out</b>. Incumbent banks 10 without firing a shot. The commitment (payoff ${F} instead of 2) looked like self-harm; it's the whole strategy. The fight never happens <em>because</em> it genuinely would.`
+   :`Fighting pays the incumbent only <b>${F} &le; ${ACC}</b>, so "enter and I'll fight" is a <b class="bad">bluff</b> — once entry is real, accommodating is their best move, and the challenger knows it. Result: <b class="au">enter → accommodate</b>, incumbent stuck at 5. Words don't move this tree; only payoffs do.`;
+}
+$('r7f').oninput=drawTree;
+
+/* ---------- 08 winner's curse ---------- */
+function runAuctions(){
+  const shave=+$('r8s').value/100,noise=+$('r8n').value/100;
+  $('o8s').textContent=$('r8s').value+'%';$('o8n').textContent=$('r8n').value+'%';
+  const N=1000,RIV=5,rivShave=0.10;
+  let wins=0,profit=0,profitWhenWin=0;
+  for(let a=0;a<N;a++){
+    const V=50+Math.random()*100;
+    const est=()=>V*(1+(Math.random()*2-1)*noise);
+    const myBid=est()*(1-shave);
+    let topRival=-1;
+    for(let i=0;i<RIV;i++)topRival=Math.max(topRival,est()*(1-rivShave));
+    if(myBid>topRival){wins++;const pr=V-myBid;profit+=pr;profitWhenWin+=pr;}
+  }
+  const g=fit($('c8')),W=$('c8').clientWidth,H=300;
+  g.clearRect(0,0,W,H);
+  const rows=[
+   ['win rate',wins/N,v=>(v*100).toFixed(1)+'%',BLUE,1],
+   ['avg profit / auction',profit/N,v=>v.toFixed(2)+' coins',GOLD,15],
+   ['avg profit when you WIN',wins?profitWhenWin/wins:0,v=>wins?v.toFixed(2)+' coins':'—',null,25]];
+  const x0=230,barH=40,gap=26,mid=x0+(W-x0-90)/2;
+  g.font='12px ui-monospace,monospace';
+  rows.forEach((row,i)=>{
+    const y=30+i*(barH+gap),scale=(W-x0-90)/2/row[4];
+    const val=row[1],col=row[3]||(val>=0?GREEN:RED);
+    g.fillStyle=DIM;g.textAlign='right';g.fillText(row[0],x0-12,y+barH/2+4);
+    g.strokeStyle=LINE;g.beginPath();g.moveTo(mid,y-4);g.lineTo(mid,y+barH+4);g.stroke();
+    const w=Math.max(-scale*row[4],Math.min(scale*row[4],val*scale));
+    g.fillStyle=col;g.globalAlpha=.85;
+    if(w>=0)g.fillRect(mid,y,Math.max(w,1),barH);else g.fillRect(mid+w,y,-w,barH);
+    g.globalAlpha=1;g.fillStyle=INK;g.textAlign=w>=0?'left':'right';
+    g.fillText(row[2](val),mid+w+(w>=0?8:-8),y+barH/2+4);
+  });
+  const pw=wins?profitWhenWin/wins:0;
+  $('c8Read').innerHTML= wins===0
+   ?`You never won — shaved so hard you're out of the game entirely. Overcorrection has a price too: zero profit. Ease off until winning is rare <em>and</em> profitable.`
+   :pw<0
+   ?`You won ${(wins/N*100).toFixed(0)}% of auctions and lost <b class="bad">${(-pw).toFixed(2)} coins on average each time you won</b>. That's the curse: with ${RIV+1} bidders and &plusmn;${$('r8n').value}% noise, the winning estimate is biased high by roughly the noise itself. Your wins select for your worst guesses. Shave harder.`
+   :`Now you're winning ${(wins/N*100).toFixed(1)}% of the time at <b class="good">+${pw.toFixed(2)} coins per win</b> (${(profit/N).toFixed(2)}/auction overall). You win less often — and only the auctions where your edge was real. Try pushing the noise up: the correct shave grows with uncertainty and with the number of rivals.`;
+}
+$('b8run').onclick=runAuctions;
+$('r8s').oninput=runAuctions;$('r8n').oninput=runAuctions;
+
+/* init */
+function initAll(){runTournament();runEvo();drawPG();drawPK();drawTree();runAuctions();}
+initAll();
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{drawEvo&&evoHist&&drawEvo();drawPG();runTournament();drawPK();drawTree();runAuctions();},200);});
+})();
+</script>
+</body>
+</html>

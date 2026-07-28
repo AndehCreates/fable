@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeons — an interactive course in scale</title>
+<meta name="description" content="Deep time and logarithmic seeing: the log lens, exponential doubling, compounding, the square–cube law, heavy tails, and the cosmic calendar — why human intuition fails at scale, and the lens that fixes it.">
+<style>
+  :root{
+    --bg:#0E0B07; --card:#171209; --panel:#110D08; --ink:#F0E9DD; --dim:#9C8C74; --line:#2A2114;
+    --cu:#E09A55; --gd:#D9C36A; --gn:#96BF6A; --bl:#6FA8D9; --rd:#DB6A55; --vi:#B48AE8;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--cu);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,100px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--cu);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--cu)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--cu)} .s2 h2{color:var(--gn)} .s3 h2{color:var(--gd)}
+  .s4 h2{color:var(--bl)} .s5 h2{color:var(--rd)} .s6 h2{color:var(--vi)} .s7 h2{color:var(--cu)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--cu)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--cu);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--cu);color:var(--cu)}
+  button.on{border-color:var(--cu);color:var(--cu);background:#241A0D}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .good{color:var(--gn)} .readout .bad{color:var(--rd)} .readout .au{color:var(--bl)}
+
+  .rule{border-left:3px solid var(--cu);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--cu)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in scale</div>
+  <h1>Aeons <b>&times;</b></h1>
+  <p class="lede">Your intuition was built on the savannah, where everything worth knowing
+    ran from one to a hundred: paces, people, days. It is superb in that range and
+    <em>systematically blind</em> outside it — and almost everything that decides your world
+    now lives outside it: compound interest, pandemics, national debts, geological time,
+    computing, evolution. This page installs the corrective lens. It is a single trick —
+    <em>when things multiply, think in ratios, not amounts</em> — applied six ways, each with
+    a simulation that lets you feel your native intuition fail and the lens snap it into
+    focus.</p>
+  <nav class="toc">
+    <a href="#s1">01 The log lens</a><a href="#s2">02 The pond</a>
+    <a href="#s3">03 Compounding</a><a href="#s4">04 Square&ndash;cube</a>
+    <a href="#s5">05 Heavy tails</a><a href="#s6">06 The cosmic calendar</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE LOG LENS ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / SEEING IN RATIOS</div>
+  <h2>The log lens: one axis, two universes</h2>
+  <p class="thesis">Below are thirteen objects, from an atom to the observable universe,
+    placed honestly on a number line. On the <em>linear</em> axis — the one your intuition
+    uses — twelve of them crush into a single pixel and the universe takes the rest.
+    Flip to the <em>logarithmic</em> axis, where equal steps mean equal <em>ratios</em>,
+    and the same thirteen objects spread out evenly, each one legible.</p>
+
+  <p class="body">Neither axis is lying. They answer different questions: the linear axis asks
+    <em>how much bigger</em>, the log axis asks <em>how many times bigger</em> — and for
+    anything spanning more than a couple of orders of magnitude, "how many times" is the only
+    question with a usable answer. Your senses figured this out long ago: hearing, brightness,
+    pitch, even your feel for money are all roughly logarithmic (a $10 price bump moves you at
+    the coffee shop and vanishes at the car dealership — same amount, different ratio).
+    The scandal is that your <em>explicit</em> reasoning never got the memo: news, budgets,
+    and gut reactions still run on the linear axis, which is why a million and a billion feel
+    like siblings when one is a thousand of the other. On the log axis you can see it:
+    a million dollars sits closer to a thousand than to a billion.</p>
+
+  <div class="inst">
+    <p class="hint">Thirteen objects, honestly placed. Flip the axis and watch legibility appear.</p>
+    <canvas id="c1" class="sim" height="300"></canvas>
+    <div class="btnrow"><button id="b1lin" class="on">Linear axis</button><button id="b1log">Log axis</button></div>
+    <div class="readout" id="c1Read"></div>
+  </div>
+
+  <div class="rule"><b>When quantities differ by multiplication, compare them by ratio.</b>
+    <span class="why">The tell: if a chart of it is one giant spike and a flat line, or if the
+    words "million" and "billion" appear in the same sentence, you're holding multiplicative
+    data with an additive mind. Switch axes.</span></div>
+</section>
+
+<!-- ============ 02 THE POND ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / DOUBLING</div>
+  <h2>The pond is half empty the day before the end</h2>
+  <p class="thesis">A lily patch doubles every day and covers the pond on day 48.
+    When is the pond half covered? Day 47. When would a reasonable person glance at it and
+    see <em>basically nothing</em> — under 2% covered? Day 42. Six days from "rounding error"
+    to "done." Exponentials don't creep up on you; they hide, then arrive.</p>
+
+  <p class="body">Drag through the days and watch. For most of the timeline nothing seems to
+    happen — that's not the calm before the storm, it <em>is</em> the storm, fully underway,
+    just below your perceptual floor. Every doubling process looks like this: a pandemic at
+    a hundred cases doubling weekly, a technology at 1% adoption doubling yearly, a debt, a
+    reputation, a research field. The catastrophic reasoning error is to read the <em>level</em>
+    ("it's tiny") when the only number that matters is the <em>doubling time</em>. If something
+    doubles reliably, its current smallness is a fact about the clock, not about the outcome —
+    small plus doubling equals big, with the arrival date computable to the day. The pond
+    also explains why warnings about exponentials always sound hysterical and always turn
+    out mild: on day 42, the person shouting "the pond is nearly full!" is pointing at 2% lily
+    coverage and asking you to believe arithmetic over your own eyes.</p>
+
+  <div class="inst">
+    <p class="hint">The patch doubles daily and fills the pond on day 48. Drag the day. Trust the arithmetic, not your eyes.</p>
+    <canvas id="c2" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Day <output id="o2d">40</output></label>
+        <input type="range" id="r2d" min="30" max="48" value="40"></div>
+    </div>
+    <div class="readout" id="c2Read"></div>
+  </div>
+
+  <div class="rule"><b>For anything that doubles, ask for the doubling time and ignore the level.</b>
+    <span class="why">"It's still small" is what an exponential looks like from inside,
+    right up until it doesn't. The clock — how long per doubling — tells you the arrival
+    date; the level tells you almost nothing.</span></div>
+</section>
+
+<!-- ============ 03 COMPOUNDING ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / THE RULE OF 72</div>
+  <h2>Small rates, vast destinies</h2>
+  <p class="thesis">Two growth rates that look like siblings — say 3% and 7% — are not
+    siblings. Divide 72 by the rate to get the doubling time: 24 years versus 10. Run that
+    for a working lifetime and the 7% path isn't "a bit ahead"; it is <em>several times</em>
+    the 3% path, and the gap itself grows exponentially. Rates are destinies;
+    levels are snapshots.</p>
+
+  <p class="body">Set two rates and pull the years slider. On the linear axis you'll see the
+    signature shape of every compounding story: decades of apparently nothing, then a hockey
+    stick — and the lower rate looking <em>fine</em> right up until it's irrelevant. Now flip
+    to the log axis: the two destinies become two straight lines, their slopes visible from
+    year one. That's the professional's trick — on a log axis, exponential growth is a straight
+    line, so a changing slope means the <em>rate</em> is changing, which is the only
+    news worth reading. This is also the honest math of every "trivial" recurring difference
+    in your life: an interest rate, a fee, a skill that compounds 2% a month versus one that
+    doesn't, an economy growing 1% faster for fifty years. Nothing you can feel in any given
+    year. Everything, at the horizon.</p>
+
+  <div class="inst">
+    <p class="hint">Two rates compounding. Feel the linear view mislead you; read the truth as slopes on the log view.</p>
+    <canvas id="c3" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Rate A <output id="o3a">3%</output></label>
+        <input type="range" id="r3a" min="5" max="150" value="30"></div>
+      <div class="ctrl"><label>Rate B <output id="o3b">7%</output></label>
+        <input type="range" id="r3b" min="5" max="150" value="70"></div>
+      <div class="ctrl"><label>Years <output id="o3y">50</output></label>
+        <input type="range" id="r3y" min="10" max="100" value="50"></div>
+    </div>
+    <div class="btnrow"><button id="b3lin" class="on">Linear</button><button id="b3log">Log</button></div>
+    <div class="readout" id="c3Read"></div>
+  </div>
+
+  <div class="rule"><b>Judge processes by their rates, not their levels.</b>
+    <span class="why">The level is where something is; the rate is what it's becoming. Given
+    time, becoming always wins — 72 divided by the growth rate tells you how long
+    "given time" is.</span></div>
+</section>
+
+<!-- ============ 04 SQUARE–CUBE ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / SCALING LAWS</div>
+  <h2>The square&ndash;cube law: why giants can't exist</h2>
+  <p class="thesis">Scale a creature up by 10&times; and its skeleton's strength — which grows
+    with cross-sectional <em>area</em> — rises 100&times;, while its weight — which grows with
+    <em>volume</em> — rises 1,000&times;. Its strength-to-weight ratio just fell 10&times;.
+    Nothing about the design changed. Size alone rewrote the physics.
+    Scaling is never zoom; it's transformation.</p>
+
+  <p class="body">Drag the scale slider and watch the two curves peel apart — area as the
+    square, volume as the cube, and their ratio quietly deciding everything. Shrink toward the
+    ant and strength-to-weight soars (an ant lifting 50&times; its body weight isn't heroic,
+    it's geometry) — but so does surface-per-volume, which is why small creatures lose heat
+    catastrophically and a shrew must eat almost constantly to stay alive. Grow toward the
+    giant and the leg bones must thicken out of proportion (compare an elephant's columns to
+    a gazelle's), heat gets trapped (elephant ears are radiators), falls turn lethal — a mouse
+    walks away from any fall; a horse doesn't. Haldane put it in one line: <em>you can drop
+    a mouse down a mine shaft and it walks away; a rat is killed, a man broken, a horse
+    splashes.</em> And the law doesn't care whether the thing scaling is made of meat:
+    the reason a company of 10,000 cannot be a startup scaled 100&times; — coordination
+    channels growing like the square while the people grow linearly — is the same
+    mathematics. Anything that scales changes ratios, and the ratios were the design.</p>
+
+  <div class="inst">
+    <p class="hint">Scale a creature. Area grows as the square, volume as the cube — and the ratios run the biology.</p>
+    <canvas id="c4" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Scale factor <output id="o4s">1&times;</output></label>
+        <input type="range" id="r4s" min="-100" max="130" value="0"></div>
+    </div>
+    <div class="readout" id="c4Read"></div>
+  </div>
+
+  <div class="rule"><b>Nothing scales by zoom. Ask which of its properties grow as the square and which as the cube.</b>
+    <span class="why">Strength, cooling, communication overhead, attack surface, cost —
+    every scaled system is a new system. "It works small" is evidence about small.</span></div>
+</section>
+
+<!-- ============ 05 HEAVY TAILS ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / WHEN AVERAGES LIE</div>
+  <h2>Two kinds of randomness — and only one is polite</h2>
+  <p class="thesis">Human heights are random, and city sizes are random, but they are not the
+    same <em>kind</em> of random. Heights cluster: the tallest person ever was less than
+    2&times; the average. Cities, wealth, earthquakes, wars, bestsellers, and outages follow
+    <em>heavy-tailed</em> distributions, where the biggest single instance can outweigh
+    everything else combined. In that world the average is a rumor
+    and the extreme is the story.</p>
+
+  <p class="body">Sample a thousand of each below. In the polite (Gaussian) world, every sample
+    lands near the middle; the biggest contributes a fraction of a percent of the total, and
+    the average you compute after a hundred samples barely moves thereafter. In the heavy-tailed
+    world the strip looks empty — then one sample lands so far right it carries a double-digit
+    share of the entire sum, and your running average lurches years' worth in one draw. Every
+    intuition trained on the first world fails in the second: "we've seen a thousand quiet days"
+    means nothing about tomorrow; the <em>typical</em> outcome (the median) and the
+    <em>expected</em> outcome (the mean) part company; diversification and insurance change
+    character entirely. The test worth memorizing: <em>can one instance move the total?</em>
+    One person's height can't shift the room's average by 50%; one person's wealth can.
+    Same question for your risks — if a single event can dominate the sum,
+    stop planning around averages.</p>
+
+  <div class="inst">
+    <p class="hint">1,000 draws from each world. Note where the totals live. Resample — the polite world repeats; the wild one surprises.</p>
+    <canvas id="c5" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Tail heaviness (lower = wilder) <output id="o5a">1.5</output></label>
+        <input type="range" id="r5a" min="110" max="300" value="150"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b5r">Resample</button></div>
+    </div>
+    <div class="readout" id="c5Read"></div>
+  </div>
+
+  <div class="rule"><b>Before trusting an average, ask if one instance could move the total.</b>
+    <span class="why">If yes, you're in the heavy-tailed world: plan for the extreme, not the
+    mean; expect the past's maximum to be broken, not repeated; and treat "it's never happened"
+    as a statement about the clock, not the risk.</span></div>
+</section>
+
+<!-- ============ 06 COSMIC CALENDAR ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / DEEP TIME</div>
+  <h2>The cosmic calendar: you live in the last half-second</h2>
+  <p class="thesis">Compress the universe's 13.8 billion years into a single calendar year —
+    Big Bang at the first instant of January 1st, this moment at midnight on December 31st.
+    Earth doesn't form until September. Life appears in late September; it stays single-celled
+    until <em>December</em>. Dinosaurs die the morning of December 27th. Every human who ever
+    lived, everything you have ever called history, fits in the final seconds.</p>
+
+  <p class="body">The zoom slider below is the whole lesson. At each step you magnify the
+    calendar's final stretch tenfold, and at <em>every single zoom level</em> new events appear
+    that were invisible a moment before — because time, like size, is log-structured: each
+    scale has its own full story. Zoom to the last day and watch mammals radiate; to the last
+    hour for our genus; the last minute for our species and the leave-taking of Africa; the
+    final thirty seconds for agriculture, cities, writing — everything you'd call civilization;
+    the last half-second for industry, electricity, flight, computing, the internet, and you.
+    Two feelings should arrive together. Humility: your species is a newcomer of almost
+    comical recency, and your civilization is one flashbulb. And vertigo's twin, hope: if this
+    much happened in the last half-second, the calendar is not a museum — it's an
+    acceleration, and it is not finished. Deep time runs forward too.</p>
+
+  <div class="inst">
+    <p class="hint">One year = 13.8 billion years. Zoom into the final stretch — every level of magnification reveals a new history.</p>
+    <canvas id="c6" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl" style="grid-column:1/-1"><label>Zoom into the end of the year <output id="o6z">full year</output></label>
+        <input type="range" id="r6z" min="0" max="800" value="0"></div>
+    </div>
+    <div class="readout" id="c6Read"></div>
+  </div>
+
+  <div class="rule"><b>Judge nothing young by clock time; judge it by doublings survived.</b>
+    <span class="why">On the calendar, "brand new" and "the main event" have always been the
+    same thing. The last half-second outweighs the year — recency is where the
+    acceleration lives.</span></div>
+</section>
+
+<!-- ============ 07 CARRYING IT OUT ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / PRACTICE</div>
+  <h2>Carrying it out the door</h2>
+  <p class="thesis">One lens, six settings. The reflexes, for when there's no slider handy:</p>
+
+  <div class="rule"><b>Ask: additive or multiplicative?</b>
+    <span class="why">The first question about any quantity. Salaries, populations, prices,
+    risks, follower counts — if it grows by a percentage rather than an amount,
+    every other reflex on this list applies and your linear intuition doesn't.</span></div>
+
+  <div class="rule"><b>Convert rates to doubling times.</b>
+    <span class="why">72 divided by the percentage. "7% growth" is fog; "doubles every decade"
+    is a picture. It works in reverse for decay, and it's the fastest lie detector in
+    finance: someone promising 20% a year is promising a doubling every 3.6 years —
+    ask them to say it that way.</span></div>
+
+  <div class="rule"><b>Read levels for today, rates for the future.</b>
+    <span class="why">The pond on day 42 is 2% covered and 6 days from full. Whenever a level
+    ("still small," "still fine") argues with a rate, the rate is telling the truth
+    about the future.</span></div>
+
+  <div class="rule"><b>Never scale anything by zoom.</b>
+    <span class="why">Team, codebase, recipe, building, market: list what grows as the square
+    and what grows as the cube before you multiply. The version 10&times; bigger
+    is a different animal — sometimes literally.</span></div>
+
+  <div class="rule"><b>Sort your risks into polite and wild.</b>
+    <span class="why">Can one instance move the total? Heights, commutes, daily sales: polite —
+    averages work. Markets, outages, viral events, lawsuits: wild — the mean misleads,
+    the maximum is unwritten, and the tail is the whole game.</span></div>
+
+  <div class="rule"><b>Practice the two zooms.</b>
+    <span class="why">Zoom out until your problem is one pixel on the cosmic calendar — that's
+    the cure for panic. Zoom in until this decade fills the screen — that's the cure for
+    fatalism. Wisdom is mostly choosing the right magnification for the moment.</span></div>
+
+  <p class="body" style="margin-top:34px">This is the third time this collection has reached
+    for the logarithm — <a href="../surprise/" style="color:var(--cu)">Surprise</a> used it to
+    make information add, <a href="../odds/" style="color:var(--cu)">Odds</a> to make evidence
+    add, and here it makes the universe <em>legible</em>. That's not coincidence. The log is
+    the lens you reach for whenever the world multiplies and your mind adds —
+    and the world, it turns out, almost always multiplies.</p>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #E09A553D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#E09A55;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../drift/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E09A551F"><span style="color:#06ACF9">Drift</span><span style="opacity:.62"> &mdash; square root of time</span></a>
+    <a href="../filigree/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E09A551F"><span style="color:#CB8CFF">Filigree</span><span style="opacity:.62"> &mdash; structure across scale</span></a>
+    <a href="../horizons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E09A551F"><span style="color:#5BC8E8">Horizons</span><span style="opacity:.62"> &mdash; the shape of time</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E09A551F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; deep time makes it possible</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E09A551F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; no typical size</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#E09A55">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <span class="mono" style="color:var(--cu);font-size:12px;letter-spacing:.14em;text-transform:uppercase">Sources &amp; further</span>
+  <p>J.&nbsp;B.&nbsp;S. Haldane, <em>On Being the Right Size</em>; Kees Boeke's <em>Cosmic View</em>
+    and the Eames' <em>Powers of Ten</em>; Carl Sagan's cosmic calendar (<em>The Dragons of
+    Eden</em>); Albert Bartlett on the arithmetic of growth; Mandelbrot and Taleb on heavy
+    tails; Weber &amp; Fechner on logarithmic perception; Geoffrey West's <em>Scale</em>.
+    Event dates for the calendar follow current consensus estimates and are rounded —
+    at this compression, honestly, generously.</p>
+  <p><a href="../">&larr; Back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+(function(){
+"use strict";
+var CU='#E09A55',GD='#D9C36A',GN='#96BF6A',BL='#6FA8D9',RD='#DB6A55',VI='#B48AE8',
+    DIM='#9C8C74',INK='#F0E9DD',LINE='#2A2114',PANEL='#110D08';
+function $(id){return document.getElementById(id)}
+function fit(c){
+  var w=c.clientWidth|0,h=+c.getAttribute('height'),d=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+    c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.height=h+'px';}
+  var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  g.fillStyle=PANEL;g.fillRect(0,0,w,h);
+  return {g:g,w:w,h:h};
+}
+function mono(g,s){g.font=s+'px ui-monospace,Consolas,monospace'}
+function clamp(x,a,b){return x<a?a:(x>b?b:x)}
+function fmt(x){
+  if(x>=1e12)return (x/1e12).toFixed(1)+'T';
+  if(x>=1e9)return (x/1e9).toFixed(1)+'B';
+  if(x>=1e6)return (x/1e6).toFixed(1)+'M';
+  if(x>=1e4)return Math.round(x/1e3)+'k';
+  if(x>=100)return Math.round(x)+'';
+  return x.toFixed(1);
+}
+
+/* ---------- 01 log lens ---------- */
+var items=[
+  ['atom',1e-10],['virus',1e-7],['cell',1e-5],['ant',4e-3],['human',1.7],
+  ['blue whale',30],['Everest',8.8e3],['Earth',1.27e7],['Sun',1.39e9],
+  ['Solar System',9e12],['light-year',9.46e15],['Milky Way',1e21],['observable universe',8.8e26]
+];
+var log1=false;
+function draw1(){
+  var f=fit($('c1')),g=f.g,w=f.w,h=f.h;
+  var L=24,R=w-24,W=R-L,axY=h-70;
+  var maxM=items[items.length-1][1],lmin=-10,lmax=Math.log10(maxM);
+  g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.moveTo(L,axY);g.lineTo(R,axY);g.stroke();
+  mono(g,10.5);
+  var crushed=0;
+  items.forEach(function(it,i){
+    var x;
+    if(log1)x=L+W*(Math.log10(it[1])-lmin)/(lmax-lmin);
+    else x=L+W*(it[1]/maxM);
+    if(!log1&&(x-L)<1)crushed++;
+    var lift=34+(i%4)*30;
+    g.strokeStyle=LINE;g.beginPath();g.moveTo(x,axY);g.lineTo(x,axY-lift+12);g.stroke();
+    g.fillStyle=CU;g.beginPath();g.arc(x,axY,3.4,0,7);g.fill();
+    g.fillStyle=i===items.length-1||log1?INK:DIM;
+    var tw=g.measureText(it[0]).width;
+    g.fillText(it[0],clamp(x-tw/2,L-10,R-tw+10),axY-lift);
+  });
+  g.fillStyle=DIM;mono(g,11);
+  if(log1){
+    [-10,-4,2,8,14,20,26].forEach(function(e){
+      var x=L+W*(e-lmin)/(lmax-lmin);
+      g.fillRect(x,axY+4,1,5);
+      g.fillText('1e'+e+' m',x-16,axY+26);
+    });
+    g.fillText('EQUAL STEP = EQUAL RATIO (×1,000,000 PER TICK)',L,h-8);
+  }else{
+    [0,.5,1].forEach(function(t){
+      var x=L+W*t;g.fillRect(x,axY+4,1,5);
+      g.fillText((t*8.8e26).toExponential(1)+' m',x- (t===1?70:16),axY+26);
+    });
+    g.fillText('EQUAL STEP = EQUAL AMOUNT',L,h-8);
+  }
+  $('c1Read').innerHTML=log1?
+    'all 13 objects legible &nbsp;&middot;&nbsp; atom &rarr; universe = <b>~37 factors of 10</b>, four ticks of a ruler that thinks in ratios':
+    '<span class="bad">'+crushed+' of 13 objects</span> are inside the first pixel &nbsp;&middot;&nbsp; the linear axis spends its entire length on the single biggest thing';
+}
+$('b1lin').addEventListener('click',function(){log1=false;$('b1lin').classList.add('on');$('b1log').classList.remove('on');draw1()});
+$('b1log').addEventListener('click',function(){log1=true;$('b1log').classList.add('on');$('b1lin').classList.remove('on');draw1()});
+
+/* ---------- 02 pond ---------- */
+var r2d=$('r2d');
+function draw2(){
+  var f=fit($('c2')),g=f.g,w=f.w,h=f.h;
+  var day=+r2d.value,frac=Math.pow(2,day-48);
+  var L=20,T=16,R=w-20,B=h-58;
+  // pond
+  g.fillStyle='#0D1620';g.fillRect(L,T,R-L,B-T);
+  g.strokeStyle=LINE;g.strokeRect(L,T,R-L,B-T);
+  // lily patch grows from a corner as a quarter-blob: area = frac * pond area
+  var A=(R-L)*(B-T)*frac, rad=Math.sqrt(A*4/Math.PI);
+  g.fillStyle=GN;g.beginPath();g.moveTo(L,B);
+  g.arc(L,B,Math.min(rad,Math.hypot(R-L,B-T)),-Math.PI/2,0,false);
+  // clip to pond: draw as quarter circle then clamp via clipping
+  g.closePath();
+  g.save();g.beginPath();g.rect(L,T,R-L,B-T);g.clip();
+  g.beginPath();g.moveTo(L,B);g.arc(L,B,rad,-Math.PI/2,0);g.closePath();g.fill();
+  g.restore();
+  mono(g,11);
+  g.fillStyle=DIM;
+  g.fillText('DAY '+day+' — COVERAGE '+(frac>=.001?(100*frac).toFixed(frac<.01?2:1)+'%':(100*frac).toExponential(1)+'%'),L,h-34);
+  g.fillStyle=day>=47?RD:DIM;
+  g.fillText(day>=48?'FULL.':(day>=47?'HALF FULL — ONE DAY LEFT':((48-day)+' DOUBLINGS REMAIN')),L,h-12);
+  $('o2d').textContent=day;
+  var look=frac<0.02?'“basically nothing”':(frac<0.15?'“a patch”':(frac<0.5?'“getting serious”':'“suddenly everywhere”'));
+  $('c2Read').innerHTML='coverage <b>'+(100*frac<0.01?(100*frac).toExponential(1):(100*frac).toFixed(2))+'%</b> — your eyes say '+look+
+    ' &nbsp;&middot;&nbsp; the clock says <span class="bad">full in '+(48-day)+' day'+(48-day===1?'':'s')+'</span>';
+}
+r2d.addEventListener('input',draw2);
+
+/* ---------- 03 compounding ---------- */
+var r3a=$('r3a'),r3b=$('r3b'),r3y=$('r3y'),log3=false;
+function draw3(){
+  var f=fit($('c3')),g=f.g,w=f.w,h=f.h;
+  var ra=r3a.value/1000,rb=r3b.value/1000,Yr=+r3y.value;
+  var L=54,R=w-16,T=18,Bm=h-40,W=R-L,H=Bm-T;
+  var va=Math.pow(1+ra,Yr),vb=Math.pow(1+rb,Yr),vmax=Math.max(va,vb);
+  function Y(v){
+    if(log3)return Bm-H*Math.log(v)/Math.log(vmax<=1?2:vmax);
+    return Bm-H*(v-0)/vmax;
+  }
+  g.strokeStyle=LINE;g.beginPath();g.moveTo(L,Bm);g.lineTo(R,Bm);g.stroke();
+  mono(g,11);
+  [[ra,BL,'A'],[rb,CU,'B']].forEach(function(cv){
+    g.strokeStyle=cv[1];g.lineWidth=2;g.beginPath();
+    for(var t=0;t<=Yr;t++){
+      var x=L+W*t/Yr,v=Math.pow(1+cv[0],t),y=clamp(Y(v),T,Bm);
+      if(t)g.lineTo(x,y);else g.moveTo(x,y);
+    }
+    g.stroke();
+    g.fillStyle=cv[1];
+    g.fillText(cv[2]+' ×'+fmt(Math.pow(1+cv[0],Yr)),R-86,clamp(Y(Math.pow(1+cv[0],Yr)),T+10,Bm-6)-6);
+  });
+  g.fillStyle=DIM;
+  g.fillText(log3?'LOG AXIS — EXPONENTIALS ARE STRAIGHT LINES; SLOPE = RATE':'LINEAR AXIS — DECADES OF “NOTHING”, THEN THE HOCKEY STICK',L,h-12);
+  g.fillText('1',L-14,Bm+4);
+  var da=72/(ra*100),db=72/(rb*100);
+  $('o3a').textContent=(ra*100).toFixed(1)+'%';$('o3b').textContent=(rb*100).toFixed(1)+'%';$('o3y').textContent=Yr;
+  $('c3Read').innerHTML='doubling times: <span class="au">A '+da.toFixed(1)+'y</span> vs <span style="color:#E09A55">B '+db.toFixed(1)+'y</span>'+
+    ' &nbsp;&middot;&nbsp; after '+Yr+' years, B is <b>'+fmt(vb/va)+'&times;</b> of A — and the gap itself is compounding';
+}
+[r3a,r3b,r3y].forEach(function(r){r.addEventListener('input',draw3)});
+$('b3lin').addEventListener('click',function(){log3=false;$('b3lin').classList.add('on');$('b3log').classList.remove('on');draw3()});
+$('b3log').addEventListener('click',function(){log3=true;$('b3log').classList.add('on');$('b3lin').classList.remove('on');draw3()});
+
+/* ---------- 04 square-cube ---------- */
+var r4s=$('r4s');
+function draw4(){
+  var f=fit($('c4')),g=f.g,w=f.w,h=f.h;
+  var s=Math.pow(10,r4s.value/100); // 0.1x .. ~20x
+  var area=s*s,vol=s*s*s,sw=area/vol; // strength-to-weight vs baseline
+  var L=24,R=w-24;
+  // creature: simple scalable quadruped silhouette
+  var baseH=34, ch=clamp(baseH*s,4,150), cx=w*0.27, ground=h-64;
+  g.fillStyle='#241A0D';
+  var bw2=ch*1.5;
+  g.fillRect(cx-bw2/2,ground-ch,bw2,ch*.55); // body
+  var legW=clamp(ch*.16*Math.max(1,Math.pow(s,0.5)),2,40); // legs must overthicken
+  g.fillRect(cx-bw2/2+2,ground-ch*.5,legW,ch*.5);
+  g.fillRect(cx+bw2/2-2-legW,ground-ch*.5,legW,ch*.5);
+  g.fillRect(cx-bw2/2+ch*.9,ground-ch,ch*.5,ch*.4); // head
+  g.strokeStyle=LINE;g.beginPath();g.moveTo(L,ground);g.lineTo(R,ground);g.stroke();
+  mono(g,11);
+  g.fillStyle=DIM;g.fillText('SCALE '+(s<1?s.toFixed(2):s.toFixed(1))+'×',cx-24,ground+20);
+  // bars (log scale)
+  var bx=w*0.55,bw=Math.min(90,(w-bx-30)/3-14),maxLog=Math.log10(8000),by=ground;
+  function bar(i,v,col,lab){
+    var bh=clamp(Math.log10(Math.max(v,1e-4))/maxLog,-1,1)*(h-120);
+    var x=bx+i*(bw+18);
+    g.fillStyle=col;
+    if(bh>=0)g.fillRect(x,by-bh,bw,bh);else g.fillRect(x,by,bw,-bh*0.4);
+    g.fillStyle=INK;g.fillText('×'+fmt(v),x,by-Math.max(bh,0)-8);
+    g.fillStyle=DIM;g.fillText(lab,x,by+20);
+  }
+  bar(0,area,BL,'STRENGTH (L²)');
+  bar(1,vol,RD,'WEIGHT (L³)');
+  bar(2,sw,GN,'STR/WEIGHT');
+  var verdict = s>=8?'legs cannot be built — the giant collapses':
+    s>=3?'legs must thicken out of proportion; falls are lethal':
+    s>=0.8?'the familiar regime — your intuitions were trained here':
+    s>=0.15?'strength is free; heat loss is the enemy — must eat constantly':
+    'gravity barely matters; surface forces rule — can walk on water';
+  g.fillStyle=DIM;g.fillText(verdict.toUpperCase(),L,h-10);
+  $('o4s').textContent=(s<1?s.toFixed(2):s.toFixed(1))+'×';
+  $('c4Read').innerHTML='at '+(s<1?s.toFixed(2):s.toFixed(1))+'&times; scale: strength <span class="au">&times;'+fmt(area)+
+    '</span>, weight <span class="bad">&times;'+fmt(vol)+'</span> &rarr; strength-to-weight <b>&times;'+
+    (sw>=1?sw.toFixed(1):sw.toFixed(2))+'</b> &nbsp;&middot;&nbsp; surface/volume moves the same way: small = leaky, large = insulated';
+}
+r4s.addEventListener('input',draw4);
+
+/* ---------- 05 heavy tails ---------- */
+var r5a=$('r5a'),seedG=[],seedP=[];
+function resample(){
+  seedG=[];seedP=[];
+  var i,u;
+  for(i=0;i<1000;i++){
+    var a=Math.random(),b=Math.random();
+    seedG.push(100+15*Math.sqrt(-2*Math.log(a+1e-12))*Math.cos(6.2832*b));
+  }
+  for(i=0;i<1000;i++)seedP.push(Math.random());
+  draw5();
+}
+function draw5(){
+  var f=fit($('c5')),g=f.g,w=f.w,h=f.h;
+  var al=r5a.value/100;
+  var P=seedP.map(function(u){return Math.pow(1-u,-1/al)}); // pareto xm=1
+  var L=24,R=w-24,W=R-L;
+  function strip(y,vals,col,logAxis,title){
+    var mx=Math.max.apply(null,vals);
+    g.strokeStyle=LINE;g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();
+    g.globalAlpha=.4;g.fillStyle=col;
+    vals.forEach(function(v){
+      var x=logAxis?L+W*Math.log(v)/Math.log(mx):L+W*v/mx;
+      g.fillRect(x,y-9,1.6,18);
+    });
+    g.globalAlpha=1;
+    mono(g,11);g.fillStyle=DIM;g.fillText(title,L,y-24);
+    // mean & median markers
+    var sum=vals.reduce(function(a,b){return a+b},0),mean=sum/vals.length;
+    var srt=vals.slice().sort(function(a,b){return a-b}),med=srt[500];
+    function X(v){return logAxis?L+W*Math.log(v)/Math.log(mx):L+W*v/mx}
+    g.fillStyle=INK;g.fillRect(X(med),y-14,2,28);g.fillText('MEDIAN',X(med)-20,y+30);
+    g.fillStyle=RD;g.fillRect(X(mean),y-14,2,28);g.fillText('MEAN',clamp(X(mean)-14,L,R-40),y-14-4);
+    return {sum:sum,mx:mx,srt:srt};
+  }
+  var a=strip(86,seedG,BL,false,'POLITE WORLD (HEIGHTS, CM) — LINEAR AXIS');
+  var b=strip(226,P,CU,true,'WILD WORLD (WEALTH-LIKE) — LOG AXIS, OR IT WOULD BE ONE PIXEL');
+  var top1g=a.srt.slice(990).reduce(function(x,y){return x+y},0)/a.sum;
+  var top1p=b.srt.slice(990).reduce(function(x,y){return x+y},0)/b.sum;
+  var maxShare=b.mx/b.sum;
+  $('o5a').textContent='α = '+al.toFixed(2);
+  $('c5Read').innerHTML='top 1% share of the total &mdash; polite: <span class="au">'+(100*top1g).toFixed(1)+'%</span>'+
+    ' &nbsp;vs&nbsp; wild: <span class="bad">'+(100*top1p).toFixed(1)+'%</span>'+
+    ' &nbsp;&middot;&nbsp; single largest draw carries <b>'+(100*maxShare).toFixed(1)+'%</b> of everything &nbsp;&middot;&nbsp; resample and watch which numbers are stable';
+}
+r5a.addEventListener('input',draw5);
+$('b5r').addEventListener('click',resample);
+
+/* ---------- 06 cosmic calendar ---------- */
+var r6z=$('r6z');
+var YR=13.8e9; // years mapped onto 1 calendar year
+var CALSEC=31557600;
+var events=[
+  ['Big Bang',13.8e9],['first galaxies',13.2e9],['Milky Way disk',8.8e9],
+  ['Sun & Earth form',4.57e9],['first life',3.8e9],['oxygen catastrophe',2.4e9],
+  ['complex cells',1.8e9],['multicellular life',6.0e8],['Cambrian explosion',5.39e8],
+  ['first land plants',4.7e8],['dinosaurs arise',2.4e8],['dinosaurs die',6.6e7],
+  ['primates',5.5e7],['genus Homo',2.8e6],['Homo sapiens',3.0e5],
+  ['out of Africa',7.0e4],['agriculture',1.2e4],['writing',5.2e3],
+  ['science (Newton)',340],['electricity grid',140],['computing',80],['the internet',42],['a human lifetime',80]
+];
+function spanLabel(sec){
+  if(sec>=CALSEC*.99)return 'the full year';
+  if(sec>=86400*30)return 'the last '+Math.round(sec/(86400*30.44))+' months';
+  if(sec>=86400*2)return 'the last '+Math.round(sec/86400)+' days';
+  if(sec>=3600*2)return 'the last '+Math.round(sec/3600)+' hours';
+  if(sec>=120)return 'the last '+Math.round(sec/60)+' minutes';
+  if(sec>=2)return 'the last '+Math.round(sec)+' seconds';
+  return 'the last '+sec.toFixed(2)+' seconds';
+}
+function draw6(){
+  var f=fit($('c6')),g=f.g,w=f.w,h=f.h;
+  var z=r6z.value/100; // 0..8
+  var winSec=CALSEC/Math.pow(10,z);
+  var L=24,R=w-24,W=R-L,axY=h*0.62;
+  g.strokeStyle=INK;g.lineWidth=1.5;g.beginPath();g.moveTo(L,axY);g.lineTo(R,axY);g.stroke();
+  mono(g,11);
+  g.fillStyle=CU;g.fillText('NOW ▸',R-44,axY-10);
+  g.fillStyle=DIM;g.fillText('VIEWING: '+spanLabel(winSec).toUpperCase()+' OF THE COSMIC YEAR',L,24);
+  var slot=0;
+  events.forEach(function(ev){
+    var sec=ev[1]/YR*CALSEC; // seconds before midnight
+    if(sec>winSec*1.02)return;
+    var x=R-W*sec/winSec;
+    if(x<L)return;
+    var lift=36+(slot%5)*28;slot++;
+    g.strokeStyle=LINE;g.beginPath();g.moveTo(x,axY);g.lineTo(x,axY-lift+12);g.stroke();
+    var fresh=sec<winSec/10;
+    g.fillStyle=fresh?CU:DIM;
+    g.beginPath();g.arc(x,axY,3.2,0,7);g.fill();
+    var tw=g.measureText(ev[0]).width;
+    g.fillText(ev[0],clamp(x-tw/2,L,R-tw),axY-lift);
+  });
+  // date labels under axis
+  g.fillStyle=DIM;
+  var edgeYears=winSec/CALSEC*YR;
+  g.fillText(fmt(edgeYears)+' YEARS AGO',L,axY+24);
+  g.fillText('MIDNIGHT, DEC 31',R-118,axY+24);
+  g.fillText('DRAG RIGHT TO MAGNIFY THE ENDING ×10 PER STEP — NEW HISTORY APPEARS AT EVERY LEVEL',L,h-10);
+  $('o6z').textContent=spanLabel(winSec);
+  var visible=events.filter(function(ev){return ev[1]/YR*CALSEC<=winSec*1.02}).length;
+  $('c6Read').innerHTML='window: <b>'+spanLabel(winSec)+'</b> = '+fmt(edgeYears)+' real years &nbsp;&middot;&nbsp; '+
+    'events on screen: <span class="au">'+visible+'</span> of '+events.length+
+    (z>=6.2?' &nbsp;&middot;&nbsp; <span class="good">all of civilization fits in this half-minute</span>':'');
+}
+r6z.addEventListener('input',draw6);
+
+/* ---------- boot & resize ---------- */
+function drawAll(){draw1();draw2();draw3();draw4();draw5();draw6()}
+window.addEventListener('resize',drawAll);
+resample(); // draws 5
+drawAll();
+})();
+</script>
+</body>
+</html>

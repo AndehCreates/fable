@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filigree — an interactive course in fractals and the geometry of roughness</title>
+<meta name="description" content="Why a coastline has no definite length, how a shape can live between dimensions, how a trivial recursive rule and even pure randomness give birth to infinite intricacy, and why nature — lungs, rivers, trees, blood — is built this way. Fractals from the ground up, every claim something you can push on.">
+<style>
+  :root{
+    --bg:#08070E; --card:#100D18; --panel:#0B0912; --ink:#F0EBF6; --dim:#9086A0; --line:#211B2E;
+    --or:#CB8CFF; --gn:#7CD6B0; --am:#E8C15A; --vi:#B08BE8; --rd:#E8748C; --wh:#F0EBF6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--or);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--or);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--or)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--or)} .s2 h2{color:var(--gn)} .s3 h2{color:var(--am)}
+  .s4 h2{color:var(--vi)} .s5 h2{color:var(--rd)} .s6 h2{color:var(--gn)} .s7 h2{color:var(--or)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--or)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--or);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--or);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--or);color:var(--or)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .or{color:var(--or)} .readout .gn{color:var(--gn)} .readout .am{color:var(--am)}
+  .readout .rd{color:var(--rd)} .readout .vi{color:var(--vi)}
+
+  .rule{border-left:3px solid var(--or);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--or)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in fractals &amp; the geometry of roughness</div>
+  <h1>Filigree<b>.</b></h1>
+  <p class="lede">For two thousand years geometry meant smooth things — the line, the circle, the
+    polished sphere. But look at what the world is actually made of: <em>coastlines, clouds,
+    mountains, ferns, lightning, the branching of your own lungs</em>. None of it is smooth. It is
+    rough at every scale, and the old geometry had no word for it. Then we found one. It turns out
+    that a shape can be so intricate it needs <em>more than one dimension but less than two</em>;
+    that a rule a child could follow, repeated, gives birth to endless detail; that even pure
+    <em>randomness</em>, thrown at a wall long enough, condenses into perfect order. Once you see
+    it you cannot unsee it. Every claim below is something you can push on with your own hands
+    until roughness stops looking like a mess and starts looking like a <em>language</em>.</p>
+  <nav class="toc">
+    <a href="#s1">01 How long is a coastline?</a><a href="#s2">02 The same, forever down</a>
+    <a href="#s3">03 A dimension between</a><a href="#s4">04 Order out of dice</a>
+    <a href="#s5">05 The simplest complicated thing</a><a href="#s6">06 Why nature chose this</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 COASTLINE ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE MISSING NUMBER</div>
+  <h2>How long is a coastline? The honest answer is that the question has no answer.</h2>
+  <p class="thesis">Ask how long Britain's coast is and you assume there is a number waiting,
+    if only you measured carefully. There isn't. Measure with a kilometre stick and you stride past
+    every cove. Switch to a metre stick and each cove adds length. Down at a centimetre you are
+    tracing around individual pebbles. The measured length doesn't <em>converge</em> as your ruler
+    shrinks — it <em>grows, without bound</em>. The coastline isn't a length we haven't pinned down
+    yet. It's a thing for which "length" is the wrong question.</p>
+
+  <p class="body">Below is a fixed, unchanging stretch of coast. You never change the coast — only
+    the <em>ruler</em> you walk along it with, planting a foot, swinging to the next point exactly
+    one ruler-length away, and counting your steps. Shrink the ruler and watch the total. A smooth
+    curve would settle down. This one keeps climbing, because at every smaller scale there is more
+    coast hiding that your longer ruler jumped straight over.</p>
+
+  <div class="inst">
+    <p class="hint">Same coast. Shrink the ruler; watch the measured length refuse to settle.</p>
+    <canvas id="c1" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Ruler length <output id="o1">80</output></label>
+        <input type="range" id="r1" min="8" max="160" value="80"></div>
+      <div class="ctrl" style="grid-column:span 2;display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">The finer the ruler, the more coast it finds. There is no finest ruler.</span></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>Roughness has no length. It has a rate at which length grows.</b>
+    <span class="why">For a smooth shape, halving the ruler leaves the measured length nearly
+    unchanged — it converges. For a rough one, halving the ruler multiplies the count by more than
+    two, so length runs away. That runaway rate, not any single length, is the real property of the
+    coast — and section 03 turns it into a single number.</span></div>
+</section>
+
+<!-- ============ 02 SELF-SIMILARITY / KOCH ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / SELF&#8209;SIMILARITY</div>
+  <h2>Zoom into a fractal and you find the whole thing again, looking back at you.</h2>
+  <p class="thesis">Why does the coast never run out of detail? Because of a property the smooth
+    shapes never had: <em>self-similarity</em>. A piece of the shape, magnified, looks like the
+    whole shape. The best way to feel this is to build one from nothing. Take a straight line.
+    Replace its middle third with a little tent — two sides of an equilateral triangle. Now do the
+    same to every one of the four segments you just made. And again. And again.</p>
+
+  <p class="body">Each pass, the rule is identical and utterly simple. Yet the object it produces
+    becomes infinitely wrinkled: by the time you reach deep iterations, between any two points on
+    the curve lies an infinite length of curve. Drag the depth slider from a plain line all the way
+    down. Nothing new is ever added to the rule — all that intricacy was <em>already implied</em>
+    by "replace the middle third with a tent," waiting to be unpacked.</p>
+
+  <div class="inst">
+    <p class="hint">One rule, applied to itself. Watch endless coastline fall out of a single line.</p>
+    <canvas id="c2" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Iteration depth <output id="o2">3</output></label>
+        <input type="range" id="r2" min="0" max="6" value="3"></div>
+      <div class="ctrl"><label>Snowflake (close it) <output id="o2b">off</output></label>
+        <input type="range" id="r2b" min="0" max="1" value="0"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Every straight piece becomes four pieces, each one-third as long.</span></div>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>Infinite complexity is cheap. It is a short rule plus repetition.</b>
+    <span class="why">The Koch curve's entire definition fits in one sentence, yet no finite
+    drawing ever completes it. This is the fractal's secret and, later, life's: you do not need a
+    long blueprint to make an intricate thing. You need a simple rule that calls <em>itself</em>.</span></div>
+</section>
+
+<!-- ============ 03 FRACTAL DIMENSION ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / A DIMENSION BETWEEN</div>
+  <h2>A coastline is more than a line and less than a plane. Its dimension is a fraction.</h2>
+  <p class="thesis">Here is the idea that broke the old geometry. Dimension need not be a whole
+    number. A smooth line has dimension 1: shrink your ruler by a factor of three and you need three
+    times as many to cover it. A filled square has dimension 2: shrink by three, need nine
+    (three&nbsp;squared). The exponent <em>is</em> the dimension. But a coastline needs, say, three-
+    and-a-half times as many when you shrink by three — so its dimension is the exponent that fits:
+    a number like <em>1.26</em>. Not a line. Not a plane. Something honestly in between.</p>
+
+  <p class="body">This isn't a metaphor or a ranking; it's a measurement. Take the coast from
+    section 01, measure it with many ruler sizes, and plot <em>how many steps</em> against
+    <em>how fine the ruler</em> — on log paper, so exponents become slopes. A smooth curve gives a
+    flat line (slope 0, dimension&nbsp;1). Our coast gives a real upward slope, and that slope
+    <em>is</em> the amount by which the dimension exceeds 1. Change the coast's raggedness and watch
+    the fitted dimension track it.</p>
+
+  <div class="inst">
+    <p class="hint">Steps vs. ruler-fineness on log axes. The slope is the roughness dimension.</p>
+    <canvas id="c3" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Coast raggedness <output id="o3">0.55</output></label>
+        <input type="range" id="r3" min="0" max="100" value="55"></div>
+      <div class="ctrl" style="grid-column:span 2;display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Smooth &rarr; dimension near 1. Space-filling wildness &rarr; dimension near 2.</span></div>
+    </div>
+    <div class="readout" id="c3r"></div>
+  </div>
+
+  <div class="rule"><b>Roughness is a number: the fractal dimension.</b>
+    <span class="why">It is how fast detail multiplies as you look closer. A quiet coast sits near
+    1.05; a wild fjorded one near 1.3; a shape so convoluted it nearly fills the plane approaches 2.
+    One number captures what "jagged" means, precisely enough to compare a lung to a river to a
+    stock chart.</span></div>
+</section>
+
+<!-- ============ 04 CHAOS GAME ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / ORDER OUT OF DICE</div>
+  <h2>Throw a die a hundred thousand times and a perfect structure appears.</h2>
+  <p class="thesis">You might think intricacy at least requires <em>care</em> — a precise rule,
+    followed exactly. Watch this instead. Mark three corners of a triangle. Drop a dot anywhere.
+    Now, over and over: roll a die to pick a corner at random, and move your dot <em>halfway</em>
+    toward it. Plot where it lands. Repeat. There is no plan, no memory, nothing but chance choosing
+    a corner each time. By every intuition you should get a formless smear.</p>
+
+  <p class="body">You don't. Out of the randomness, sharp as glass, rises the Sierpiński triangle —
+    a fractal of triangles within triangles within triangles, with holes at every scale that no dot
+    ever lands in. Start the game and watch it condense. The structure was never in any single roll.
+    It lives in the <em>rule the rolls obey</em>, and randomness is merely the brush that paints it
+    in. Order did not require a designer. It required a constraint.</p>
+
+  <div class="inst">
+    <p class="hint">Pure random choices, one simple constraint. Let it run and watch order crystallize.</p>
+    <canvas id="c4" class="sim" height="320"></canvas>
+    <div class="btnrow">
+      <button id="b4">Start</button>
+      <button id="b4c">Clear</button>
+      <div class="ctrl" style="flex:1;min-width:180px"><label>Speed <output id="o4">medium</output></label>
+        <input type="range" id="r4" min="1" max="5" value="3"></div>
+    </div>
+    <div class="readout" id="c4r"></div>
+  </div>
+
+  <div class="rule"><b>Randomness plus a rule is not noise. It is a fractal being drawn.</b>
+    <span class="why">Each dot is unpredictable; the cloud of all dots is exact. This is how
+    disorder at the small scale routinely produces order at the large — a theme that runs through
+    evolution, thermodynamics, and markets. Chance is not the opposite of structure. It can be its
+    engine.</span></div>
+</section>
+
+<!-- ============ 05 MANDELBROT ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / THE SIMPLEST COMPLICATED THING</div>
+  <h2>One line of arithmetic contains more detail than the universe has room to store.</h2>
+  <p class="thesis">Take a number. Square it, add where you started, and repeat. Some starting
+    points stay forever near home; others fly off to infinity. Colour each point of the plane by how
+    fast it flees, and paint black the ones that never do. That's the whole recipe:
+    <em>z &rarr; z&sup2; + c</em>. It is arithmetic a schoolchild can do. What it draws is the
+    Mandelbrot set — widely called the most complicated object in mathematics.</p>
+
+  <p class="body">Click anywhere to dive in. The boundary is where the fate of a point hangs in the
+    balance — captured or escaping — and it is infinitely intricate: spirals, seahorses, and, buried
+    deep, tiny perfect copies of the whole set. You can zoom until the pixels give out and the detail
+    is <em>still there</em>, never repeating exactly, never smoothing out. No one designed those
+    shapes. They were all implied, silently, by "square it and add" — waiting billions of levels
+    down for someone to look.</p>
+
+  <div class="inst">
+    <p class="hint">Click to zoom in on the border. The detail never runs out.</p>
+    <canvas id="c5" class="sim" height="340"></canvas>
+    <div class="btnrow">
+      <button id="b5">Reset view</button>
+      <span class="mono" style="font-size:12px;color:var(--dim)">Click = zoom in 2.5&times; on that spot.</span>
+    </div>
+    <div class="readout" id="c5r"></div>
+  </div>
+
+  <div class="rule"><b>The complexity of the output tells you nothing about the complexity of the rule.</b>
+    <span class="why">An endlessly rich world can rest on a rule you could write on a coin. When you
+    meet something intricate — a fern, a mind, a market — do not assume its cause is intricate too.
+    The cause may be almost nothing, iterated almost forever.</span></div>
+</section>
+
+<!-- ============ 06 NATURE / TREES ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / WHY NATURE CHOSE THIS</div>
+  <h2>Your lungs are a fractal. So are rivers, trees, lightning, and blood. That is not a coincidence.</h2>
+  <p class="thesis">Fractals aren't a mathematician's curiosity that nature happens to echo.
+    Nature reached for them because they <em>solve problems</em>. A branching rule — split, shrink,
+    repeat — is a short genetic instruction that packs an enormous surface into a small volume: your
+    lungs fold a tennis court of gas-exchange membrane into your chest; a tree fills a volume of sky
+    with leaves; your blood vessels reach every cell while filling only a few percent of you.</p>
+
+  <p class="body">Below is a tree grown by a single recursive rule: draw a branch, then sprout two
+    smaller branches at an angle and let each do the same. Adjust the angle and the shrink ratio.
+    Small changes in these two numbers slide you across the whole space of botanical form — bushy,
+    spindly, fern-like, weeping. The plant doesn't store a picture of itself. It stores the
+    <em>rule</em>, and grows the picture. Evolution found what section 02 promised: intricacy for
+    almost free.</p>
+
+  <div class="inst">
+    <p class="hint">Two numbers — branch angle and shrink ratio — generate a forest of forms.</p>
+    <canvas id="c6" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Branch angle <output id="o6">28&deg;</output></label>
+        <input type="range" id="r6" min="5" max="70" value="28"></div>
+      <div class="ctrl"><label>Shrink ratio <output id="o6b">0.72</output></label>
+        <input type="range" id="r6b" min="55" max="82" value="72"></div>
+      <div class="ctrl"><label>Depth <output id="o6c">10</output></label>
+        <input type="range" id="r6c" min="3" max="13" value="10"></div>
+    </div>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>Life is compression. A fractal rule is how a small genome grows a vast body.</b>
+    <span class="why">The information to specify every branch tip explicitly would not fit in a cell.
+    The information to specify a rule that <em>generates</em> them does, easily. Bodies are grown, not
+    drawn — and that is why growth uses fractals.</span></div>
+</section>
+
+<!-- ============ 07 PRACTICE ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>What to do the next time the world looks rough.</h2>
+  <p class="thesis">Fractals are less a topic than a pair of new eyes. Once you have them, a handful
+    of reflexes come with them — ways of reading intricacy that used to look like noise.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you hear a length, ask at what scale.</b> "The
+    coastline is 12,000&nbsp;km" is meaningless without a ruler size. The same goes for the length of
+    a border, the surface area of a lung, the "size" of anything rough. The number is a measurement
+    with a hidden setting — find the setting.</p>
+
+  <p class="body"><b style="color:var(--ink)">When something is intricate, suspect a simple rule.</b>
+    Ferns, snowflakes, river deltas, the branchings of a bronchial tree — do not reach for an
+    intricate cause. Reach for a short rule iterated many times. The Mandelbrot set is the standing
+    proof that near-infinite richness can hide behind near-nothing.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you see order, don't assume a planner.</b> The
+    chaos game builds a flawless structure out of dice. Emergent order — in evolution, in cities, in
+    prices — usually comes from many blind local choices under a shared constraint, not from a hand
+    at the top arranging things.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you want richness cheaply, iterate.</b> This is
+    the deepest transfer. Whether you are growing a body, writing a program, or compounding a habit,
+    the way to reach great complexity from small means is not a longer plan — it is a good rule that
+    feeds on its own output, run again and again and again.</p>
+
+  <div class="rule"><b>Smoothness was the exception we mistook for the world. Roughness is the rule.</b>
+    <span class="why">The straight lines and circles were always the special case — the rare, the
+    engineered, the polished. Everything grown, weathered, or evolved is fractal. You have spent your
+    life inside a self-similar world; now you have the word for it.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #CB8CFF3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#CB8CFF;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../aeons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #CB8CFF1F"><span style="color:#E09A55">Aeons</span><span style="opacity:.62"> &mdash; structure across scale</span></a>
+    <a href="../cascade/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #CB8CFF1F"><span style="color:#B6E82B">Cascade</span><span style="opacity:.62"> &mdash; a fractal from a rule</span></a>
+    <a href="../limits/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #CB8CFF1F"><span style="color:#FF4D4D">Limits</span><span style="opacity:.62"> &mdash; infinity, counted</span></a>
+    <a href="../overtone/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #CB8CFF1F"><span style="color:#FF5C8A">Overtone</span><span style="opacity:.62"> &mdash; a sum of parts</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #CB8CFF1F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; compression made visible</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #CB8CFF1F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; every scale at once</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#CB8CFF">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Filigree</b> — the fifth of the physics-and-form floor
+  of an open collection of interactive explanations. Sources &amp; further wonder: Benoit Mandelbrot,
+  <em>The Fractal Geometry of Nature</em> (1982) and his 1967 paper "How Long Is the Coast of Britain?";
+  Helge von Koch's 1904 curve; Michael Barnsley, <em>Fractals Everywhere</em> (the chaos game);
+  Kenneth Falconer, <em>Fractal Geometry</em>; Geoffrey West, <em>Scale</em> (fractal networks in
+  biology). Nothing here is metaphor — every figure is generated live by the rule it describes.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+// ---- shared helpers ----
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+// deterministic PRNG (mulberry32)
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+// ---- self-affine coast via midpoint displacement. Hurst H in (0,1): smaller H = rougher.
+//      Fractal dimension D = 2 - H. Constant persistence 2^-H makes the scaling genuine. ----
+function makeCoast(H,seed){
+  var pts=[[0,0],[1,0]];
+  var rand=rng(seed);
+  var amp=0.30, p=Math.pow(2,-H);
+  for(var it=0; it<13; it++){
+    var np=[];
+    for(var i=0;i<pts.length-1;i++){
+      var a=pts[i],b=pts[i+1];
+      np.push(a);
+      var mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+      np.push([mx, my+(rand()*2-1)*amp]);
+    }
+    np.push(pts[pts.length-1]);
+    pts=np; amp*=p;
+  }
+  return pts;
+}
+// walk polyline with dividers of length L (in same units as pts scaled to px width W)
+function dividers(pts,L){
+  var count=0, ax=pts[0][0], ay=pts[0][1], i=0;
+  while(i<pts.length-1){
+    // advance along segments until straight distance from anchor >= L
+    var found=false;
+    for(var j=i; j<pts.length-1; j++){
+      var px=pts[j+1][0], py=pts[j+1][1];
+      var dx=px-ax, dy=py-ay, dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist>=L){
+        // place vertex approximately here
+        ax=px; ay=py; i=j+1; count++; found=true; break;
+      }
+    }
+    if(!found){count++; break;}
+  }
+  return count;
+}
+
+// ============ 01 COASTLINE ============
+(function(){
+  var cv=R('c1'), rr=R('r1'), o=R('o1'), out=R('c1r');
+  var coast=makeCoast(0.68, 12345); // fixed coast, D ~ 1.32
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var pad=24, w=W-2*pad, h=H-2*pad, cy=H/2;
+    // map coast pts to screen; x in [0,1] -> [pad,pad+w]; y ~ [-1,1]->scaled
+    function sx(x){return pad+x*w;} function sy(y){return cy - y*h*0.42;}
+    // faint true coast
+    g.strokeStyle='#3a3050'; g.lineWidth=1; g.beginPath();
+    for(var i=0;i<coast.length;i++){var p=coast[i]; (i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));}
+    g.stroke();
+    // ruler length in px
+    var Lpx=+rr.value; var L=Lpx/w; // convert to coast x-units (approx)
+    // build divider polyline
+    var ax=coast[0][0], ay=coast[0][1], verts=[[ax,ay]], count=0, i2=0;
+    while(i2<coast.length-1){
+      var found=false;
+      for(var j=i2;j<coast.length-1;j++){
+        var px=coast[j+1][0], py=coast[j+1][1];
+        var dx=(px-ax)*w, dy=(py-ay)*h*0.42, dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist>=Lpx){ax=px;ay=py;i2=j+1;verts.push([ax,ay]);count++;found=true;break;}
+      }
+      if(!found){var lp=coast[coast.length-1];verts.push(lp);count++;break;}
+    }
+    // draw ruler steps
+    g.strokeStyle='#CB8CFF'; g.lineWidth=2; g.beginPath();
+    for(var k=0;k<verts.length;k++){var v=verts[k];(k?g.lineTo(sx(v[0]),sy(v[1])):g.moveTo(sx(v[0]),sy(v[1])));}
+    g.stroke();
+    g.fillStyle='#CB8CFF';
+    for(var k2=0;k2<verts.length;k2++){var v2=verts[k2];g.beginPath();g.arc(sx(v2[0]),sy(v2[1]),2.6,0,7);g.fill();}
+    o.textContent=Lpx;
+    var total=count*Lpx;
+    out.innerHTML='Ruler = <b>'+Lpx+' px</b> &nbsp; Steps = <b class="or">'+count+'</b> &nbsp; '+
+      'Measured length = '+count+' &times; '+Lpx+' = <b class="am">'+total+' px</b><br>'+
+      '<span style="color:#6a6080">Halve the ruler and the length climbs — it never settles on a value.</span>';
+  }
+  rr.addEventListener('input',draw);
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 02 KOCH ============
+(function(){
+  var cv=R('c2'), rr=R('r2'), o=R('o2'), rb=R('r2b'), ob=R('o2b'), out=R('c2r');
+  function kochPts(depth, snow){
+    var base;
+    if(snow){
+      base=[[0.1,0.62],[0.9,0.62],[0.5,0.62-0.8*Math.sin(Math.PI/3)]]; // triangle (up)
+      base.push(base[0]);
+    } else {
+      base=[[0.06,0.5],[0.94,0.5]];
+    }
+    var pts=base;
+    for(var d=0; d<depth; d++){
+      var np=[];
+      for(var i=0;i<pts.length-1;i++){
+        var a=pts[i], b=pts[i+1];
+        var dx=b[0]-a[0], dy=b[1]-a[1];
+        var p1=[a[0]+dx/3, a[1]+dy/3];
+        var p2=[a[0]+2*dx/3, a[1]+2*dy/3];
+        // apex: rotate segment (a1->a2) by -60deg
+        var ang=Math.atan2(dy,dx)-Math.PI/3;
+        var len=Math.sqrt(dx*dx+dy*dy)/3;
+        var apex=[p1[0]+Math.cos(ang)*len, p1[1]+Math.sin(ang)*len];
+        np.push(a,p1,apex,p2);
+      }
+      np.push(pts[pts.length-1]);
+      pts=np;
+    }
+    return pts;
+  }
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var depth=+rr.value, snow=+rb.value;
+    o.textContent=depth; ob.textContent=snow?'on':'off';
+    var pts=kochPts(depth,snow);
+    // fit to canvas
+    g.strokeStyle='#7CD6B0'; g.lineWidth=1.4; g.beginPath();
+    for(var i=0;i<pts.length;i++){var p=pts[i];var x=p[0]*W, y=p[1]*H;(i?g.lineTo(x,y):g.moveTo(x,y));}
+    g.stroke();
+    var segs=Math.pow(4,depth)*(snow?3:1);
+    var lenFactor=Math.pow(4/3,depth);
+    out.innerHTML='Depth <b class="gn">'+depth+'</b> &nbsp; Segments = <b>'+segs.toLocaleString()+'</b> &nbsp; '+
+      'Length = <b class="am">'+lenFactor.toFixed(2)+'&times;</b> the starting line'+
+      '<br><span style="color:#6a6080">Each level multiplies the length by 4/3. Infinitely long, drawn in a finite box.</span>';
+  }
+  [rr,rb].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 03 FRACTAL DIMENSION ============
+(function(){
+  var cv=R('c3'), rr=R('r3'), o=R('o3'), out=R('c3r');
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var frac=+rr.value/100;
+    var Hurst=0.9-frac*0.42;   // slider 0..1 -> H 0.90..0.48 (D 1.02..1.38)
+    o.textContent=frac.toFixed(2);
+    var coast=makeCoast(Hurst, 777);
+    // measure with several ruler sizes, in normalized arc using px on unit width
+    var w=1000; // virtual width
+    var Ls=[7,11,17,26,40,60,90];  // well-resolved range where scaling is clean
+    var xs=[], ys=[];
+    for(var i=0;i<Ls.length;i++){
+      var L=Ls[i];
+      // dividers on coast scaled: x*w, y*w*0.42
+      var ax=coast[0][0], ay=coast[0][1], count=0, k=0;
+      while(k<coast.length-1){
+        var found=false;
+        for(var j=k;j<coast.length-1;j++){
+          var dx=(coast[j+1][0]-ax)*w, dy=(coast[j+1][1]-ay)*w*0.42;
+          if(Math.sqrt(dx*dx+dy*dy)>=L){ax=coast[j+1][0];ay=coast[j+1][1];k=j+1;count++;found=true;break;}
+        }
+        if(!found){count++;break;}
+      }
+      xs.push(Math.log(1/L)); ys.push(Math.log(count));
+    }
+    // linear fit slope = dimension
+    var n=xs.length, sx=0,sy=0,sxx=0,sxy=0;
+    for(var m=0;m<n;m++){sx+=xs[m];sy+=ys[m];sxx+=xs[m]*xs[m];sxy+=xs[m]*ys[m];}
+    var slope=(n*sxy-sx*sy)/(n*sxx-sx*sx);
+    var dim=slope; // N ~ (1/L)^D
+    // plot
+    var pad=40;
+    var xmin=Math.min.apply(0,xs), xmax=Math.max.apply(0,xs);
+    var ymin=Math.min.apply(0,ys), ymax=Math.max.apply(0,ys);
+    function px(x){return pad+(x-xmin)/(xmax-xmin)*(W-2*pad);}
+    function py(y){return H-pad-(y-ymin)/(ymax-ymin||1)*(H-2*pad);}
+    // axes
+    g.strokeStyle='#2a2340';g.lineWidth=1;
+    g.beginPath();g.moveTo(pad,H-pad);g.lineTo(W-pad,H-pad);g.moveTo(pad,H-pad);g.lineTo(pad,pad);g.stroke();
+    g.fillStyle='#6a6080';g.font='11px ui-monospace,monospace';
+    g.fillText('log (1 / ruler)  →  finer',pad+4,H-pad+18);
+    g.save();g.translate(14,H-pad);g.rotate(-Math.PI/2);g.fillText('log (steps)  →  more',0,0);g.restore();
+    // fit line
+    var b=(sy-slope*sx)/n;
+    g.strokeStyle='#E8C15A';g.lineWidth=1.5;g.beginPath();
+    g.moveTo(px(xmin),py(slope*xmin+b));g.lineTo(px(xmax),py(slope*xmax+b));g.stroke();
+    // points
+    g.fillStyle='#CB8CFF';
+    for(var q=0;q<n;q++){g.beginPath();g.arc(px(xs[q]),py(ys[q]),3.4,0,7);g.fill();}
+    out.innerHTML='Fitted slope = fractal dimension <b class="am">D = '+dim.toFixed(3)+'</b>'+
+      '<br><span style="color:#6a6080">A straight line would give D&nbsp;=&nbsp;1.00. This coast fills space more greedily than a line but less than a plane.</span>';
+  }
+  rr.addEventListener('input',draw);
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 04 CHAOS GAME ============
+(function(){
+  var cv=R('c4'), b=R('b4'), bc=R('b4c'), rr=R('r4'), o=R('o4'), out=R('c4r');
+  var verts, x, y, count, timer=null, g, W, H;
+  function setup(){
+    g=fit(cv,320); W=cv.width; H=cv.height;
+    g.fillStyle='#0B0912'; g.fillRect(0,0,W,H);
+    var pad=26;
+    verts=[[W/2,pad],[pad,H-pad],[W-pad,H-pad]];
+    x=W/2; y=H/2; count=0;
+    // draw corners
+    g.fillStyle='#7CD6B0';
+    for(var i=0;i<3;i++){g.beginPath();g.arc(verts[i][0],verts[i][1],3,0,7);g.fill();}
+    report();
+  }
+  function report(){
+    out.innerHTML='Dots placed: <b class="vi">'+count.toLocaleString()+'</b>'+
+      (count>8000?' &nbsp; <span class="gn">— the Sierpiński triangle is unmistakable now.</span>':
+       count>0?' &nbsp; <span style="color:#6a6080">keep going… structure is emerging.</span>':
+       ' &nbsp; <span style="color:#6a6080">press Start.</span>');
+  }
+  function step(){
+    var spd=+rr.value, batch=[80,300,800,2000,4500][spd-1];
+    o.textContent=['slow','','medium','','fast'][spd-1]||'medium';
+    for(var i=0;i<batch;i++){
+      var v=verts[(Math.random()*3)|0];
+      x=(x+v[0])/2; y=(y+v[1])/2;
+      count++;
+      if(count>15){
+        var t=Math.min(1,count/60000);
+        g.fillStyle='rgba(203,140,255,'+(0.85-0.4*t)+')';
+        g.fillRect(x,y,1.3,1.3);
+      }
+    }
+    report();
+    if(count>90000){stop();}
+  }
+  function start(){if(timer)return; b.textContent='Pause'; timer=setInterval(step,16);}
+  function stop(){if(timer){clearInterval(timer);timer=null;} b.textContent='Start';}
+  b.addEventListener('click',function(){timer?stop():start();});
+  bc.addEventListener('click',function(){stop();setup();});
+  rr.addEventListener('input',function(){o.textContent=['slow','','medium','','fast'][rr.value-1]||'medium';});
+  window.addEventListener('resize',function(){stop();setup();});
+  setTimeout(setup,0); setup();
+})();
+
+// ============ 05 MANDELBROT ============
+(function(){
+  var cv=R('c5'), b=R('b5'), out=R('c5r');
+  var cx=-0.6, cy=0, scale=3.2; // width of view in complex plane
+  var rendering=false;
+  function render(){
+    var g=fit(cv,340), W=cv.width, H=cv.height;
+    var maxIter=Math.round(80+Math.log2(3.2/scale)*28);
+    if(maxIter<80)maxIter=80; if(maxIter>360)maxIter=360;
+    var img=g.createImageData(W,H);
+    var d=img.data;
+    var aspect=H/W, ph=scale*aspect;
+    var x0=cx-scale/2, y0=cy-ph/2;
+    var row=0;
+    rendering=true;
+    out.innerHTML='<span style="color:#6a6080">rendering…</span>';
+    function chunk(){
+      var end=Math.min(row+24,H);
+      for(var py=row;py<end;py++){
+        var ci=y0+(py/H)*ph;
+        for(var px=0;px<W;px++){
+          var cr=x0+(px/W)*scale;
+          var zr=0,zi=0,it=0;
+          while(zr*zr+zi*zi<=4 && it<maxIter){var t=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=t; it++;}
+          var idx=(py*W+px)*4;
+          if(it>=maxIter){d[idx]=8;d[idx+1]=6;d[idx+2]=16;}
+          else{
+            var f=it/maxIter, hue=0.72+0.5*f; // orchid->amber ramp
+            var rr2=Math.floor(120+135*Math.pow(f,0.5));
+            var gg=Math.floor(40+180*Math.pow(f,1.4));
+            var bb=Math.floor(180+40*Math.sin(f*6));
+            d[idx]=Math.min(255,rr2);d[idx+1]=Math.min(255,gg);d[idx+2]=Math.min(255,Math.abs(bb));
+          }
+          d[idx+3]=255;
+        }
+      }
+      g.putImageData(img,0,0);
+      row=end;
+      if(row<H){setTimeout(chunk,0);}
+      else{rendering=false;
+        out.innerHTML='Centre <b class="rd">('+cx.toFixed(4)+', '+cy.toFixed(4)+')</b> &nbsp; '+
+          'Zoom <b>'+(3.2/scale).toFixed(1)+'&times;</b> &nbsp; iterations <b>'+maxIter+'</b>'+
+          '<br><span style="color:#6a6080">Click the border to dive. The structure keeps unfolding at every depth.</span>';
+      }
+    }
+    chunk();
+  }
+  cv.addEventListener('click',function(e){
+    if(rendering)return;
+    var r=cv.getBoundingClientRect();
+    var px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+    var aspect=cv.height/cv.width;
+    cx=cx-scale/2+px*scale;
+    cy=cy-scale*aspect/2+py*scale*aspect;
+    scale/=2.5;
+    render();
+  });
+  b.addEventListener('click',function(){cx=-0.6;cy=0;scale=3.2;render();});
+  window.addEventListener('resize',function(){if(!rendering)render();});
+  setTimeout(render,0);
+})();
+
+// ============ 06 TREE ============
+(function(){
+  var cv=R('c6'), ra=R('r6'),oa=R('o6'), rb=R('r6b'),ob=R('o6b'), rc=R('r6c'),oc=R('o6c'), out=R('c6r');
+  function draw(){
+    var g=fit(cv,340), W=cv.width, H=cv.height;
+    g.clearRect(0,0,W,H);
+    var ang=+ra.value*Math.PI/180, ratio=+rb.value/100, depth=+rc.value;
+    oa.textContent=(+ra.value)+'°'; ob.textContent=ratio.toFixed(2); oc.textContent=depth;
+    var len0=H*0.26; var tips=0;
+    function branch(x,y,a,len,d){
+      var x2=x+Math.cos(a)*len, y2=y+Math.sin(a)*len;
+      var t=1-d/depth;
+      g.strokeStyle='rgba('+Math.floor(124+90*t)+','+Math.floor(214-40*t)+','+Math.floor(176+60*(1-t))+','+(0.5+0.5*t)+')';
+      g.lineWidth=Math.max(0.6, (d/depth)*5);
+      g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();
+      if(d<=1){tips++;return;}
+      branch(x2,y2,a-ang,len*ratio,d-1);
+      branch(x2,y2,a+ang,len*ratio,d-1);
+    }
+    branch(W/2,H-8,-Math.PI/2,len0,depth);
+    out.innerHTML='Angle <b class="gn">'+(+ra.value)+'°</b> &nbsp; ratio <b>'+ratio.toFixed(2)+'</b> &nbsp; depth <b>'+depth+'</b> &nbsp; &rarr; <b class="am">'+Math.pow(2,depth-1).toLocaleString()+'</b> leaf-tips'+
+      '<br><span style="color:#6a6080">Two numbers slide you across bushy, spindly, weeping, fern-like — the whole family of trees.</span>';
+  }
+  [ra,rb,rc].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+</script>
+</body>
+</html>

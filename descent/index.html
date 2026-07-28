@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Descent — five levels of seeing your own mind</title>
+<meta name="description" content="Five levels of seeing your own mind as structure rather than story: the surface stream of moods and reactions, how the same event reads differently given time, the loops and delays running underneath, capacity as a bathtub you can overdraw, the gap between stimulus and response that eats good decisions, and finally noticing that you are the diagram watching itself — a strange loop with an observer node that dampens its own runaway feedback.">
+<style>
+  :root{
+    --bg:#0b0e1a; --panel:#121629; --panel2:#181d36; --ink:#e8eaf6; --dim:#9aa3c7; --faint:#5a6390;
+    --line:#252b4d; --accent:#7c6cf4; --good:#4ade80; --mid:#fbbf24; --bad:#f87171; --cyan:#38bdf8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    font-size:16px; line-height:1.6;
+  }
+  ::selection{background:rgba(124,108,244,.4);}
+
+  /* depth rail */
+  #rail{position:fixed; left:0; top:0; bottom:0; width:64px; z-index:50;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    background:linear-gradient(90deg, rgba(11,14,26,.95), rgba(11,14,26,.6) 70%, transparent);
+    pointer-events:none;}
+  .rail-stop{width:12px; height:12px; border-radius:50%; border:2px solid var(--line);
+    background:var(--panel); transition:all .4s; pointer-events:auto; cursor:pointer; position:relative;}
+  .rail-stop.done{background:var(--accent); border-color:var(--accent);}
+  .rail-stop.active{border-color:var(--cyan); box-shadow:0 0 12px rgba(56,189,248,.6);}
+  .rail-stop[data-tip]:hover::after{
+    content:attr(data-tip); position:absolute; left:22px; top:50%; transform:translateY(-50%);
+    background:var(--panel2); border:1px solid var(--line); padding:4px 10px; border-radius:8px;
+    font-size:12px; white-space:nowrap; color:var(--dim);}
+  .rail-line{width:2px; flex:0 0 26px; background:var(--line); border-radius:1px;}
+  .rail-line.done{background:var(--accent);}
+
+  main{max-width:860px; margin:0 auto; padding:0 28px 0 90px;}
+  @media(max-width:700px){ #rail{display:none;} main{padding:0 20px;} }
+
+  section{min-height:60vh; padding:9vh 0 6vh; border-bottom:1px dashed var(--line);}
+  section.locked{display:none;}
+
+  .kicker{font-size:12px; letter-spacing:2.5px; text-transform:uppercase; color:var(--accent); margin-bottom:10px;}
+  h1{font-size:clamp(34px,6vw,54px); font-weight:650; line-height:1.15; letter-spacing:-.5px;}
+  h2{font-size:clamp(26px,4vw,36px); font-weight:640; letter-spacing:-.3px; margin-bottom:14px;}
+  h3{font-size:18px; margin:26px 0 8px; color:var(--ink);}
+  p{color:var(--dim); margin:12px 0; max-width:64ch;}
+  p b, p strong{color:var(--ink); font-weight:600;}
+  em{color:var(--ink); font-style:italic;}
+  .lede{font-size:18.5px; color:var(--ink); opacity:.92;}
+
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin:22px 0;}
+  .card.tight{padding:16px 18px;}
+
+  button{
+    font:inherit; color:var(--ink); background:var(--panel2); border:1px solid var(--line);
+    border-radius:12px; padding:10px 18px; cursor:pointer; transition:all .15s;}
+  button:hover{border-color:var(--accent); transform:translateY(-1px);}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+  button.primary:hover{filter:brightness(1.1);}
+  button:disabled{opacity:.4; cursor:default; transform:none;}
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin:14px 0;}
+
+  /* prediction choices */
+  .choices{display:flex; flex-direction:column; gap:10px; margin:14px 0;}
+  .choice{
+    text-align:left; padding:13px 16px; border-radius:12px; background:var(--panel2);
+    border:1px solid var(--line); color:var(--dim); cursor:pointer; transition:all .15s; font:inherit;}
+  .choice:hover{border-color:var(--accent); color:var(--ink);}
+  .choice.picked{border-color:var(--cyan); color:var(--ink); background:rgba(56,189,248,.08);}
+  .choice.correct{border-color:var(--good); background:rgba(74,222,128,.08); color:var(--ink);}
+  .choice.wrong{border-color:var(--bad); background:rgba(248,113,113,.06);}
+  .choice:disabled{cursor:default;}
+
+  .reveal{display:none; margin-top:16px; padding:16px 18px; border-radius:12px;
+    background:rgba(124,108,244,.07); border:1px solid rgba(124,108,244,.35); animation:fadein .5s;}
+  .reveal.show{display:block;}
+  .reveal .tag{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); display:block; margin-bottom:6px;}
+  @keyframes fadein{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+
+  canvas{display:block; width:100%; border-radius:12px; background:var(--panel2); border:1px solid var(--line);}
+
+  .sliderrow{display:flex; align-items:center; gap:14px; margin:12px 0;}
+  .sliderrow label{flex:0 0 220px; font-size:14px; color:var(--dim);}
+  .sliderrow input[type=range]{flex:1; accent-color:var(--accent);}
+  .sliderrow output{flex:0 0 52px; text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); font-size:14px;}
+
+  .nextwrap{margin-top:28px; text-align:center;}
+  .nextwrap button{padding:13px 30px; font-size:16px;}
+  .depthnote{font-size:12.5px; color:var(--faint); margin-top:8px;}
+
+  /* timeline dots (level 1) */
+  #timeline{position:relative; height:170px; margin:10px 0;}
+  .tl-dot{position:absolute; width:16px; height:16px; border-radius:50%; background:var(--panel2);
+    border:2px solid var(--faint); cursor:pointer; transform:translate(-50%,-50%); transition:all .2s;}
+  .tl-dot:hover{border-color:var(--cyan);}
+  .tl-dot.sel{background:var(--cyan); border-color:var(--cyan); box-shadow:0 0 10px rgba(56,189,248,.6);}
+  .tl-dot.hit{background:var(--good); border-color:var(--good);}
+  .tl-dot.miss{background:var(--bad); border-color:var(--bad); opacity:.7;}
+  .tl-label{position:absolute; font-size:10.5px; color:var(--faint); transform:translate(-50%,0); white-space:nowrap;}
+  #tl-axis{position:absolute; left:0; right:0; bottom:24px; height:1px; background:var(--line);}
+
+  /* loop diagram */
+  .loopwrap{display:flex; gap:20px; flex-wrap:wrap; align-items:stretch;}
+  .loopwrap > div{flex:1 1 320px; min-width:280px;}
+
+  /* stock bathtub */
+  #tub{position:relative; height:230px; border-radius:12px; background:var(--panel2);
+    border:1px solid var(--line); overflow:hidden;}
+  #water{position:absolute; left:0; right:0; bottom:0; height:50%;
+    background:linear-gradient(180deg, rgba(56,189,248,.55), rgba(56,189,248,.25));
+    transition:height .3s; border-top:2px solid var(--cyan);}
+  #tubline{position:absolute; left:0; right:0; border-top:2px dashed var(--bad); font-size:11px; color:var(--bad); padding:2px 8px;}
+  #tublabel{position:absolute; top:10px; left:12px; font-size:13px; color:var(--dim); z-index:2;}
+  #mood{position:absolute; top:10px; right:12px; font-size:26px; z-index:2; transition:all .3s;}
+
+  .statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:16px 0;}
+  .stat{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 14px;}
+  .stat .v{font-size:22px; font-weight:650; color:var(--ink); font-variant-numeric:tabular-nums;}
+  .stat .k{font-size:12px; color:var(--faint); letter-spacing:.5px;}
+
+  .fieldguide li{margin:14px 0; color:var(--dim);}
+  .fieldguide li b{color:var(--ink); display:block; font-size:17px;}
+  ol.fieldguide{padding-left:22px;}
+
+  footer{padding:40px 0 60px; color:var(--faint); font-size:13px; text-align:center;}
+  .pill{display:inline-block; padding:3px 10px; border-radius:20px; border:1px solid var(--line);
+    font-size:12px; color:var(--dim); margin:2px;}
+</style>
+</head>
+<body>
+
+<div id="rail"></div>
+
+<main>
+
+<!-- ============ INTRO ============ -->
+<section id="s-intro">
+  <div class="kicker">An interactive descent</div>
+  <h1>You are a system.<br>Learn to see like one.</h1>
+  <p class="lede">Most people experience their mind as a stream of events: a bad mood, a snapped reply, a night of overthinking. Each one arrives, gets a story, and passes. Underneath, something with <em>structure</em> is running — loops, reservoirs, delays — and it is knowable.</p>
+  <p>This is a descent through <b>five levels of seeing</b>. At each level you'll make a prediction about a small simulated mind, watch what actually happens, and be wrong in a specific, useful way. The wrongness is the lesson. By the bottom, the goal is not that you know five new words — it's that your default question changes from <em>"whose fault is this?"</em> to <em>"what loop is this?"</em></p>
+  <p>Nothing here is therapy or diagnosis. It's a way of seeing, borrowed from systems dynamics and pointed inward.</p>
+  <div class="nextwrap">
+    <button class="primary" onclick="unlock('s-l0')">Begin the descent ↓</button>
+    <div class="depthnote">Depth 0 · surface</div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 0: EVENTS ============ -->
+<section id="s-l0" class="locked">
+  <div class="kicker">Level 0 · Events</div>
+  <h2>The view from the surface</h2>
+  <p>Here is a moment. Read it the way you'd read your own life — quickly, with a verdict.</p>
+  <div class="card">
+    <p style="color:var(--ink)">It's 9:40 pm. Sam opens a one-line message from their manager — <em>"can we talk tomorrow?"</em> — and spends the next two hours rereading old emails, drafting replies they don't send, and sleeping badly.</p>
+  </div>
+  <p><b>Why did this happen?</b> Pick the explanation that feels most natural:</p>
+  <div class="choices" id="l0-choices">
+    <button class="choice" data-i="0">Sam is an anxious person.</button>
+    <button class="choice" data-i="1">The manager was thoughtless to send that at night.</button>
+    <button class="choice" data-i="2">The message was ambiguous — anyone would spiral.</button>
+    <button class="choice" data-i="3">Something else is going on that this snapshot can't show.</button>
+  </div>
+  <div class="reveal" id="l0-reveal">
+    <span class="tag">What just happened</span>
+    <p id="l0-verdict"></p>
+    <p>The first three answers are <b>event-level explanations</b>: they blame a person (Sam, the manager) or the event itself (the message). They feel complete, and that's the trap — a satisfying story ends the investigation. Notice that a single snapshot <em>cannot distinguish between them</em>. To know why this happened you need more than one frame of the film.</p>
+    <p>This is normal awareness: events, verdicts, stories. Everything below this level is invisible from here. Let's add time.</p>
+  </div>
+  <div class="nextwrap">
+    <button class="primary" id="l0-next" disabled onclick="unlock('s-l1')">Descend to Patterns ↓</button>
+    <div class="depthnote">Depth 1 · events become data points</div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 1: PATTERNS ============ -->
+<section id="s-l1" class="locked">
+  <div class="kicker">Level 1 · Patterns</div>
+  <h2>The same event, given time</h2>
+  <p>Here are Sam's last ten weeks. Each dot is a night. Height = how badly the night went (higher = worse). Hover to see what happened; <b>click every night you think belongs to the same pattern as the spiral you just read.</b></p>
+  <div class="card">
+    <div id="timeline"><div id="tl-axis"></div></div>
+    <div class="btnrow">
+      <button class="primary" id="l1-check">Check my pattern</button>
+      <button id="l1-clear">Clear selection</button>
+    </div>
+    <p id="l1-hovertext" style="min-height:24px; font-size:14px; color:var(--faint);">— hover a dot —</p>
+  </div>
+  <div class="reveal" id="l1-reveal">
+    <span class="tag">The pattern</span>
+    <p id="l1-score"></p>
+    <p>Every bad night was a <b>Sunday or a night before a 1-on-1</b> — moments of ambiguous evaluation. The content differed (a message, a calendar invite, a quiet Slack day), so event-level thinking files them separately. Pattern-level thinking sees one recurring shape wearing different costumes.</p>
+    <p>This is the first real move: <b>stop asking "why did this happen?" and ask "when else has this happened?"</b> A single event supports any story. A pattern falsifies most of them — Sam isn't "an anxious person" (most nights are fine), and it's not the manager (the pattern predates them). Something structural fires under specific conditions.</p>
+    <p>But a pattern is still just a description. It tells you <em>that</em> it recurs, not <em>why</em>. For why, we need to go below the pattern — to the machinery that generates it.</p>
+  </div>
+  <div class="nextwrap">
+    <button class="primary" id="l1-next" disabled onclick="unlock('s-l2')">Descend to Loops ↓</button>
+    <div class="depthnote">Depth 2 · patterns become machinery</div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 2: LOOPS ============ -->
+<section id="s-l2" class="locked">
+  <div class="kicker">Level 2 · Feedback loops</div>
+  <h2>The machinery under the pattern</h2>
+  <p>Here's the engine behind Sam's Sunday nights, drawn as a loop: <b>ambiguity → threat-scanning → finding "evidence" → more ambiguity felt as threat</b>. Each part feeds the next. Sam has one obvious lever: <em>seeking reassurance</em> (rereading emails, checking tone, asking a friend "does this sound bad?"). It genuinely brings relief.</p>
+  <div class="card">
+    <p><b>Predict:</b> over ten simulated weeks, what does <em>more</em> reassurance-seeking do to Sam's baseline anxiety?</p>
+    <div class="choices" id="l2-choices">
+      <button class="choice" data-i="0">Lowers it — relief adds up over time.</button>
+      <button class="choice" data-i="1">No lasting effect — relief is temporary but harmless.</button>
+      <button class="choice" data-i="2">Raises it — each check teaches the loop that checking is necessary.</button>
+    </div>
+  </div>
+  <div class="card" id="l2-sim" style="display:none">
+    <div class="sliderrow">
+      <label for="l2-slider">Reassurance-seeking (checks per spike)</label>
+      <input type="range" id="l2-slider" min="0" max="10" value="0">
+      <output id="l2-out">0</output>
+    </div>
+    <canvas id="l2-canvas" height="240"></canvas>
+    <p style="font-size:13.5px; margin-top:10px;">Drag the slider and watch the anxiety baseline (purple) and the relief spikes (green). Notice what happens to the baseline as checking increases.</p>
+  </div>
+  <div class="reveal" id="l2-reveal">
+    <span class="tag">Why relief makes it worse</span>
+    <p>Each check delivers real short-term relief (the green dips) — <em>and</em> confirms to the threat-detection system that the ambiguity was worth checking. The loop's sensitivity ratchets up. This is a <b>reinforcing feedback loop</b>, and it produces the signature that fools everyone: <b>the thing that helps in the moment is the thing that feeds the problem</b>. Short-term and long-term effects point in opposite directions.</p>
+    <p>This is why event-level advice ("just reassure yourself!") backfires, and why willpower aimed at the <em>feeling</em> fails: the feeling is an output. Structure beats intention. If you want different output, you change a link in the loop — not the mood it produces.</p>
+    <p>Loops explain runaway spirals. But they don't yet explain something you've certainly noticed: why the <em>same</em> trigger destroys you on Tuesday and barely registers on Saturday. For that, minds have plumbing.</p>
+  </div>
+  <div class="nextwrap">
+    <button class="primary" id="l2-next" disabled onclick="unlock('s-l3')">Descend to Stocks ↓</button>
+    <div class="depthnote">Depth 3 · moods become water levels</div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 3: STOCKS & FLOWS ============ -->
+<section id="s-l3" class="locked">
+  <div class="kicker">Level 3 · Stocks &amp; flows</div>
+  <h2>Your capacity is a bathtub</h2>
+  <p>Some things in a mind aren't loops — they're <b>reservoirs</b>. Sleep debt, stress load, social battery: quantities that fill and drain. The crucial property of a reservoir: <b>your reaction to an event depends on the water level, not on the event.</b></p>
+  <div class="card">
+    <p><b>Predict:</b> Sam gets the identical ambiguous message on two different days. On one day they shrug it off; on the other they spiral for two hours. What most likely differs?</p>
+    <div class="choices" id="l3-choices">
+      <button class="choice" data-i="0">The wording — one message was slightly more alarming.</button>
+      <button class="choice" data-i="1">Random chance — moods are just noisy.</button>
+      <button class="choice" data-i="2">The level in the tank — how depleted Sam already was when it landed.</button>
+    </div>
+  </div>
+  <div class="card" id="l3-sim" style="display:none">
+    <div id="tub">
+      <div id="tublabel">Capacity reservoir</div>
+      <div id="mood">🙂</div>
+      <div id="tubline">overwhelm threshold — same-sized events overflow below this line</div>
+      <div id="water"></div>
+    </div>
+    <div class="sliderrow"><label for="l3-sleep">Sleep quality (inflow)</label><input type="range" id="l3-sleep" min="0" max="10" value="7"><output>7</output></div>
+    <div class="sliderrow"><label for="l3-load">Ongoing stressors (drain)</label><input type="range" id="l3-load" min="0" max="10" value="4"><output>4</output></div>
+    <div class="sliderrow"><label for="l3-recov">Real recovery: exercise, people, play (inflow)</label><input type="range" id="l3-recov" min="0" max="10" value="3"><output>3</output></div>
+    <div class="btnrow">
+      <button class="primary" id="l3-event">💥 Drop the same ambiguous message</button>
+    </div>
+    <p id="l3-result" style="min-height:44px; font-size:14.5px;"></p>
+  </div>
+  <div class="reveal" id="l3-reveal">
+    <span class="tag">Emotions are gauges, not weather</span>
+    <p>Set the tank high and the message bounces off. Set it low and the identical message causes overflow. <b>The event never changed. The stock did.</b></p>
+    <p>Three consequences, each one worth a lot:</p>
+    <p>1. <b>Emotions are sensor readings on stocks.</b> Irritability is often a low-tank gauge, not information about the person in front of you. Read the gauge, then check the tank, <em>then</em> judge the event.</p>
+    <p>2. <b>Stocks change slowly.</b> You can't will a reservoir full, any more than yelling at a bathtub fills it. Only sustained inflow does — which is why "calm down" never works and boring routines do.</p>
+    <p>3. <b>You now have two diagnoses instead of one.</b> When you overreact, event-thinking asks "what's wrong with me / them?" Stock-thinking asks "which tank is low?" — a question with an actionable answer.</p>
+    <p>But here's what breaks people even after they learn this: they start refilling the tank, feel nothing for weeks, and quit. That failure has its own mechanism — the cruelest one in the whole system.</p>
+  </div>
+  <div class="nextwrap">
+    <button class="primary" id="l3-next" disabled onclick="unlock('s-l4')">Descend to Delays ↓</button>
+    <div class="depthnote">Depth 4 · time gets bent</div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 4: DELAYS ============ -->
+<section id="s-l4" class="locked">
+  <div class="kicker">Level 4 · Delays</div>
+  <h2>The gap that eats good decisions</h2>
+  <p>Every intervention on a stock has a <b>delay</b> between the action and the visible effect — and everyday noise is louder than the early signal. This one simulation explains most abandoned habits, most "I tried therapy, it didn't work," and most 2 am career panic.</p>
+  <div class="card">
+    <p><b>Predict:</b> Sam starts a genuinely effective daily practice (a real one — say, a hard walk plus no email after 9 pm). It improves mood by a solid margin, but through slow stock-filling with a ~3-week lag, under normal daily noise. <b>On which day will Sam first <em>feel</em> clearly better than baseline?</b></p>
+    <div class="choices" id="l4-choices">
+      <button class="choice" data-i="0">Within the first few days — effective things feel effective.</button>
+      <button class="choice" data-i="1">Around day 10.</button>
+      <button class="choice" data-i="2">Day 25–35, and several earlier days will feel <em>worse</em> than baseline.</button>
+    </div>
+  </div>
+  <div class="card" id="l4-sim" style="display:none">
+    <canvas id="l4-canvas" height="250"></canvas>
+    <div class="btnrow">
+      <button class="primary" id="l4-run">▶ Live one day</button>
+      <button id="l4-run7">▶▶ Live a week</button>
+      <button id="l4-quit">😤 This isn't working — quit</button>
+      <button id="l4-reset">↺ Restart</button>
+    </div>
+    <p id="l4-msg" style="min-height:44px; font-size:14.5px;"></p>
+  </div>
+  <div class="reveal" id="l4-reveal">
+    <span class="tag">Noise before signal — always</span>
+    <p id="l4-verdict2"></p>
+    <p>The mechanism: the true effect ramps slowly (stock-filling), while day-to-day noise is large and immediate. For the first weeks, <b>the noise is bigger than the signal</b>, so honest self-assessment returns "no change" or even "worse." People quit precisely inside the window where the effect exists but is not yet feelable — then conclude the intervention doesn't work, which feels like evidence and is actually a delay artifact.</p>
+    <p>The systems-level move: <b>stop using how-I-feel-today as the metric for slow interventions.</b> Decide the evaluation date <em>in advance</em> (delay ≈ 3–6 weeks for most mind-stocks), and until that date, track the behavior, not the mood. The reverse also holds — damage you do today (sleep debt, isolation) bills you weeks later, so the cause is never standing next to its effect. Minds are systems where <em>cause and effect are separated in time</em>, and anyone who doesn't know that will misattribute both their improvements and their collapses.</p>
+    <p>One level left. It's the strangest one — because it's the level where the person doing this exercise appears inside the diagram.</p>
+  </div>
+  <div class="nextwrap">
+    <button class="primary" id="l4-next" disabled onclick="unlock('s-l5')">Descend to the Observer ↓</button>
+    <div class="depthnote">Depth 5 · the diagram includes you</div>
+  </div>
+</section>
+
+<!-- ============ LEVEL 5: STRANGE LOOP ============ -->
+<section id="s-l5" class="locked">
+  <div class="kicker">Level 5 · The strange loop</div>
+  <h2>You are inside the diagram</h2>
+  <p>Everything so far treated the mind like a machine you inspect from outside. That's the last illusion to drop: <b>the inspector is a component.</b> And uniquely among components, this one changes the system by observing it.</p>
+  <p>Here's Sam's threat loop again. It has a measurable <em>gain</em> — how much each cycle amplifies the last. Watch what a single act of noticing does to it:</p>
+  <div class="card">
+    <canvas id="l5-canvas" height="280"></canvas>
+    <div class="btnrow">
+      <button class="primary" id="l5-toggle">Add the noticing step: “ah — this is the Sunday loop”</button>
+    </div>
+    <p id="l5-msg" style="min-height:24px; font-size:14.5px;"></p>
+  </div>
+  <div class="reveal" id="l5-reveal">
+    <span class="tag">Why naming works</span>
+    <p>When Sam is <em>in</em> the loop, thoughts like "the manager is upset" are experienced as <b>facts about the world</b>, and facts demand response — so the loop runs at full gain. The instant Sam recognizes the loop <em>as a loop</em> ("this is my Sunday-night pattern doing its thing"), the same thoughts get reclassified from <em>world-reports</em> to <em>system-outputs</em>. Outputs don't demand response. The loop's gain drops below 1, and a spiral becomes a wave that rises and passes.</p>
+    <p>Nothing else changed. Not the message, not the manager, not the anxiety's first appearance — you don't get to veto the first arrow. What changed is <b>where the observer stood</b>. That's the strange loop: a system that can model itself gains a control surface no other system has. This is the mechanism under most contemplative practice and most good therapy, stripped of vocabulary: <em>awareness of a loop is itself a link in the loop — an inhibitory one.</em></p>
+    <p>And notice what you've been doing for the last twenty minutes: running models of a mind, predicting, being wrong, updating. You were practicing the noticing step the entire time, on a mind that was safely not yours. The whole point of the descent is that it transfers.</p>
+  </div>
+  <div class="nextwrap">
+    <button class="primary" id="l5-next" disabled onclick="unlock('s-guide')">Surface with the field guide ↓</button>
+    <div class="depthnote">Returning · bringing the lenses up with you</div>
+  </div>
+</section>
+
+<!-- ============ FIELD GUIDE ============ -->
+<section id="s-guide" class="locked" style="border-bottom:none">
+  <div class="kicker">The field guide</div>
+  <h2>Five questions to replace your old ones</h2>
+  <p>Deep understanding isn't remembering these levels — it's the reflex of asking the next question down. Next time something happens in you, walk this ladder:</p>
+  <div class="card">
+    <ol class="fieldguide">
+      <li><b>When else has this happened?</b> (events → patterns) One event supports any story; a pattern kills most of them.</li>
+      <li><b>What loop is this — and what's the link that feels like relief but feeds it?</b> (patterns → loops) The most suspicious behavior is the one that helps immediately.</li>
+      <li><b>Which tank is low?</b> (loops → stocks) Before judging the event or the person, read the gauge. Overreaction is usually a level problem, not an event problem.</li>
+      <li><b>Am I inside a delay window?</b> (stocks → delays) For slow interventions, pre-commit an evaluation date and track behavior, not mood. Today's feeling is last month's inputs.</li>
+      <li><b>Can I name the loop while it's running?</b> (delays → observer) You never veto the first reaction. Naming reclassifies the second one — and the second one is where spirals are made or dissolved.</li>
+    </ol>
+  </div>
+  <p>Two honest cautions. First: seeing structure is not the same as changing it — tanks still fill slowly and loops still fire; the lenses tell you <em>where</em> to push, not that pushing is free. Second: this ladder is a map, and every map flatters itself. Real minds are wetter, weirder, and more social than five clean levels. When the map and your experience disagree, your experience is the territory.</p>
+  <p style="color:var(--ink)">But the core shift is real and it keeps: <b>events become data, data becomes structure, structure becomes leverage — and the one who sees it is part of what's seen.</b></p>
+  <div style="margin-top:24px">
+    <span class="pill">patterns over events</span><span class="pill">loops over blame</span><span class="pill">stocks over willpower</span><span class="pill">delays over verdicts</span><span class="pill">noticing over reacting</span>
+  </div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #7C6CF43D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#7C6CF4;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../delta-map/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #7C6CF41F"><span style="color:#E15A93">Delta Map</span><span style="opacity:.62"> &mdash; self-model and worth</span></a>
+    <a href="../inner-atlas/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #7C6CF41F"><span style="color:#5B8DEF">Inner Atlas</span><span style="opacity:.62"> &mdash; the mind watching itself</span></a>
+    <a href="../limits/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #7C6CF41F"><span style="color:#FF4D4D">Limits</span><span style="opacity:.62"> &mdash; the diagonal turns on itself</span></a>
+    <a href="../strange-loop/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #7C6CF41F"><span style="color:#5FD4C4">Strange Loop</span><span style="opacity:.62"> &mdash; recursion noticing itself</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#7C6CF4">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->descent · a fable monorepo experiment · sibling of inner-atlas &amp; strange-loop<br><a href="../" style="color:var(--accent)">&larr; back to the collection</a></footer>
+</main>
+
+<script>
+'use strict';
+/* ---------- progression rail ---------- */
+const stops = ['s-intro','s-l0','s-l1','s-l2','s-l3','s-l4','s-l5','s-guide'];
+const tips = ['Surface','Events','Patterns','Loops','Stocks','Delays','Observer','Field guide'];
+const rail = document.getElementById('rail');
+stops.forEach((id,i)=>{
+  if(i>0){const l=document.createElement('div');l.className='rail-line';l.id='line-'+i;rail.appendChild(l);}
+  const d=document.createElement('div');d.className='rail-stop';d.id='stop-'+i;d.dataset.tip=tips[i];
+  d.onclick=()=>{const s=document.getElementById(id); if(!s.classList.contains('locked')) s.scrollIntoView({behavior:'smooth'});};
+  rail.appendChild(d);
+});
+function unlock(id){
+  const s=document.getElementById(id);
+  s.classList.remove('locked');
+  const i=stops.indexOf(id);
+  for(let k=0;k<i;k++){document.getElementById('stop-'+k).classList.add('done'); const l=document.getElementById('line-'+k+1===0?null:'line-'+(k+1)); }
+  for(let k=1;k<=i;k++){const l=document.getElementById('line-'+k); if(l)l.classList.add('done');}
+  document.querySelectorAll('.rail-stop').forEach(e=>e.classList.remove('active'));
+  document.getElementById('stop-'+i).classList.add('active');
+  setTimeout(()=>s.scrollIntoView({behavior:'smooth'}),60);
+  if(id==='s-l1') buildTimeline();
+  if(id==='s-l4') l4draw();
+  if(id==='s-l5') l5draw();
+}
+document.getElementById('stop-0').classList.add('active');
+
+/* ---------- generic prediction wiring ---------- */
+function wireChoices(boxId, onPick){
+  const box=document.getElementById(boxId);
+  box.querySelectorAll('.choice').forEach(btn=>{
+    btn.onclick=()=>{
+      box.querySelectorAll('.choice').forEach(b=>{b.disabled=true;});
+      btn.classList.add('picked');
+      onPick(+btn.dataset.i, box);
+    };
+  });
+}
+
+/* ---------- LEVEL 0 ---------- */
+wireChoices('l0-choices',(i,box)=>{
+  const v=document.getElementById('l0-verdict');
+  if(i===3){
+    box.children[3].classList.add('correct');
+    v.innerHTML='You picked the humble option — good instinct. But notice how <em>unsatisfying</em> it felt compared to the others. Verdicts feel like knowledge; suspension of verdict feels like failure. That feeling is miscalibrated, and recalibrating it is half this course.';
+  }else{
+    box.children[i].classList.add('wrong'); box.children[3].classList.add('correct');
+    v.innerHTML='That answer felt natural because it <b>closes the case</b> — a person or an event gets the blame, and thinking can stop. Nearly everyone picks one of the first three. The problem isn\'t that it\'s unkind; it\'s that it\'s <em>unfalsifiable from one snapshot</em>.';
+  }
+  document.getElementById('l0-reveal').classList.add('show');
+  document.getElementById('l0-next').disabled=false;
+});
+
+/* ---------- LEVEL 1: timeline ---------- */
+const nights=[];
+(function(){
+  // 10 weeks; bad nights = sundays (day 0 of week) and pre-1on1 (some thursdays), varying "content"
+  const contents={
+    bad:['Late one-line message from manager','1-on-1 on tomorrow\'s calendar, no agenda','Manager unusually quiet on Slack all day','Sunday: replayed a meeting comment','Sunday: vague dread about the week','Peer got praised; Sam wasn\'t mentioned','Sunday: drafted three unsent replies'],
+    ok:['Movie night','Gym then early sleep','Dinner with friends','Normal workday, fine evening','Read a book','Long call with sister','Cooked, slept well','Quiet good evening','Games with roommates','Walk and podcast']
+  };
+  let bi=0, oi=0;
+  for(let w=0;w<10;w++){
+    for(const d of [0,2,4]){ // sample 3 nights/week to keep it readable
+      const day=w*7+d;
+      const isBad=(d===0 && (w%2===0||w>6)) || (d===4 && (w===2||w===5||w===8));
+      nights.push({
+        day, week:w,
+        bad:isBad,
+        sev: isBad? 0.72+Math.random()*0.25 : 0.08+Math.random()*0.3,
+        label: isBad? contents.bad[bi++%contents.bad.length] : contents.ok[oi++%contents.ok.length],
+        kind: d===0?'Sun':(d===2?'Tue':'Thu')
+      });
+    }
+  }
+})();
+let tlBuilt=false;
+function buildTimeline(){
+  if(tlBuilt)return; tlBuilt=true;
+  const tl=document.getElementById('timeline');
+  const W=tl.clientWidth, H=tl.clientHeight, axisY=H-24;
+  nights.forEach((n,idx)=>{
+    const x=20+(n.day/66)*(W-40);
+    const y=axisY-14-n.sev*(axisY-34);
+    const d=document.createElement('div');
+    d.className='tl-dot'; d.style.left=x+'px'; d.style.top=y+'px';
+    d.onmouseenter=()=>{document.getElementById('l1-hovertext').textContent=`Week ${n.week+1}, ${n.kind} — ${n.label}`;};
+    d.onclick=()=>{ if(!l1done) d.classList.toggle('sel'); };
+    d.dataset.idx=idx;
+    tl.appendChild(d);
+  });
+  for(let w=0;w<10;w+=2){
+    const x=20+(w*7/66)*(W-40);
+    const lab=document.createElement('div'); lab.className='tl-label';
+    lab.style.left=x+'px'; lab.style.top=(axisY+6)+'px'; lab.textContent='wk '+(w+1);
+    tl.appendChild(lab);
+  }
+}
+let l1done=false;
+document.getElementById('l1-clear').onclick=()=>{ if(!l1done) document.querySelectorAll('.tl-dot.sel').forEach(d=>d.classList.remove('sel')); };
+document.getElementById('l1-check').onclick=()=>{
+  if(l1done)return; l1done=true;
+  let hits=0, misses=0, total=0;
+  document.querySelectorAll('.tl-dot').forEach(d=>{
+    const n=nights[+d.dataset.idx];
+    if(n.bad)total++;
+    const sel=d.classList.contains('sel');
+    if(n.bad){ d.classList.add('hit'); if(sel)hits++; }
+    else if(sel){ d.classList.add('miss'); misses++; }
+  });
+  const s=document.getElementById('l1-score');
+  s.innerHTML=`You caught <b>${hits} of ${total}</b> pattern nights${misses?` (and ${misses} false alarm${misses>1?'s':''} — worth noticing what fooled you)`:''}. Green = the real pattern.`;
+  document.getElementById('l1-reveal').classList.add('show');
+  document.getElementById('l1-next').disabled=false;
+};
+
+/* ---------- chart helper ---------- */
+function setupCanvas(c){
+  const dpr=window.devicePixelRatio||1;
+  const w=c.clientWidth||c.parentElement.clientWidth-48;
+  c.width=w*dpr; c.height=+c.getAttribute('height')*dpr;
+  const ctx=c.getContext('2d'); ctx.scale(dpr,dpr);
+  return {ctx, W:w, H:+c.getAttribute('height')};
+}
+function axes(ctx,W,H,pad){
+  ctx.strokeStyle='#252b4d'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad,10); ctx.lineTo(pad,H-24); ctx.lineTo(W-10,H-24); ctx.stroke();
+}
+
+/* ---------- LEVEL 2: reinforcing loop sim ---------- */
+let l2picked=-1;
+wireChoices('l2-choices',(i,box)=>{
+  l2picked=i;
+  document.getElementById('l2-sim').style.display='block';
+  l2draw();
+  document.getElementById('l2-sim').scrollIntoView({behavior:'smooth',block:'center'});
+});
+const l2slider=document.getElementById('l2-slider');
+l2slider.oninput=()=>{document.getElementById('l2-out').textContent=l2slider.value; l2draw();};
+function l2series(checks){
+  // baseline anxiety over 70 days; spikes weekly; each check: instant relief, +sensitization
+  const base=[], relief=[];
+  let sens=0.30;
+  let level=0.30;
+  for(let d=0;d<70;d++){
+    const spike=(d%7===6)? sens*0.9 : 0;
+    level=level*0.86 + sens*0.14 + spike*0.5;
+    let r=0;
+    if(spike>0 && checks>0){
+      r=Math.min(0.25, checks*0.03);            // immediate relief
+      sens=Math.min(0.95, sens + checks*0.012); // sensitization ratchet
+    }
+    sens=Math.max(0.30, sens-0.001);            // tiny natural decay
+    base.push(Math.min(1,level));
+    relief.push(r);
+  }
+  return {base,relief};
+}
+let l2revealed=false;
+function l2draw(){
+  const c=document.getElementById('l2-canvas'); if(!c.clientWidth){setTimeout(l2draw,80);return;}
+  const {ctx,W,H}=setupCanvas(c); const pad=36;
+  ctx.clearRect(0,0,W,H); axes(ctx,W,H,pad);
+  const {base,relief}=l2series(+l2slider.value);
+  const x=i=>pad+(i/69)*(W-pad-14), y=v=>(H-24)-v*(H-44);
+  // zero-check reference
+  const ref=l2series(0).base;
+  ctx.strokeStyle='rgba(154,163,199,.35)'; ctx.setLineDash([4,4]); ctx.beginPath();
+  ref.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v))); ctx.stroke(); ctx.setLineDash([]);
+  // relief dips
+  ctx.fillStyle='rgba(74,222,128,.55)';
+  relief.forEach((r,i)=>{ if(r>0){ ctx.fillRect(x(i)-2, y(base[i]), 4, r*(H-44)); }});
+  // anxiety line
+  ctx.strokeStyle='#7c6cf4'; ctx.lineWidth=2.5; ctx.beginPath();
+  base.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v))); ctx.stroke();
+  ctx.fillStyle='#9aa3c7'; ctx.font='12px Segoe UI';
+  ctx.fillText('anxiety baseline →', pad+8, 22);
+  ctx.fillText('70 days', W-64, H-8);
+  ctx.fillStyle='rgba(74,222,128,.9)'; ctx.fillText('green = momentary relief from checking', pad+8, 38);
+  ctx.fillStyle='rgba(154,163,199,.7)'; ctx.fillText('dashed = no-checking reference', pad+8, 54);
+  if(+l2slider.value>=6 && !l2revealed){
+    l2revealed=true;
+    const box=document.getElementById('l2-choices');
+    box.children[2].classList.add('correct');
+    if(l2picked!==2 && l2picked>=0) box.children[l2picked].classList.add('wrong');
+    document.getElementById('l2-reveal').classList.add('show');
+    document.getElementById('l2-next').disabled=false;
+  }
+}
+
+/* ---------- LEVEL 3: bathtub ---------- */
+let l3level=0.5, l3picked=-1, l3events=0;
+wireChoices('l3-choices',(i,box)=>{
+  l3picked=i;
+  box.children[2].classList.add(i===2?'correct':'correct');
+  if(i!==2)box.children[i].classList.add('wrong');
+  document.getElementById('l3-sim').style.display='block';
+  document.getElementById('tubline').style.bottom='34%';
+  l3tick();
+  document.getElementById('l3-sim').scrollIntoView({behavior:'smooth',block:'center'});
+});
+['l3-sleep','l3-load','l3-recov'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.oninput=()=>{el.nextElementSibling.textContent=el.value;};
+});
+function l3inputs(){
+  return { sleep:+document.getElementById('l3-sleep').value,
+           load:+document.getElementById('l3-load').value,
+           recov:+document.getElementById('l3-recov').value };
+}
+function l3tick(){
+  const {sleep,load,recov}=l3inputs();
+  const target=Math.max(0.04, Math.min(0.96, (sleep*0.55+recov*0.45)/10 - load*0.045 + 0.12));
+  l3level += (target-l3level)*0.06; // stocks move slowly
+  document.getElementById('water').style.height=(l3level*100)+'%';
+  const m=document.getElementById('mood');
+  m.textContent = l3level>0.6?'🙂':(l3level>0.34?'😐':'😟');
+  requestAnimationFrame(l3tick);
+}
+document.getElementById('l3-event').onclick=()=>{
+  l3events++;
+  const r=document.getElementById('l3-result');
+  const drop=0.16;
+  const after=l3level-drop;
+  l3level=Math.max(0.02,after);
+  if(after>0.34){
+    r.innerHTML=`Tank at <b>${Math.round((after+drop)*100)}%</b> → the message costs ${Math.round(drop*100)} points and Sam <b style="color:var(--good)">shrugs it off</b>. Same event, absorbed.`;
+  }else{
+    r.innerHTML=`Tank at <b>${Math.round((after+drop)*100)}%</b> → the identical message pushes Sam <b style="color:var(--bad)">below the overflow line: two-hour spiral</b>. The event didn't change. The level did.`;
+  }
+  if(l3events>=2){
+    document.getElementById('l3-reveal').classList.add('show');
+    document.getElementById('l3-next').disabled=false;
+    if(l3events===2) r.innerHTML+=' <em style="color:var(--faint)">Now try it with the sliders set very differently.</em>';
+  }else{
+    r.innerHTML+=' <em style="color:var(--faint)">Change the sliders (wait for the level to drift — stocks are slow), then drop it again.</em>';
+  }
+};
+
+/* ---------- LEVEL 4: delay sim ---------- */
+let l4day=0, l4data=[], l4quit=false, l4picked=-1, l4feltDay=null;
+wireChoices('l4-choices',(i,box)=>{
+  l4picked=i;
+  document.getElementById('l4-sim').style.display='block';
+  l4reset();
+  document.getElementById('l4-sim').scrollIntoView({behavior:'smooth',block:'center'});
+});
+function l4true(d){ // slow logistic ramp, ~3wk midpoint
+  return 0.28/(1+Math.exp(-(d-21)/6));
+}
+function l4reset(){
+  l4day=0; l4data=[]; l4quit=false; l4feltDay=null;
+  document.getElementById('l4-msg').textContent='Baseline mood ≈ the dashed line. Live days and judge honestly: is it working?';
+  l4draw();
+}
+function l4step(){
+  if(l4quit||l4day>=45)return;
+  l4day++;
+  const noise=(Math.random()-0.5)*0.22;
+  const v=0.45+ l4true(l4day) + noise;
+  l4data.push(v);
+  const recentAvg = l4data.slice(-5).reduce((a,b)=>a+b,0)/Math.min(5,l4data.length);
+  const msg=document.getElementById('l4-msg');
+  if(l4day<8) msg.textContent=`Day ${l4day}: mood ${v>0.5?'slightly up':'flat or down'}. Hard to tell anything.`;
+  else if(recentAvg<0.5) msg.textContent=`Day ${l4day}: this stretch feels WORSE than baseline. (This is where most people quit.)`;
+  else if(recentAvg<0.58) msg.textContent=`Day ${l4day}: maybe slightly better? Could be nothing.`;
+  else { msg.innerHTML=`Day ${l4day}: <b style="color:var(--good)">clearly better than baseline, unmistakably.</b>`; if(!l4feltDay){l4feltDay=l4day; l4finish();} }
+  l4draw();
+}
+document.getElementById('l4-run').onclick=l4step;
+document.getElementById('l4-run7').onclick=()=>{for(let i=0;i<7;i++)l4step();};
+document.getElementById('l4-reset').onclick=l4reset;
+document.getElementById('l4-quit').onclick=()=>{
+  if(l4quit)return;
+  l4quit=true;
+  const eff=Math.round(l4true(l4day)/0.28*100);
+  document.getElementById('l4-msg').innerHTML=`You quit on day ${l4day}. The practice was already <b>${eff}% of the way</b> to full effect — the effect existed, the <em>feeling</em> of it didn't yet. This exact moment is where real habits die.`;
+  l4finish();
+  l4draw();
+};
+function l4finish(){
+  const box=document.getElementById('l4-choices');
+  box.children[2].classList.add('correct');
+  if(l4picked!==2&&l4picked>=0)box.children[l4picked].classList.add('wrong');
+  const v2=document.getElementById('l4-verdict2');
+  v2.innerHTML = l4feltDay
+    ? `It became unmistakable around <b>day ${l4feltDay}</b> — and on the way there you lived through days that genuinely felt worse than baseline, while the true effect (purple curve) was climbing the whole time.`
+    : `The true effect (purple curve) was climbing the entire time you were deciding it "wasn't working."`;
+  document.getElementById('l4-reveal').classList.add('show');
+  document.getElementById('l4-next').disabled=false;
+}
+function l4draw(){
+  const c=document.getElementById('l4-canvas'); if(!c.clientWidth){setTimeout(l4draw,80);return;}
+  const {ctx,W,H}=setupCanvas(c); const pad=36;
+  ctx.clearRect(0,0,W,H); axes(ctx,W,H,pad);
+  const x=d=>pad+(d/45)*(W-pad-14), y=v=>(H-24)-v*(H-44);
+  // baseline
+  ctx.strokeStyle='rgba(154,163,199,.4)'; ctx.setLineDash([4,4]);
+  ctx.beginPath(); ctx.moveTo(pad,y(0.45)); ctx.lineTo(W-14,y(0.45)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle='#9aa3c7'; ctx.font='12px Segoe UI'; ctx.fillText('old baseline', W-110, y(0.45)-6);
+  // true effect (only once finished or quit)
+  if(l4quit||l4feltDay){
+    ctx.strokeStyle='rgba(124,108,244,.8)'; ctx.lineWidth=2; ctx.beginPath();
+    for(let d=0;d<=45;d++){const v=0.45+l4true(d); d?ctx.lineTo(x(d),y(v)):ctx.moveTo(x(d),y(v));}
+    ctx.stroke();
+    ctx.fillStyle='#7c6cf4'; ctx.fillText('true effect (invisible while living it)', pad+8, 24);
+  }
+  // felt data
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2; ctx.beginPath();
+  l4data.forEach((v,i)=> i?ctx.lineTo(x(i+1),y(v)):ctx.moveTo(x(1),y(v)));
+  ctx.stroke();
+  ctx.fillStyle='#38bdf8';
+  l4data.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i+1),y(v),2.5,0,7);ctx.fill();});
+  ctx.fillStyle='#9aa3c7'; ctx.fillText('felt mood, day by day →', pad+8, 40);
+  ctx.fillText('45 days', W-60, H-8);
+}
+
+/* ---------- LEVEL 5: strange loop ---------- */
+let l5noticing=false, l5t=0;
+document.getElementById('l5-toggle').onclick=()=>{
+  l5noticing=!l5noticing;
+  document.getElementById('l5-toggle').textContent = l5noticing
+    ? 'Remove the noticing step (fall back into the loop)'
+    : 'Add the noticing step: “ah — this is the Sunday loop”';
+  document.getElementById('l5-msg').innerHTML = l5noticing
+    ? 'Loop gain <b style="color:var(--good)">0.7</b> — each cycle is smaller than the last. Spiral decays into a passing wave.'
+    : 'Loop gain <b style="color:var(--bad)">1.3</b> — each cycle amplifies the last. This is what a spiral is, mechanically.';
+  if(l5noticing){
+    document.getElementById('l5-reveal').classList.add('show');
+    document.getElementById('l5-next').disabled=false;
+  }
+};
+function l5draw(){
+  const c=document.getElementById('l5-canvas'); if(!c.clientWidth){setTimeout(l5draw,80);return;}
+  const {ctx,W,H}=setupCanvas(c);
+  ctx.clearRect(0,0,W,H);
+  l5t+=0.016;
+  const cx=W*0.32, cy=H/2, R=Math.min(H/2-34, 92);
+  const nodes=[['ambiguity',-90],['threat-scan',0],['“evidence”',90],['felt threat',180]];
+  // pulse traveling the loop; amplitude grows or decays with gain
+  const gain=l5noticing?0.7:1.3;
+  const cycles=(l5t*0.35)%1;
+  // arrows
+  ctx.strokeStyle='#5a6390'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+  // nodes
+  ctx.font='13px Segoe UI'; ctx.textAlign='center';
+  nodes.forEach(([label,deg])=>{
+    const a=deg*Math.PI/180, nx=cx+R*Math.cos(a), ny=cy+R*Math.sin(a);
+    ctx.fillStyle='#181d36'; ctx.strokeStyle='#7c6cf4';
+    ctx.beginPath(); ctx.arc(nx,ny,26,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#e8eaf6'; ctx.fillText(label,nx,ny+4);
+  });
+  // traveling pulse with growing/decaying size
+  const a=(l5t*1.4)%(Math.PI*2);
+  const amp=l5noticing? 10*Math.pow(0.7,(l5t%12)) + 3 : 4+8*Math.abs(Math.sin(l5t*0.3));
+  const px=cx+R*Math.cos(a), py=cy+R*Math.sin(a);
+  ctx.fillStyle= l5noticing? 'rgba(74,222,128,.85)':'rgba(248,113,113,.85)';
+  ctx.beginPath(); ctx.arc(px,py,Math.max(3,amp),0,7); ctx.fill();
+  // gain label
+  ctx.textAlign='left'; ctx.font='13px Segoe UI';
+  ctx.fillStyle= l5noticing? '#4ade80':'#f87171';
+  ctx.fillText('loop gain: '+gain+(l5noticing?'  (each cycle shrinks)':'  (each cycle grows)'), 16, 24);
+  // observer node
+  if(l5noticing){
+    const ox=W*0.74, oy=cy;
+    ctx.strokeStyle='#4ade80'; ctx.fillStyle='#181d36';
+    ctx.beginPath(); ctx.arc(ox,oy,34,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#e8eaf6'; ctx.textAlign='center';
+    ctx.fillText('noticing',ox,oy-2); ctx.fillText('“it\'s the loop”',ox,oy+14);
+    // inhibitory link
+    ctx.strokeStyle='rgba(74,222,128,.7)'; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(ox-34,oy); ctx.lineTo(cx+R+4,cy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#4ade80'; ctx.fillText('⊖ dampens', (ox-34+cx+R)/2, cy-10);
+    // strange loop: the loop is also what produces the noticer
+    ctx.strokeStyle='rgba(124,108,244,.5)'; ctx.setLineDash([2,5]);
+    ctx.beginPath(); ctx.moveTo(cx+R*0.6, cy+R*0.85); ctx.quadraticCurveTo(W*0.6, cy+R+26, ox, oy+34); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='rgba(124,108,244,.9)'; ctx.fillText('…and the mind running the loop is also the one noticing', W*0.55, cy+R+18);
+  }else{
+    ctx.fillStyle='#5a6390'; ctx.textAlign='center';
+    ctx.fillText('(no observer — thoughts are experienced as facts about the world)', W*0.72, cy);
+  }
+  ctx.textAlign='left';
+  requestAnimationFrame(l5draw);
+}
+
+window.addEventListener('resize',()=>{ if(!document.getElementById('s-l2').classList.contains('locked')) l2draw(); if(!document.getElementById('s-l4').classList.contains('locked')) l4draw(); });
+</script>
+</body>
+</html>

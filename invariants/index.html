@@ -1,0 +1,1385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invariants — twelve principles that hold everywhere</title>
+<meta name="description" content="Twelve interactive machines for structural truths that hold regardless of what a system is made of — feedback loops, herd dynamics, exponential slopes, diminishing-returns curves, Pareto frontiers, power-law scaling, oscillation, sensitivity to initial conditions, percolation thresholds, selection filters, and the tipping point between order and collapse — turn the knobs and get surprised.">
+<style>
+  :root{
+    --bg:#0B0F14; --bg2:#10161E; --panel:#131B25; --text:#E3EAF2; --dim:#8496A8;
+    --line:#20303F; --grid:#182634;
+    --cyan:#52C7E0; --amber:#E5B457; --green:#63D695; --red:#E5705F; --violet:#A18FE8; --pink:#E080B8;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:880px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--cyan);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(46px,8.5vw,96px);line-height:.95;margin:.22em 0;font-weight:400;letter-spacing:-.01em}
+  h1 b{color:var(--cyan);font-weight:400}
+  .lede{max-width:62ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--text)}
+  .toc{margin-top:44px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--cyan)}
+
+  section{margin-top:130px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,42px);margin:.3em 0 .2em;font-weight:700;letter-spacing:.03em}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 30px}
+  .thesis em{color:var(--text)}
+  p.body{max-width:66ch;color:var(--dim)}
+  p.body em{color:var(--text)}
+  .s1 h2{color:var(--cyan)} .s2 h2{color:var(--green)} .s3 h2{color:var(--red)}
+  .s4 h2{color:var(--amber)} .s5 h2{color:var(--violet)} .s6 h2{color:var(--pink)}
+  .s7 h2{color:var(--cyan)} .s8 h2{color:var(--red)} .s9 h2{color:var(--green)}
+  .s10 h2{color:var(--amber)} .s11 h2{color:var(--violet)} .s12 h2{color:var(--pink)}
+
+  .inst{background:var(--bg2);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--bg);border:1px solid var(--grid);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--cyan)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--cyan);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--line);color:var(--text);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--cyan);color:var(--cyan)}
+  button.on{border-color:var(--cyan);color:var(--cyan)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:12px}
+  .readout b{color:var(--text);font-weight:400}
+
+  .breaks{border-left:2px solid var(--red);padding:4px 0 4px 18px;margin:28px 0;max-width:64ch}
+  .breaks .bh{font-size:11.5px;color:var(--red);letter-spacing:.18em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 6px}
+  .breaks p{margin:0;color:var(--dim);font-size:15.5px}
+  .breaks em{color:var(--text)}
+
+  .transfer{background:var(--panel);border:1px solid var(--line);padding:18px 20px;margin:26px 0;max-width:66ch}
+  .transfer .th{font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;color:var(--green);margin:0 0 10px}
+  .transfer ul{margin:0;padding-left:20px;color:var(--dim);font-size:15.5px}
+  .transfer li{margin:6px 0}
+  .transfer em{color:var(--text)}
+
+  .coda{max-width:66ch}
+  .coda table{border-collapse:collapse;width:100%;margin:24px 0;font-size:15px}
+  .coda td{border:1px solid var(--line);padding:10px 14px;vertical-align:top;color:var(--dim)}
+  .coda td:first-child{font-family:ui-monospace,monospace;font-size:12.5px;white-space:nowrap;color:var(--text)}
+  footer{margin-top:120px;border-top:1px solid var(--line);padding-top:20px;font-size:13px;
+    color:var(--dim);font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+
+
+<main>
+<header>
+  <div class="kicker">an interactive field guide</div>
+  <h1>Invar<b>iants</b></h1>
+  <p class="lede">Some truths belong to physics, some to biology, some to markets.
+    And a small number belong to <em>structure itself</em> — they hold in any system with the right
+    shape, no matter what it's made of. These are the invariants. Most people can name them.
+    Very few can <em>run</em> them — predict what they force, spot them unlabeled, and know where they break.
+    That gap is the difference between normal awareness and deep understanding, and the only way
+    across it is to operate the mechanisms yourself. So: twelve machines. Turn the knobs. Get surprised.
+    That surprise is your intuition updating.</p>
+  <nav class="toc">
+    <a href="#loop">01 · the loop</a><a href="#crowd">02 · the crowd</a>
+    <a href="#slope">03 · the slope</a><a href="#curve">04 · the curve</a>
+    <a href="#frontier">05 · the frontier</a><a href="#few">06 · the few</a>
+    <a href="#pulse">07 · the pulse</a><a href="#butterfly">08 · the butterfly</a>
+    <a href="#echo">09 · the echo</a><a href="#sieve">10 · the sieve</a>
+    <a href="#wager">11 · the wager</a><a href="#threshold">12 · the threshold</a>
+    <a href="#coda">13 · the questions</a>
+  </nav>
+</header>
+
+<!-- ===================== 01 FEEDBACK ===================== -->
+<section class="s1" id="loop">
+  <div class="no">01</div>
+  <h2>The Loop</h2>
+  <p class="thesis">Wherever a system's output feeds back into its input, the loop — not the parts —
+    decides its fate. <em>Reinforcing</em> loops explode or collapse. <em>Balancing</em> loops seek a target.
+    And <em>delay</em> in a balancing loop is where oscillation comes from — a fact almost nobody's
+    intuition contains until they've felt it.</p>
+
+  <div class="inst">
+    <p class="hint">A system chasing a target. Drag the gain and the delay. Find the setting that makes it ring.</p>
+    <canvas class="sim" id="c-loop" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>correction gain <output id="o-gain">0.30</output></label>
+        <input type="range" id="r-gain" min="0" max="1.2" step="0.01" value="0.3"></div>
+      <div class="ctrl"><label>delay (steps) <output id="o-delay">0</output></label>
+        <input type="range" id="r-delay" min="0" max="24" step="1" value="0"></div>
+      <div class="ctrl"><label>reinforcing push <output id="o-rein">0.00</output></label>
+        <input type="range" id="r-rein" min="0" max="0.12" step="0.005" value="0"></div>
+    </div>
+    <div class="btnrow"><button id="b-loop-kick">disturb it</button><button id="b-loop-reset">reset</button></div>
+    <div class="readout" id="loop-read">state: <b>seeking target</b></div>
+  </div>
+
+  <p class="body">With zero delay, more gain just means faster convergence — turn it up, nothing bad
+    happens. Now add delay and try the same gain. The system corrects for where it <em>was</em>, not where
+    it <em>is</em>, so it overshoots, corrects the overshoot late, overshoots the other way. Oscillation is
+    not a property of any component. It is a property of <em>gain × delay</em>. This one mechanism is the
+    shower faucet that scalds then freezes you, the pork-price cycle, the hiring spree that becomes
+    layoffs, boom-bust in any market with slow information. Add a little reinforcing push and watch
+    how much harder the balancing loop has to work — and how much sooner it destabilizes.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Loop analysis fails when the loop's own operation changes the rules — when agents inside the
+    system <em>learn</em> and start anticipating the correction (Goodhart, Lucas critique). A thermostat
+    never games the thermometer. People do.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Why do teams that ship slowly get <em>more</em> process after each failure, and then ship slower?</li>
+    <li>Your body regulating blood sugar has a delay. What disease is the oscillation?</li>
+    <li>Every "we overcorrected" in history is this graph. Name one from your own life.</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 02 EMERGENCE ===================== -->
+<section class="s2" id="crowd">
+  <div class="no">02</div>
+  <h2>The Crowd</h2>
+  <p class="thesis">Complex global order does not require a designer, a leader, or even a plan.
+    It requires only <em>simple local rules, applied everywhere, repeatedly</em>. The pattern lives at a
+    level of description that no individual part contains.</p>
+
+  <div class="inst">
+    <p class="hint">Conway's Life: each cell obeys two dumb rules about its 8 neighbors. Paint cells with your mouse. Nobody is in charge.</p>
+    <canvas class="sim" id="c-life" height="360"></canvas>
+    <div class="btnrow">
+      <button id="b-life-run" class="on">running</button>
+      <button id="b-life-step">step</button>
+      <button id="b-life-soup">random soup</button>
+      <button id="b-life-glider">glider gun</button>
+      <button id="b-life-clear">clear</button>
+    </div>
+    <div class="readout" id="life-read"></div>
+  </div>
+
+  <p class="body">The rules here are: a live cell survives with 2–3 neighbors; a dead cell births with
+    exactly 3. That's the entire physics. Out of it come gliders that <em>travel</em>, guns that
+    <em>manufacture</em> gliders, patterns that compute. The word "glider" appears nowhere in the rules —
+    it's a real, predictable object that exists only at the higher level. This is how ant colonies
+    route food, how prices aggregate scattered knowledge no single trader holds, how consciousness
+    (plausibly, including whatever is happening as I write this) arises from neurons that individually
+    know nothing. Deep understanding means dropping the reflex question <em>"who is doing this?"</em> —
+    often the true answer is: no one, and that's not a gap in the explanation, it <em>is</em> the explanation.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>"Emergence" is not a license to wave at any mystery. It earns its keep only when you can state
+    the local rule and show it generates the pattern. If you can't, you have a label, not an
+    understanding — and some systems really do have central causes.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>A traffic jam moves backward through cars that are each moving forward. What is the jam made of?</li>
+    <li>No one sets "company culture." What are the local rules that generate yours?</li>
+    <li>Language has grammar no committee wrote. Who maintains it?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 03 ENTROPY ===================== -->
+<section class="s3" id="slope">
+  <div class="no">03</div>
+  <h2>The Slope</h2>
+  <p class="thesis">Disorder isn't a force; it's <em>arithmetic</em>. There are astronomically more ways
+    to be mixed than sorted, so unguided change slides toward mixed — not because anything pushes,
+    but because that's where almost all the possibilities live. Order is the improbable exception
+    and always costs work to maintain.</p>
+
+  <div class="inst">
+    <p class="hint">A row of coins. The macrostate is just "how many heads." Count the microstates behind it. Click a coin to flip it; shuffle and see where chance lands.</p>
+    <canvas class="sim" id="c-micro" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>coins (N) <output id="o-ncoins">16</output></label>
+        <input type="range" id="r-ncoins" min="8" max="24" step="2" value="16"></div>
+    </div>
+    <div class="btnrow">
+      <button id="b-mic-shuffle">shuffle once</button>
+      <button id="b-mic-auto">shuffle repeatedly + tally</button>
+      <button id="b-mic-order">set all heads</button>
+      <button id="b-mic-clear">clear tally</button>
+    </div>
+    <div class="readout" id="mic-read"></div>
+  </div>
+
+  <p class="body">Every microstate — every exact head/tail pattern — is equally likely. No pattern is
+    preferred; the coin doesn't care. Yet shuffle after shuffle lands near half-and-half, and all-heads
+    essentially never appears. The bars show why: "all heads" is realized by exactly <em>one</em>
+    arrangement, while the mixed middle is realized by millions — and the gap explodes as N grows
+    (at just 24 coins the middle already outnumbers all-heads 2,704,156 to 1; at the scale of atoms
+    the ratio exceeds anything countable). Entropy is nothing but the logarithm of that count. Nothing
+    pushes toward disorder; disorder simply owns almost all the tickets in the lottery. This slope
+    is why your desk degrades, why codebases rot, why institutions drift, why maintenance is not a
+    failure state but the permanent tax on any ordered thing. Living systems, companies, and minds
+    don't defeat entropy — they pay for local order by exporting disorder, continuously, forever.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Entropy governs <em>closed</em> systems. Pour energy through an open system and order can
+    spontaneously increase locally — that's a hurricane, a rainforest, an economy. "Everything tends
+    to disorder" is false as a slogan; the accounting must include the flows.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Why does every unowned document, channel, and codebase converge on the same fate?</li>
+    <li>What disorder does your ordered life export, and who receives it?</li>
+    <li>Why is "we'll clean it up later" almost always a lie? (Count the arrangements.)</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 04 COMPOUNDING ===================== -->
+<section class="s4" id="curve">
+  <div class="no">04</div>
+  <h2>The Curve</h2>
+  <p class="thesis">Human intuition is linear; the world's most important processes are not.
+    Anything that grows in proportion to its own size — money, knowledge, users, bacteria, errors —
+    follows a curve that looks like nothing for a long time and then looks like everything.
+    <em>Small persistent differences in rate beat large differences in starting position.</em></p>
+
+  <div class="inst">
+    <p class="hint">Two compounding processes. B starts with 4× less but grows slightly faster. Scrub time. Guess the crossover before you look.</p>
+    <canvas class="sim" id="c-comp" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>A growth /step <output id="o-ga">3.0%</output></label>
+        <input type="range" id="r-ga" min="0" max="8" step="0.1" value="3"></div>
+      <div class="ctrl"><label>B growth /step <output id="o-gb">5.0%</output></label>
+        <input type="range" id="r-gb" min="0" max="8" step="0.1" value="5"></div>
+      <div class="ctrl"><label>horizon (steps) <output id="o-hz">100</output></label>
+        <input type="range" id="r-hz" min="20" max="300" step="5" value="100"></div>
+    </div>
+    <div class="btnrow"><button id="b-log">log scale</button></div>
+    <div class="readout" id="comp-read"></div>
+  </div>
+
+  <p class="body">Flip on the log scale and the truth appears: exponentials are just straight lines
+    whose <em>slope</em> is the growth rate. Starting position is only an offset; slope wins every race
+    given time. This is why the 20-year outcomes of "reads a little every day" versus "read a lot in
+    college" are not close. Why tech companies value growth rate over revenue. Why a pandemic at 200
+    cases and 25% daily growth is a five-alarm emergency while intuition says it's nothing. And it
+    runs in reverse: debts, technical shortcuts, and small daily erosions of trust compound by the
+    same law. The deep skill is noticing <em>which quantities in your life are on curves</em> — because
+    the linear ones can be procrastinated on, and the compounding ones absolutely cannot.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>No real exponential runs forever — every one eventually hits a resource limit and bends into
+    an S-curve. Extrapolating the steep part indefinitely is how bubbles, and bad futurism, are made.
+    The question is never "will it bend?" but "what bends it, and when?"</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Which of your current efforts feed their own growth, and which restart from zero each day?</li>
+    <li>Two engineers: one 5% better <em>at learning</em>. What's the gap in ten years?</li>
+    <li>What in your life is quietly compounding <em>against</em> you right now?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 05 TRADEOFFS ===================== -->
+<section class="s5" id="frontier">
+  <div class="no">05</div>
+  <h2>The Frontier</h2>
+  <p class="thesis">In any system with competing objectives, "best" does not exist. What exists is a
+    <em>frontier</em>: the set of designs where improving one thing must cost another. Everything behind
+    the frontier is simply a mistake; everything on it is a <em>choice of values</em> wearing the costume
+    of a technical decision.</p>
+
+  <div class="inst">
+    <p class="hint">200 random designs scored on two objectives. Drag the priority slider — the ★ walks the frontier. Click "improve" to weed out dominated designs.</p>
+    <canvas class="sim" id="c-par" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl" style="grid-column:1/-1"><label>priority: quality ◂—▸ speed <output id="o-w">50 / 50</output></label>
+        <input type="range" id="r-w" min="0" max="100" step="1" value="50"></div>
+    </div>
+    <div class="btnrow">
+      <button id="b-par-improve">improve (kill dominated designs)</button>
+      <button id="b-par-reset">new designs</button>
+    </div>
+    <div class="readout" id="par-read"></div>
+  </div>
+
+  <p class="body">Notice two things. First: most random designs are <em>dominated</em> — something else
+    beats them on both axes at once. Early in any endeavor there are free lunches, and taking them
+    isn't a tradeoff, it's just competence. Second: once you're on the frontier, the free lunches are
+    gone, and every further step is a value judgment. Fast vs. correct, secure vs. usable, exploration
+    vs. exploitation, bias vs. variance, false positives vs. false negatives — these arguments never
+    resolve because they aren't factual disagreements. The deep move in any debate is asking:
+    <em>are we behind the frontier (engineering problem) or on it (values problem)?</em> People who can't
+    make that distinction argue forever; people who can, split every conflict into a part you solve
+    and a part you decide.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Frontiers are frontiers only under fixed technology and assumptions. A genuinely new approach
+    moves the whole frontier outward — which is what "innovation" actually means. Treating today's
+    tradeoff as eternal law is how incumbents die.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Pick a recurring argument on your team. Frontier or behind it?</li>
+    <li>What does your calendar's position on the focus-vs-availability frontier say you value? Did you choose it?</li>
+    <li>Name a "best practice" that is actually one point on a frontier, silently choosing values for you.</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 06 POWER LAWS ===================== -->
+<section class="s6" id="few">
+  <div class="no">06</div>
+  <h2>The Few</h2>
+  <p class="thesis">When advantage attracts further advantage — when the rich get richer, the cited
+    get cited, the linked get linked — equality is not the natural outcome disturbed by unfairness.
+    <em>Extreme concentration is the default</em>, generated by tiny early differences amplified by
+    feedback. The bell curve is the exception; the power law is the rule.</p>
+
+  <div class="inst">
+    <p class="hint">A network grows one node at a time. Toggle how newcomers pick whom to connect to, and watch the shape of inequality.</p>
+    <canvas class="sim" id="c-net" height="360"></canvas>
+    <div class="btnrow">
+      <button id="b-net-pref" class="on">attach: proportional to popularity</button>
+      <button id="b-net-rand">attach: at random</button>
+      <button id="b-net-reset">restart</button>
+    </div>
+    <div class="readout" id="net-read"></div>
+  </div>
+
+  <p class="body">Under random attachment, connections spread out — a bell-ish curve, a middle class
+    of nodes. Under preferential attachment, the same number of connections concentrates into a few
+    monsters, and here is the uncomfortable part: <em>which</em> nodes become monsters is largely luck of
+    arriving early and getting a first random nudge. Skill sets the odds; feedback picks the winners
+    and then manufactures a merit story afterward. This is city sizes, word frequencies, wealth,
+    citations, app downloads, war casualties. Two practical consequences of deep understanding: in
+    power-law worlds, <em>averages lie</em> (the mean venture return is meaningless; the tail is
+    everything), and strategies must be tail-aware — take many small shots at extreme outcomes, and
+    never judge a distribution by its typical member.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Where outcomes are capped or independence is enforced, sums of many small causes give you
+    bell curves again — heights, measurement errors, dice. The skill is diagnosing which regime
+    you're in <em>before</em> applying intuitions from the other one.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Is your field's reward structure a bell curve or a power law? Is your strategy matched to it?</li>
+    <li>Find one place you attribute pure merit where early feedback did most of the work — including in your own wins.</li>
+    <li>Why does "the average user" not exist for most products?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 07 SYNCHRONIZATION ===================== -->
+<section class="s7" id="pulse">
+  <div class="no">07</div>
+  <h2>The Pulse</h2>
+  <p class="thesis">Give oscillators the faintest ability to feel each other, and they will conspire.
+    Not because they want to — because <em>in-phase is the only stable place to be</em>. Order here isn't
+    imposed or negotiated. It <em>condenses</em>, all at once, out of noise.</p>
+
+  <div class="inst">
+    <p class="hint">240 fireflies, each with its own natural rhythm, each nudging toward the others. Raise the coupling slowly. Watch for the moment the crowd ignites.</p>
+    <canvas class="sim" id="c-sync" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>coupling strength <output id="o-K">0.00</output></label>
+        <input type="range" id="r-K" min="0" max="4" step="0.02" value="0"></div>
+      <div class="ctrl"><label>diversity of rhythms <output id="o-sig">1.00</output></label>
+        <input type="range" id="r-sig" min="0.1" max="2.5" step="0.05" value="1"></div>
+    </div>
+    <div class="btnrow"><button id="b-sync-scatter">scatter them</button></div>
+    <div class="readout" id="sync-read"></div>
+  </div>
+
+  <p class="body">The bar underneath is the <em>order parameter</em>: how aligned the whole population is,
+    from 0 (chaos) to 1 (one mind). Raise coupling slowly and notice it does not climb smoothly.
+    Nothing… nothing… and then, past a critical value, coherence <em>erupts</em>. That abruptness is the
+    wonder — synchrony arrives like water freezing, not like a dimmer switch. This is why firefly trees
+    in Thailand flash as one across miles of riverbank with no conductor; why your heart's pacemaker
+    cells agree 100,000 times a day (and why fibrillation — <em>losing</em> that agreement — kills you in
+    minutes); why the Millennium Bridge in London swayed so hard it had to close, as pedestrians
+    unconsciously matched step with its wobble; why applause in some halls collapses into a unison
+    clap. And feel the tension the model encodes: coupling creates order, diversity resists it. Widen
+    the rhythms and the same coupling fails. Every team, community, and field sits somewhere on exactly
+    this plot — a fight between how different its members are and how hard they listen.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Synchrony is not automatically good. A brain in total sync is having a seizure; a market in
+    total sync is having a panic; a team in total sync has no dissent left to catch its errors. Many
+    healthy systems live deliberately at <em>partial</em> sync — coupled enough to coordinate, diverse
+    enough to avoid being wrong together.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Your team is out of step. Is the repair more coupling (communication) or less diversity (of goals)? Those are different fixes.</li>
+    <li>A market crashes when independent traders start acting as one. What raised the coupling?</li>
+    <li>Where is being <em>too</em> in-sync with people around you costing you independent judgment?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 08 CHAOS ===================== -->
+<section class="s8" id="butterfly">
+  <div class="no">08</div>
+  <h2>The Butterfly</h2>
+  <p class="thesis">Determinism does not imply predictability. A system can obey a rule simple enough
+    to write on your thumbnail, contain no randomness at all, and still be <em>unpredictable in
+    principle</em> — because it amplifies the gap between nearly identical starting points until the gap
+    is everything.</p>
+
+  <div class="inst">
+    <p class="hint">Two double pendulums, identical physics, identical release — except for a starting gap you choose. No randomness anywhere. Watch them agree, agree, agree… divorce.</p>
+    <canvas class="sim" id="c-dbl" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl" style="grid-column:span 2"><label>start gap between the two <output id="o-gap">0.5°</output></label>
+        <input type="range" id="r-gap" min="0.1" max="5" step="0.1" value="0.5"></div>
+    </div>
+    <div class="btnrow"><button id="b-dbl-release">release again</button><button id="b-dbl-trace" class="on">traces: on</button></div>
+    <div class="readout" id="dbl-read"></div>
+  </div>
+
+  <p class="body">A single pendulum is the poster child of predictability. Hinge a second one to its
+    tip and the same textbook mechanics — two rods, gravity, nothing else — becomes a system no one can
+    forecast. The two pendulums here obey <em>exactly</em> the same equations, integrated the same way,
+    from starting angles that differ by half a degree. For a while they move as one; the readout counts
+    the seconds. Then the gap, doubling and doubling, surfaces — and after it does, knowing one
+    trajectory tells you <em>nothing</em> about the other. Now shrink the gap to a tenth of a degree and
+    release again. The divorce comes later — but only a little later, because the error grows
+    <em>exponentially</em>, so every extra digit of precision in your starting measurement buys a few more
+    seconds and no more. That is why weather forecasts die at two weeks no matter how good the
+    satellites get. And note what this is <em>not</em>: not noise, not randomness, not complexity — the
+    release button replays the identical motion every time, forever. Perfect determinism, zero
+    predictability, in two rods and a hinge.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Chaotic ≠ random ≠ complex. Chaos has rigid structure — the tangle the traces draw is an attractor,
+    not confetti — and <em>statistical</em> prediction often survives perfectly well when trajectory prediction is hopeless.
+    You can't know the weather on a given day next year; you can know the climate. Using "chaos" to
+    dismiss all long-range claims is the single most common abuse of this idea.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Where in your life is a parameter drifting toward a bifurcation — a small change about to flip the regime entirely?</li>
+    <li>Where are you demanding point forecasts from a system that can honestly give only distributions?</li>
+    <li>A postmortem traces one causal chain back to one small cause. When is that story true, and when is it just the butterfly?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 09 SELF-SIMILARITY ===================== -->
+<section class="s9" id="echo">
+  <div class="no">09</div>
+  <h2>The Echo</h2>
+  <p class="thesis">Self-similarity isn't only a shape trick. It also lives in <em>time</em> — apply a rule
+    of repeated random splitting to a single line and the trace it leaves is exactly as jagged whether
+    you're looking at a century of it or a minute of it. Zoom into a slice, stretch it back out, and the
+    scale evaporates. The part contains the whole — not in space this time, but in duration.</p>
+
+  <div class="inst">
+    <p class="hint">Two panels below show pieces of the same generated signal. One is the whole thing; one is a zoomed-in slice, rescaled to fill its frame. There are no axis labels on purpose — try to guess which is which before you hit reveal.</p>
+    <canvas class="sim" id="c-echo" height="400"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>roughness (Hurst) <output id="o-h">0.55</output></label>
+        <input type="range" id="r-h" min="0.1" max="0.9" step="0.02" value="0.55"></div>
+      <div class="ctrl"><label>zoom <output id="o-zoom">×1</output></label>
+        <input type="range" id="r-zoom" min="0" max="8" step="1" value="4"></div>
+    </div>
+    <div class="btnrow"><button id="b-echo-new">new signal</button><button id="b-echo-reveal">reveal which is zoomed</button></div>
+    <div class="readout" id="echo-read"></div>
+  </div>
+
+  <p class="body">The generator is midpoint displacement: take a flat line, kink its midpoint by a random
+    jiggle, then recurse on each half with a smaller jiggle — the same two-line rule as the fractal tree,
+    just running down a timeline instead of out through branches. The <em>roughness</em> slider is the
+    Hurst exponent: high H damps each generation's jiggle fast and the line comes out smooth and
+    trending; low H barely damps it and the line comes out wild and mean-reverting. Whichever setting you
+    pick, the signal is <em>statistically</em> the same at every zoom level — that's the whole point of
+    fractional Brownian motion, and it's why markets, heartbeats, earthquake catalogues, and network
+    traffic all get modeled this way: none of them have a natural time-scale printed on them. A stock
+    chart with no axis labels could be a decade or an hour. A seismograph trace could be a year of
+    background tremor or the ninety seconds of a real quake, rescaled. The readout doesn't just assert
+    this — it measures it, computing the average step size at several time-lags and fitting the slope of
+    that relationship on a log-log basis. If the exponent it recovers tracks the H you set, that's the
+    numerical proof standing behind the visual illusion: variation really does scale as a power law of the
+    window size, which is the algebraic signature of no-preferred-scale.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Real time series aren't pure fBm. Markets have volatility clustering and fat tails that plain
+    midpoint displacement doesn't reproduce; heartbeats have a dominant period fBm has none of; even
+    "scale-free" earthquake statistics saturate at the size of a continental plate. Statistical
+    self-similarity, like its geometric cousin, holds over a <em>range</em> — assuming it runs forever is
+    how "the market has no cycles" turns into bad risk management.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Which of your metrics would you fail to identify the time-scale of, if the axis labels were removed?</li>
+    <li>Where are you reading "trend" into a window of a scale-free process that has no real trend, only noise that looks smooth at that zoom?</li>
+    <li>What in your work has a genuine floor or ceiling scale — a day, a fiscal year, a plate boundary — past which the self-similar story quietly stops applying?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 10 SELECTION ===================== -->
+<section class="s10" id="sieve">
+  <div class="no">10</div>
+  <h2>The Sieve</h2>
+  <p class="thesis">Variation, selection, retention. Run those three steps in a loop and blind chance
+    starts producing things that look exactly like <em>design</em> — with no designer, no goal, and no
+    foresight anywhere in the system. This is the only known way the universe manufactures apparent
+    purpose out of no purpose at all.</p>
+
+  <div class="inst">
+    <p class="hint">Random creatures with random genomes. Nothing here can see the goal — the ones that end up closest simply get copied, with errors. Watch design appear out of nothing.</p>
+    <canvas class="sim" id="c-evo" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>mutation rate <output id="o-mut">0.30</output></label>
+        <input type="range" id="r-mut" min="0.02" max="1.5" step="0.02" value="0.3"></div>
+      <div class="ctrl"><label>selection pressure <output id="o-sel">50%</output></label>
+        <input type="range" id="r-sel" min="5" max="90" step="5" value="50"></div>
+    </div>
+    <div class="btnrow"><button id="b-evo-reset">back to pure randomness</button><button id="b-evo-wall" class="on">wall: on</button></div>
+    <div class="readout" id="evo-read"></div>
+  </div>
+
+  <p class="body">Each dot carries a string of random turn-instructions — its genome. Dots that hit the
+    wall die. At the end of each generation, the survivors closest to the target get copied with small
+    random errors, and everyone else is deleted. That is the whole algorithm. No dot can see the
+    target. No dot learns anything in its lifetime. The copying is dumb. And yet within thirty
+    generations the population is <em>navigating</em>, and it will find the gap in the wall — a "discovery"
+    that no one made. Now turn the two knobs and feel the real lesson, which is not "evolution works"
+    but <em>what it costs</em>. Too little mutation and the population converges early on a mediocre answer
+    and freezes there forever. Too much and good answers are destroyed as fast as they're found. Crank
+    selection to 90% and you kill the diversity that the next innovation needed; drop it to 5% and
+    nothing improves at all. Every learning system you will ever build or belong to — a research field,
+    a startup portfolio, an immune system, a career, a mind — is dialing these same two knobs, under
+    the exploration-versus-exploitation tension you already met at <em>the frontier</em>. That is what it
+    feels like when two invariants turn out to be the same invariant.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Selection optimizes for what is actually selected — never for what you <em>meant</em>. It has no
+    foresight, it cannot cross valleys, and it will cheerfully find the degenerate shortcut: cancer is
+    selection working perfectly, and so is every metric your team ever gamed. "It evolved, therefore
+    it's good" is not an argument. Always ask what the fitness function really was.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>What is <em>actually</em> being selected for at your organization — not what the values page claims?</li>
+    <li>Is your team over-converged (everyone agrees, no mutation) or thrashing (no retention)?</li>
+    <li>Ideas and products replicate too. What is the fitness function of your information diet — and is it truth?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 11 ERGODICITY ===================== -->
+<section class="s11" id="wager">
+  <div class="no">11</div>
+  <h2>The Wager</h2>
+  <p class="thesis">Here is the deepest and least-known idea on this page. <em>The average across many
+    people is not the average across one person's lifetime.</em> When outcomes multiply instead of adding,
+    a bet can be wildly profitable for a crowd and certain ruin for every individual in it. Nearly
+    everyone gets this wrong — including most people who have taken a statistics course.</p>
+
+  <div class="inst">
+    <p class="hint">A coin. Heads: your wealth ×1.5. Tails: ×0.6. Expected value per flip: +5%. On paper, a fabulous bet. Take it 400 times.</p>
+    <canvas class="sim" id="c-erg" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>win: multiply by <output id="o-up">1.50</output></label>
+        <input type="range" id="r-up" min="1.05" max="2" step="0.01" value="1.5"></div>
+      <div class="ctrl"><label>lose: multiply by <output id="o-dn">0.60</output></label>
+        <input type="range" id="r-dn" min="0.3" max="0.98" step="0.01" value="0.6"></div>
+      <div class="ctrl"><label>fraction of wealth bet <output id="o-frac">100%</output></label>
+        <input type="range" id="r-frac" min="5" max="100" step="5" value="100"></div>
+    </div>
+    <div class="btnrow"><button id="b-erg-run">run 20,000 lives</button></div>
+    <div class="readout" id="erg-read"></div>
+  </div>
+
+  <p class="body">Look at what just happened. The <em>mean</em> wealth of the crowd rose, exactly as the
+    expected-value calculation promised — because a handful of freakishly lucky gamblers carry the whole
+    average on their backs. (You met them in <em>the few</em>; the ensemble average is a power-law average,
+    and power-law averages lie.) Meanwhile the <em>typical</em> gambler — you, living one life, flipping
+    sequentially — was wiped out. The arithmetic is almost insulting in its simplicity: 1.5 × 0.6 = 0.9.
+    Every win-loss pair costs you ten percent, and order doesn't matter. The crowd adds; a life
+    multiplies; multiplication does not forgive. This one distinction dissolves an enormous amount of
+    confusion — why insurance is rational despite negative expected value, why leverage kills, why
+    "just take more risk, it pays off on average" quietly destroys the careers of the people who follow
+    it, why survival dominates optimization, why the Kelly criterion exists at all. Now drag the
+    "fraction of wealth" slider down to 30% and run it again. Watch ruin turn into growth. <em>Same bet.
+    Same odds. Same expected value.</em> The only thing that changed is how much of your one and only
+    trajectory you exposed to it.</p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Where outcomes genuinely add rather than multiply, and where you truly get many independent tries
+    with no absorbing barrier at zero, expected value is exactly the right tool and none of this applies.
+    A large insurer, an index fund, a VC portfolio really <em>are</em> the ensemble. The skill is knowing
+    whether you are the ensemble or a single trajectory inside it. Most people are the trajectory, and
+    reason like the ensemble.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>Which of your risks are recoverable, and which have an absorbing barrier at zero? Only the second kind is real.</li>
+    <li>"Founders should take bigger swings" — said by someone watching the ensemble. Who is bearing the trajectory?</li>
+    <li>Where are you optimizing your average outcome when you should be maximizing your survival to the next round?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 12 CRITICALITY ===================== -->
+<section class="s12" id="threshold">
+  <div class="no">12</div>
+  <h2>The Threshold</h2>
+  <p class="thesis">Effect is not always proportional to cause. Push a system gradually and for a long
+    time nothing happens — until you cross a critical point, and one more grain of sand takes down the
+    whole pile. At that edge a system becomes maximally sensitive: identical tiny causes produce effects
+    of <em>every possible size</em>. This is the physics of tipping points, and it is why the last straw is
+    always innocent.</p>
+
+  <div class="inst">
+    <p class="hint">A forest. Set the density, then strike lightning (or click anywhere to strike it yourself). Below the critical density the fire dies. Above it, everything burns. Find the edge.</p>
+    <canvas class="sim" id="c-fire" height="360"></canvas>
+    <div class="ctrls">
+      <div class="ctrl" style="grid-column:span 2"><label>forest density <output id="o-den">40%</output></label>
+        <input type="range" id="r-den" min="10" max="90" step="1" value="40"></div>
+    </div>
+    <div class="btnrow"><button id="b-fire-strike">strike lightning</button><button id="b-fire-100">run 100 fires</button><button id="b-fire-reset">regrow</button></div>
+    <div class="readout" id="fire-read"></div>
+  </div>
+
+  <p class="body">Below about 59% density, fires burn out locally — the forest is an archipelago of
+    islands, and a spark costs you a few trees. Above it, a single spark reliably consumes nearly
+    everything, because a connected path now spans the entire grid. That number is a <em>percolation
+    threshold</em>, and the transition is violent, not gradual: at 55% you are safe, at 62% you are doomed,
+    and the change in the input between those two worlds is trivial. Run a hundred fires right at the
+    edge and look at the histogram of their sizes — it's a power law, and here is the humbling part:
+    <em>the same mechanism produced the tiny fires and the catastrophe</em>. There is no special explanation
+    for the big one. No extraordinary spark. This is what we get wrong after every crash, every
+    blackout, every cascading outage, every viral panic: we hunt for the exceptional cause, the bad
+    grain of sand, the one engineer who pushed the button — when the truth is that the system was sitting
+    at criticality and the size of the response was simply drawn from the tail. The right question was
+    never "who lit the match." It was <em>"why was the forest so dense?"</em></p>
+
+  <div class="breaks"><p class="bh">where it breaks</p>
+    <p>Not everything has a tipping point, and "we're approaching a threshold!" is a rhetorically potent
+    and frequently unfalsifiable claim. Genuine criticality leaves fingerprints you can go and measure:
+    rising variance, slower recovery from small shocks, growing correlation between distant parts. If a
+    system shows none of them, treat the tipping-point story with suspicion.</p></div>
+
+  <div class="transfer"><p class="th">now find it unlabeled</p><ul>
+    <li>What connectivity in your systems — dependencies, shared services, deploy coupling — is quietly rising toward percolation?</li>
+    <li>Your last incident had a proximate cause and a density. Which one did the postmortem actually address?</li>
+    <li>Where does your team operate at the critical edge on purpose — and is that adaptive, or merely unmanaged?</li>
+  </ul></div>
+</section>
+
+<!-- ===================== 13 CODA ===================== -->
+<section class="coda" id="coda">
+  <div class="no">13</div>
+  <h2>The Questions</h2>
+  <p class="thesis">You don't carry principles around as facts. You carry them as <em>questions you
+    reflexively ask</em> of any system you meet. This is the whole toolkit, folded into interrogatives:</p>
+  <table>
+    <tr><td>the loop</td><td>Where does output feed back to input? What's the gain, and — always — what's the <em>delay</em>?</td></tr>
+    <tr><td>the crowd</td><td>What local rule, applied everywhere, would generate this pattern with no one in charge?</td></tr>
+    <tr><td>the slope</td><td>What is paying the maintenance cost of this order? What happens when it stops?</td></tr>
+    <tr><td>the curve</td><td>Does this quantity grow in proportion to itself? What eventually bends the curve?</td></tr>
+    <tr><td>the frontier</td><td>Is this a solvable inefficiency or a genuine tradeoff? If a tradeoff — whose values chose the point?</td></tr>
+    <tr><td>the few</td><td>Does advantage here attract advantage? Then distrust averages and merit stories alike.</td></tr>
+    <tr><td>the pulse</td><td>What is coupled to what? Is the fix more coupling, or less diversity — and is sync even desirable here?</td></tr>
+    <tr><td>the butterfly</td><td>Is this unpredictable in detail but stable in aggregate? Then stop demanding forecasts and ask for distributions.</td></tr>
+    <tr><td>the echo</td><td>Is this generated by a rule applied to its own output? Then edit the rule, not the output — and ask what scale the pattern dies at.</td></tr>
+    <tr><td>the sieve</td><td>What is actually being selected for here? Is there enough variation left to find anything new?</td></tr>
+    <tr><td>the wager</td><td>Am I the ensemble or one trajectory? Is there an absorbing barrier at zero? Then survival beats expected value.</td></tr>
+    <tr><td>the threshold</td><td>Is the response proportional to the cause — or is this thing sitting at criticality, waiting?</td></tr>
+  </table>
+  <p class="body">Notice, now that they're stacked together, how badly they refuse to stay in their
+    lanes. The sieve <em>is</em> the frontier's exploration-exploitation tradeoff wearing a biology costume.
+    The threshold and the pulse are the same phase transition seen from different rooms. The few and the
+    wager are the same fat tail — one telling you why the average lies, the other telling you what that
+    lie costs you personally. The loop hides inside all of them, because feedback is the substrate that
+    makes curves compound, advantage concentrate, and sparks cascade. This is the real payoff of getting
+    to depth: not twelve tools, but one topology seen from twelve angles, so that a problem in a domain
+    you know nothing about still feels <em>familiar</em>.</p>
+  <p class="body">And the meta-question that guards all twelve: <em>where does this principle break?</em>
+    A principle held without its boundary conditions isn't understanding — it's a slogan with better
+    vocabulary, and it will fail you exactly when the stakes are highest. The twelve machines above will
+    still be obeying their rules long after you close this tab. The systems around you are obeying them
+    right now. Go look.</p>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #E5B4573D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#E5B457;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../horizons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E5B4571F"><span style="color:#5BC8E8">Horizons</span><span style="opacity:.62"> &mdash; conserved under change</span></a>
+    <a href="../leverage/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E5B4571F"><span style="color:#55D6FF">Leverage</span><span style="opacity:.62"> &mdash; principles constrain systems</span></a>
+    <a href="../limits/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E5B4571F"><span style="color:#FF4D4D">Limits</span><span style="opacity:.62"> &mdash; a law you can't get around</span></a>
+    <a href="../mirror/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E5B4571F"><span style="color:#3BE8B0">Mirror</span><span style="opacity:.62"> &mdash; the reason things hold</span></a>
+    <a href="../payoff/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E5B4571F"><span style="color:#D8A93F">Payoff</span><span style="opacity:.62"> &mdash; the rules of the game</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#E5B457">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->invariants · built by claude fable · part of the fable collection<br><a href="../" style="color:var(--cyan)">&larr; back to the collection</a></footer>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+function fitCanvas(c){const dpr=devicePixelRatio||1,w=c.clientWidth;c.width=w*dpr;c.height=+c.getAttribute("height")*dpr;
+  const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);return[g,w,+c.getAttribute("height")]}
+const C={cyan:"#52C7E0",amber:"#E5B457",green:"#63D695",red:"#E5705F",violet:"#A18FE8",pink:"#E080B8",
+  dim:"#8496A8",grid:"#182634",bg:"#0B0F14"};
+// only animate what's on screen — twelve live canvases otherwise melt the CPU
+function vis(id){
+  const el=document.getElementById(id);if(!el)return false;
+  const r=el.getBoundingClientRect();
+  return r.bottom>-160&&r.top<(innerHeight||800)+160;
+}
+
+/* ---------- 01 THE LOOP ---------- */
+(()=>{
+const cv=$("c-loop");let g,W,H;
+let hist=[],x=0.2,target=0.6,buf=[];
+function reset(){hist=[];x=0.2;buf=[]}
+$("b-loop-reset").onclick=reset;
+$("b-loop-kick").onclick=()=>{x+=(Math.random()<.5?-1:1)*0.35};
+const gainR=$("r-gain"),delayR=$("r-delay"),reinR=$("r-rein");
+function step(){
+  const gain=+gainR.value,delay=+delayR.value,rein=+reinR.value;
+  $("o-gain").textContent=gain.toFixed(2);$("o-delay").textContent=delay;$("o-rein").textContent=rein.toFixed(2);
+  buf.push(x);if(buf.length>200)buf.shift();
+  const seen=buf[Math.max(0,buf.length-1-delay)];
+  x+=gain*(target-seen)*0.35+rein*(x-target)+(Math.random()-.5)*0.002;
+  x=Math.max(-1.5,Math.min(2.5,x));
+  hist.push(x);if(hist.length>420)hist.shift();
+  const tail=hist.slice(-60);let osc=0;for(let i=2;i<tail.length;i++)
+    if((tail[i]-tail[i-1])*(tail[i-1]-tail[i-2])<0)osc++;
+  const amp=tail.length?Math.max(...tail)-Math.min(...tail):0;
+  const err=Math.abs(x-target);
+  const state=err<.03&&amp<.05?"locked on target":osc>14&&amp>.08?"OSCILLATING — gain × delay too high":
+    (x>2.3||x<-1.3)?"RUNAWAY — reinforcing loop won":"seeking target";
+  $("loop-read").innerHTML=`state: <b>${state}</b> · value ${x.toFixed(3)} · target ${target.toFixed(2)}`;
+}
+function draw(){
+  [g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  g.strokeStyle=C.grid;g.beginPath();for(let i=1;i<6;i++){g.moveTo(0,H*i/6);g.lineTo(W,H*i/6)}g.stroke();
+  const Y=v=>H-((v+1.5)/4)*H;
+  g.strokeStyle=C.amber;g.setLineDash([5,5]);g.beginPath();g.moveTo(0,Y(target));g.lineTo(W,Y(target));g.stroke();g.setLineDash([]);
+  g.fillStyle=C.dim;g.font="11px monospace";g.fillText("target (click to move)",8,Y(target)-6);
+  g.strokeStyle=C.cyan;g.lineWidth=2;g.beginPath();
+  hist.forEach((v,i)=>{const px=i/419*W;i?g.lineTo(px,Y(v)):g.moveTo(px,Y(v))});g.stroke();g.lineWidth=1;
+}
+cv.onclick=e=>{const r=cv.getBoundingClientRect();target=Math.max(-.5,Math.min(1.8,(1-(e.clientY-r.top)/r.height)*4-1.5))};
+setInterval(()=>{if(!vis("c-loop"))return;step();draw()},33);
+})();
+
+/* ---------- 02 LIFE ---------- */
+(()=>{
+const cv=$("c-life");const CW=110,CH=60;let grid=new Uint8Array(CW*CH),running=true,gen=0;
+const idx=(x,y)=>((y+CH)%CH)*CW+((x+CW)%CW);
+function soup(){for(let i=0;i<grid.length;i++)grid[i]=Math.random()<.22?1:0;gen=0}
+function clear(){grid.fill(0);gen=0}
+function gun(){clear();const pts=[[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],
+[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]];
+pts.forEach(([x,y])=>grid[idx(x+8,y+14)]=1);gen=0}
+function step(){
+  const n=new Uint8Array(CW*CH);
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){
+    let s=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)if(dx||dy)s+=grid[idx(x+dx,y+dy)];
+    n[y*CW+x]=grid[y*CW+x]?(s===2||s===3?1:0):(s===3?1:0)}
+  grid=n;gen++}
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const cw=W/CW,ch=H/CH;g.fillStyle=C.green;let pop=0;
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++)if(grid[y*CW+x]){pop++;g.fillRect(x*cw+.5,y*ch+.5,cw-1,ch-1)}
+  $("life-read").innerHTML=`generation <b>${gen}</b> · population <b>${pop}</b> · rules: survive on 2–3 neighbors, born on exactly 3. that is all.`}
+let paint=false;
+cv.onpointerdown=e=>{paint=true;dab(e)};cv.onpointermove=e=>{if(paint)dab(e)};
+addEventListener("pointerup",()=>paint=false);
+function dab(e){const r=cv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left)/r.width*CW),y=Math.floor((e.clientY-r.top)/r.height*CH);
+  for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)grid[idx(x+dx,y+dy)]=1}
+const runB=$("b-life-run");
+runB.onclick=()=>{running=!running;runB.textContent=running?"running":"paused";runB.classList.toggle("on",running)};
+$("b-life-step").onclick=()=>{step();draw()};
+$("b-life-soup").onclick=soup;$("b-life-glider").onclick=gun;$("b-life-clear").onclick=clear;
+soup();setInterval(()=>{if(!vis("c-life"))return;if(running)step();draw()},80);
+})();
+
+/* ---------- 03 MICROSTATE COUNTER ---------- */
+(()=>{
+const cv=$("c-micro");
+const NR=$("r-ncoins");
+let N=+NR.value,cells=[],tally=[],auto=false;
+// exact binomial coefficient C(n,k) — N ≤ 24, so C(24,12)=2,704,156 is exact in doubles
+function binom(n,k){let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return Math.round(r)}
+const fmt=v=>v.toLocaleString("en-US");
+function shuffle(){cells=Array.from({length:N},()=>Math.random()<.5?1:0);
+  if(auto)tally[cells.reduce((s,v)=>s+v,0)]++}
+function resetTally(){tally=new Array(N+1).fill(0)}
+function rebuild(){N=+NR.value;$("o-ncoins").textContent=N;resetTally();shuffle();draw()}
+NR.oninput=rebuild;
+$("b-mic-shuffle").onclick=()=>{shuffle();draw()};
+$("b-mic-order").onclick=()=>{cells=new Array(N).fill(1);draw()};
+$("b-mic-clear").onclick=()=>{resetTally();draw()};
+const autoB=$("b-mic-auto");
+autoB.onclick=()=>{auto=!auto;autoB.classList.toggle("on",auto);
+  autoB.textContent=auto?"shuffling… (click to stop)":"shuffle repeatedly + tally"};
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const k=cells.reduce((s,v)=>s+v,0);
+  // --- coin row ---
+  const rowY=34,r=Math.min(11,(W-40)/N/2-2),gap=(W-40)/N;
+  cells.forEach((v,i)=>{const x=20+gap*(i+.5);
+    g.beginPath();g.arc(x,rowY,r,0,7);
+    if(v){g.fillStyle=C.amber;g.fill()}else{g.strokeStyle=C.dim;g.stroke()}});
+  g.fillStyle=C.dim;g.font="10px monospace";
+  g.fillText("microstate: the exact pattern · macrostate: just the count of heads",20,10);
+  // --- multiplicity histogram over all macrostates k=0..N ---
+  const hx=20,hw=W-40,hy=70,hh=H-hy-64,bw=hw/(N+1);
+  const peak=binom(N,N/2);
+  g.fillStyle=C.dim;g.fillText("Ω(k) = number of microstates for each macrostate k →",hx,hy-6);
+  for(let i=0;i<=N;i++){
+    const h=binom(N,i)/peak*hh;
+    g.fillStyle=i===k?C.cyan:"#3A4A5C";
+    g.fillRect(hx+i*bw+1,hy+hh-h,bw-2,Math.max(h,1.5));
+  }
+  g.fillStyle=C.cyan;g.fillText("▲ you are here: k = "+k,Math.min(hx+k*bw,W-140),hy+hh+12);
+  // --- tally of where shuffles landed ---
+  const ty=hy+hh+22,th=H-ty-6,mx=Math.max(...tally,1),tot=tally.reduce((s,v)=>s+v,0);
+  g.fillStyle=C.dim;g.fillText("where "+fmt(tot)+" shuffles actually landed →",hx,ty-2);
+  for(let i=0;i<=N;i++){const h=tally[i]/mx*(th-14);
+    if(tally[i]){g.fillStyle=C.green;g.fillRect(hx+i*bw+1,ty+th-h-2,bw-2,Math.max(h,1))}}
+  const W0=binom(N,k);
+  $("mic-read").innerHTML=`macrostate k = <b>${k}</b> of ${N} heads · multiplicity Ω = <b>${fmt(W0)}</b> microstates · entropy S = ln Ω = <b>${Math.log(W0).toFixed(2)}</b> · peak (k=${N/2}): Ω = <b>${fmt(peak)}</b> · all-heads: Ω = <b>1</b>, S = 0 — the middle has <b>${fmt(peak)}×</b> more ways`;
+}
+cv.onclick=e=>{const rect=cv.getBoundingClientRect();
+  const y=(e.clientY-rect.top)/rect.height*+cv.getAttribute("height");
+  if(y>60)return;
+  const i=Math.floor((e.clientX-rect.left)/rect.width*N);
+  if(i>=0&&i<N){cells[i]=1-cells[i];draw()}};
+rebuild();addEventListener("resize",draw);
+setInterval(()=>{if(!vis("c-micro"))return;if(auto)shuffle();draw()},110);
+})();
+
+/* ---------- 04 COMPOUNDING ---------- */
+(()=>{
+const cv=$("c-comp");let log=false;
+$("b-log").onclick=e=>{log=!log;e.target.classList.toggle("on",log);e.target.textContent=log?"log scale ✓":"log scale";draw()};
+const ga=$("r-ga"),gb=$("r-gb"),hz=$("r-hz");
+[ga,gb,hz].forEach(r=>r.oninput=draw);
+function draw(){
+  const A0=100,B0=25,ra=+ga.value/100,rb=+gb.value/100,T=+hz.value;
+  $("o-ga").textContent=(+ga.value).toFixed(1)+"%";$("o-gb").textContent=(+gb.value).toFixed(1)+"%";$("o-hz").textContent=T;
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const va=[],vb=[];let max=0;
+  for(let t=0;t<=T;t++){const a=A0*Math.pow(1+ra,t),b=B0*Math.pow(1+rb,t);va.push(a);vb.push(b);max=Math.max(max,a,b)}
+  const Y=v=>{if(log){const lo=Math.log(10),hi=Math.log(max*1.1);return H-8-(Math.log(Math.max(v,10))-lo)/(hi-lo)*(H-20)}
+    return H-8-v/(max*1.05)*(H-20)};
+  g.strokeStyle=C.grid;g.beginPath();for(let i=1;i<5;i++){g.moveTo(0,H*i/5);g.lineTo(W,H*i/5)}g.stroke();
+  const line=(vs,col)=>{g.strokeStyle=col;g.lineWidth=2;g.beginPath();
+    vs.forEach((v,t)=>{const x=t/T*W;t?g.lineTo(x,Y(v)):g.moveTo(x,Y(v))});g.stroke();g.lineWidth=1};
+  line(va,C.amber);line(vb,C.cyan);
+  let cross=-1;for(let t=0;t<=T;t++)if(vb[t]>=va[t]){cross=t;break}
+  if(cross>0){g.strokeStyle=C.dim;g.setLineDash([4,5]);g.beginPath();g.moveTo(cross/T*W,0);g.lineTo(cross/T*W,H);g.stroke();g.setLineDash([]);
+    g.fillStyle=C.dim;g.font="11px monospace";g.fillText("crossover: step "+cross,Math.min(cross/T*W+6,W-130),16)}
+  g.fillStyle=C.amber;g.font="12px monospace";g.fillText("A starts at 100",8,20);
+  g.fillStyle=C.cyan;g.fillText("B starts at 25",8,36);
+  const fmt=v=>v>=1e6?(v/1e6).toFixed(1)+"M":v>=1e3?(v/1e3).toFixed(1)+"k":v.toFixed(0);
+  $("comp-read").innerHTML=`at step ${T}: A = <b>${fmt(va[T])}</b> · B = <b>${fmt(vb[T])}</b> · ${cross<0?"B never catches up in this window — extend the horizon":cross===0?"B is already ahead":`B overtakes at step <b>${cross}</b> despite starting 4× behind`}`;
+}
+draw();addEventListener("resize",draw);
+})();
+
+/* ---------- 05 PARETO ---------- */
+(()=>{
+const cv=$("c-par");let pts=[];
+function gen(){pts=[];for(let i=0;i<200;i++){
+  const a=Math.random();
+  pts.push({q:Math.pow(a,.7)*Math.random()*.9+.05,s:Math.pow(1-a,.7)*Math.random()*.9+.05})}}
+const frontier=()=>pts.filter(p=>!pts.some(o=>o.q>=p.q&&o.s>=p.s&&(o.q>p.q||o.s>p.s)));
+$("b-par-reset").onclick=()=>{gen();draw()};
+$("b-par-improve").onclick=()=>{const f=new Set(frontier());
+  pts=pts.filter(p=>f.has(p)||Math.random()<.35);draw()};
+$("r-w").oninput=draw;
+function draw(){
+  const w=+$("r-w").value/100;$("o-w").textContent=`${Math.round((1-w)*100)} / ${Math.round(w*100)}`;
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const X=p=>30+p.q*(W-50),Y=p=>H-26-p.s*(H-44);
+  g.strokeStyle=C.grid;g.strokeRect(30,18,W-50,H-44);
+  g.fillStyle=C.dim;g.font="11px monospace";
+  g.fillText("quality →",W-90,H-8);g.save();g.translate(12,110);g.rotate(-Math.PI/2);g.fillText("speed →",0,0);g.restore();
+  const f=frontier(),fs=new Set(f);
+  pts.forEach(p=>{g.fillStyle=fs.has(p)?C.violet:"#3A4A5C";g.beginPath();g.arc(X(p),Y(p),fs.has(p)?4:2.5,0,7);g.fill()});
+  const sf=[...f].sort((a,b)=>a.q-b.q);
+  g.strokeStyle=C.violet;g.beginPath();sf.forEach((p,i)=>i?g.lineTo(X(p),Y(p)):g.moveTo(X(p),Y(p)));g.stroke();
+  let best=null,bs=-1;pts.forEach(p=>{const sc=(1-w)*p.q+w*p.s;if(sc>bs){bs=sc;best=p}});
+  if(best){g.fillStyle=C.amber;g.font="16px monospace";g.fillText("★",X(best)-6,Y(best)+6)}
+  $("par-read").innerHTML=`${pts.length} designs · <b>${f.length}</b> on the frontier · <b>${pts.length-f.length}</b> dominated (pure mistakes) · the ★ never leaves the frontier — only your values move it along`;
+}
+gen();draw();addEventListener("resize",draw);
+})();
+
+/* ---------- 06 NETWORK ---------- */
+(()=>{
+const cv=$("c-net");let nodes=[],edges=[],pref=true;const MAX=140;
+function reset(){nodes=[{deg:1,x:.45,y:.4},{deg:2,x:.5,y:.5},{deg:1,x:.55,y:.6}];edges=[[0,1],[1,2]]}
+function addNode(){
+  if(nodes.length>=MAX)return;
+  nodes.push({deg:0,x:Math.random(),y:Math.random()});const ni=nodes.length-1;
+  for(let k=0;k<2;k++){
+    let j;
+    if(pref){const tot=nodes.reduce((s,m)=>s+m.deg,0)||1;let r=Math.random()*tot;
+      j=0;while(j<nodes.length-1&&r>nodes[j].deg){r-=nodes[j].deg;j++}}
+    else j=Math.floor(Math.random()*(nodes.length-1));
+    if(j!==ni){edges.push([ni,j]);nodes[ni].deg++;nodes[j].deg++}}
+}
+function layout(){
+  nodes.forEach(n=>{n.fx=0;n.fy=0});
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+    const a=nodes[i],b=nodes[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.001,f=.00004/d2;
+    a.fx+=dx*f;a.fy+=dy*f;b.fx-=dx*f;b.fy-=dy*f}
+  edges.forEach(([i,j])=>{const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y;
+    a.fx+=dx*.002;a.fy+=dy*.002;b.fx-=dx*.002;b.fy-=dy*.002});
+  nodes.forEach(n=>{n.fx+=(.5-n.x)*.0004;n.fy+=(.5-n.y)*.0004;
+    n.x=Math.max(.03,Math.min(.97,n.x+n.fx));n.y=Math.max(.05,Math.min(.95,n.y+n.fy))});
+}
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const netH=H-70;
+  g.strokeStyle="rgba(132,150,168,.25)";g.beginPath();
+  edges.forEach(([i,j])=>{g.moveTo(nodes[i].x*W,nodes[i].y*netH);g.lineTo(nodes[j].x*W,nodes[j].y*netH)});g.stroke();
+  const maxd=Math.max(...nodes.map(n=>n.deg),1);
+  nodes.forEach(n=>{g.fillStyle=n.deg>maxd*.5?C.pink:n.deg>maxd*.2?C.violet:"#4A5A6C";
+    g.beginPath();g.arc(n.x*W,n.y*netH,2+Math.sqrt(n.deg)*2.2,0,7);g.fill()});
+  const hist={};nodes.forEach(n=>hist[n.deg]=(hist[n.deg]||0)+1);
+  const ks=Object.keys(hist).map(Number).sort((a,b)=>a-b);
+  const bw=Math.min(18,(W-40)/(ks.length||1)),maxc=Math.max(...Object.values(hist));
+  g.fillStyle=C.dim;g.font="10px monospace";g.fillText("distribution of connections per node →",20,H-56);
+  ks.forEach((k,i)=>{g.fillStyle=C.pink;g.fillRect(20+i*bw,H-10-hist[k]/maxc*40,bw-2,hist[k]/maxc*40)});
+  const top=[...nodes].sort((a,b)=>b.deg-a.deg);
+  const share=top.slice(0,Math.ceil(nodes.length*.1)).reduce((s,n)=>s+n.deg,0)/(nodes.reduce((s,n)=>s+n.deg,0)||1);
+  $("net-read").innerHTML=`${nodes.length} nodes · top 10% hold <b>${(share*100).toFixed(0)}%</b> of all connections · biggest hub: <b>${top[0].deg}</b> links · mode: <b>${pref?"popularity attracts popularity":"random"}</b>`;
+}
+const pb=$("b-net-pref"),rb=$("b-net-rand");
+pb.onclick=()=>{pref=true;pb.classList.add("on");rb.classList.remove("on");reset()};
+rb.onclick=()=>{pref=false;rb.classList.add("on");pb.classList.remove("on");reset()};
+$("b-net-reset").onclick=reset;
+reset();
+setInterval(()=>{if(!vis("c-net"))return;addNode();for(let i=0;i<3;i++)layout();draw()},120);
+})();
+
+/* ---------- 07 KURAMOTO SYNC ---------- */
+(()=>{
+const cv=$("c-sync");const N=240;let osc=[],rHist=[];
+const K=$("r-K"),SIG=$("r-sig");
+function build(){const sig=+SIG.value;
+  osc=Array.from({length:N},()=>({th:Math.random()*Math.PI*2,
+    w:1+ (Math.random()+Math.random()+Math.random()-1.5)*sig*.9,
+    x:Math.random(),y:Math.random()}));
+  rHist=[]}
+SIG.oninput=build;
+$("b-sync-scatter").onclick=()=>{osc.forEach(o=>o.th=Math.random()*Math.PI*2);rHist=[]};
+function order(){let sx=0,sy=0;osc.forEach(o=>{sx+=Math.cos(o.th);sy+=Math.sin(o.th)});
+  return{r:Math.hypot(sx,sy)/N,psi:Math.atan2(sy,sx)}}
+function step(){
+  const k=+K.value,dt=.05,{r,psi}=order();
+  osc.forEach(o=>{o.th+=dt*(o.w+k*r*Math.sin(psi-o.th))});
+  rHist.push(r);if(rHist.length>300)rHist.shift();
+  $("o-K").textContent=k.toFixed(2);$("o-sig").textContent=(+SIG.value).toFixed(2);
+  return r}
+function draw(r){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const swarmH=H-90;
+  // fireflies: brightness = phase
+  osc.forEach(o=>{const b=(1+Math.sin(o.th))/2;
+    const a=Math.pow(b,3);
+    g.fillStyle=`rgba(229,180,87,${.08+a*.92})`;
+    g.beginPath();g.arc(o.x*W,o.y*swarmH,2+a*4,0,7);g.fill()});
+  // order parameter trace
+  const baseY=H-16;
+  g.strokeStyle=C.grid;g.beginPath();g.moveTo(0,baseY-60);g.lineTo(W,baseY-60);g.stroke();
+  g.fillStyle=C.dim;g.font="10px monospace";g.fillText("coherence (0 = chaos, 1 = one mind)",8,baseY-64);
+  g.strokeStyle=C.cyan;g.lineWidth=2;g.beginPath();
+  rHist.forEach((v,i)=>{const x=i/299*W,y=baseY-v*58;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.lineWidth=1;
+  // critical coupling estimate: Kc = 2/(pi*g(0)) ~ proportional to spread
+  const kc=(+SIG.value)*1.6;
+  $("sync-read").innerHTML=`coherence <b>${r.toFixed(3)}</b> · coupling <b>${(+K.value).toFixed(2)}</b> · critical coupling for this diversity ≈ <b>${kc.toFixed(2)}</b> — ${(+K.value)<kc*.85?"below threshold: a crowd of strangers":(+K.value)<kc*1.15?"AT THE THRESHOLD — order is igniting":"above threshold: one organism"}`;
+}
+build();setInterval(()=>{if(!vis("c-sync"))return;draw(step())},33);
+})();
+
+/* ---------- 08 DOUBLE PENDULUM ---------- */
+(()=>{
+const cv=$("c-dbl");
+const GAP=$("r-gap");
+const GRAV=9.81,DT=0.004,SUBSTEPS=8; // RK4, 8 × 4ms of sim time per frame
+let s1,s2,t=0,tDiv=-1,trailA=[],trailB=[],traces=true;
+// equal masses, equal unit lengths: state = [th1, w1, th2, w2]
+function deriv(s){
+  const[t1,w1,t2,w2]=s,d=t1-t2,den=3-Math.cos(2*d);
+  const a1=(-3*GRAV*Math.sin(t1)-GRAV*Math.sin(t1-2*t2)-2*Math.sin(d)*(w2*w2+w1*w1*Math.cos(d)))/den;
+  const a2=(2*Math.sin(d)*(2*w1*w1+2*GRAV*Math.cos(t1)+w2*w2*Math.cos(d)))/den;
+  return[w1,a1,w2,a2];
+}
+function rk4(s){
+  const k1=deriv(s),
+    k2=deriv(s.map((v,i)=>v+k1[i]*DT/2)),
+    k3=deriv(s.map((v,i)=>v+k2[i]*DT/2)),
+    k4=deriv(s.map((v,i)=>v+k3[i]*DT));
+  return s.map((v,i)=>v+(k1[i]+2*k2[i]+2*k3[i]+k4[i])*DT/6);
+}
+function release(){
+  const gap=+GAP.value*Math.PI/180;
+  const th=2.0; // both arms released high — deterministic, no randomness anywhere
+  s1=[th,0,th,0];s2=[th+gap,0,th+gap,0];
+  t=0;tDiv=-1;trailA=[];trailB=[];
+}
+$("b-dbl-release").onclick=release;
+const trB=$("b-dbl-trace");
+trB.onclick=()=>{traces=!traces;trB.textContent="traces: "+(traces?"on":"off");trB.classList.toggle("on",traces);
+  if(!traces){trailA=[];trailB=[]}};
+GAP.oninput=()=>{$("o-gap").textContent=(+GAP.value).toFixed(1)+"°";release()};
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function step(){
+  for(let i=0;i<SUBSTEPS;i++){s1=rk4(s1);s2=rk4(s2);t+=DT}
+  const diff=Math.abs(wrap(s1[2]-s2[2]));
+  if(tDiv<0&&diff>0.5)tDiv=t;
+  return diff;
+}
+function bobs(s){
+  const x1=Math.sin(s[0]),y1=Math.cos(s[0]);
+  return[x1,y1,x1+Math.sin(s[2]),y1+Math.cos(s[2])];
+}
+function draw(diff){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const px=W/2,py=H*0.4,L=Math.min(W,H)*0.21;
+  const[a1x,a1y,a2x,a2y]=bobs(s1),[b1x,b1y,b2x,b2y]=bobs(s2);
+  if(traces){
+    trailA.push([px+a2x*L,py+a2y*L]);trailB.push([px+b2x*L,py+b2y*L]);
+    if(trailA.length>420){trailA.shift();trailB.shift()}
+    const fade=(tr,rc,gc,bc)=>{for(let i=1;i<tr.length;i++){
+      g.strokeStyle=`rgba(${rc},${gc},${bc},${i/tr.length*.5})`;
+      g.beginPath();g.moveTo(tr[i-1][0],tr[i-1][1]);g.lineTo(tr[i][0],tr[i][1]);g.stroke()}};
+    fade(trailA,82,199,224);fade(trailB,229,112,95);
+  }
+  const arm=(x1,y1,x2,y2,col)=>{
+    g.strokeStyle=col;g.lineWidth=2;g.beginPath();
+    g.moveTo(px,py);g.lineTo(px+x1*L,py+y1*L);g.lineTo(px+x2*L,py+y2*L);g.stroke();g.lineWidth=1;
+    g.fillStyle=col;
+    g.beginPath();g.arc(px+x1*L,py+y1*L,4,0,7);g.fill();
+    g.beginPath();g.arc(px+x2*L,py+y2*L,6,0,7);g.fill()};
+  arm(b1x,b1y,b2x,b2y,C.red);arm(a1x,a1y,a2x,a2y,C.cyan);
+  g.fillStyle=C.dim;g.beginPath();g.arc(px,py,3,0,7);g.fill();
+  g.font="11px monospace";g.fillStyle=C.cyan;g.fillText("pendulum A",8,18);
+  g.fillStyle=C.red;g.fillText(`pendulum B — released ${(+GAP.value).toFixed(1)}° away`,8,34);
+  const state=tDiv<0?"still moving as one — watch":`identical for <b>${tDiv.toFixed(1)} s</b>, then chaos`;
+  $("dbl-read").innerHTML=`t = <b>${t.toFixed(1)} s</b> · angle gap now <b>${(diff*180/Math.PI).toFixed(1)}°</b> · ${state} · same equations, same release, every time — press release and the film replays exactly`;
+}
+$("o-gap").textContent=(+GAP.value).toFixed(1)+"°";
+release();
+setInterval(()=>{if(!vis("c-dbl"))return;draw(step())},32);
+})();
+
+/* ---------- 09 SCALE-FREE TIME SERIES ("you can't tell the zoom") ---------- */
+(()=>{
+const cv=$("c-echo");
+const N=513; // 2^9+1 points
+const HS=$("r-h"),ZM=$("r-zoom");
+const revealBtn=$("b-echo-reveal");
+let series,zoomedIsRight=true,winStart=0,revealed=false;
+
+function genSeries(H){
+  const n=N-1,arr=new Float64Array(N);
+  arr[0]=(Math.random()*2-1);arr[n]=(Math.random()*2-1);
+  let step=n,sigma=1;
+  while(step>1){
+    const half=step/2;
+    for(let i=half;i<n;i+=step){
+      const avg=(arr[i-half]+arr[i+half])/2;
+      arr[i]=avg+(Math.random()*2-1)*sigma;
+    }
+    sigma*=Math.pow(0.5,H);
+    step=half;
+  }
+  return arr;
+}
+
+function newSignal(){
+  series=genSeries(+HS.value);
+  rerollWindow();
+}
+function rerollWindow(){
+  const zoomLevel=+ZM.value;
+  const winLen=Math.max(9,Math.round((N-1)/Math.pow(2,zoomLevel)))+1;
+  winStart=Math.floor(Math.random()*Math.max(1,N-winLen));
+  zoomedIsRight=Math.random()<0.5;
+}
+
+function normalize(arr,lo,hi){
+  let mn=Infinity,mx=-Infinity;
+  for(let i=lo;i<hi;i++){if(arr[i]<mn)mn=arr[i];if(arr[i]>mx)mx=arr[i]}
+  const span=(mx-mn)||1;
+  return{mn,mx:mx,span};
+}
+
+function drawPanel(g,x0,y0,w,h,arr,lo,hi,color){
+  const{mn,span}=normalize(arr,lo,hi);
+  g.strokeStyle=color;g.lineWidth=1.6;g.beginPath();
+  const n=hi-lo-1;
+  for(let i=lo;i<hi;i++){
+    const px=x0+((i-lo)/n)*w;
+    const py=y0+h-((arr[i]-mn)/span)*h;
+    if(i===lo)g.moveTo(px,py);else g.lineTo(px,py);
+  }
+  g.stroke();
+  g.strokeStyle=C.grid;g.lineWidth=1;g.strokeRect(x0,y0,w,h);
+}
+
+// estimate Hurst exponent from the full series via log-log fit of mean |increment| vs lag
+function estimateH(arr){
+  const lags=[1,2,4,8,16,32,64];
+  const pts=[];
+  for(const L of lags){
+    let sum=0,cnt=0;
+    for(let i=0;i+L<arr.length;i+=L){sum+=Math.abs(arr[i+L]-arr[i]);cnt++}
+    if(cnt>0)pts.push([Math.log(L),Math.log(sum/cnt)]);
+  }
+  const n=pts.length;
+  const mx=pts.reduce((s,p)=>s+p[0],0)/n,my=pts.reduce((s,p)=>s+p[1],0)/n;
+  let num=0,den=0;
+  for(const[x,y]of pts){num+=(x-mx)*(y-my);den+=(x-mx)*(x-mx)}
+  return den?num/den:0;
+}
+
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const gap=W*0.04,pw=(W-gap)/2,ph=H-40;
+  const winLen=Math.max(9,Math.round((N-1)/Math.pow(2,+ZM.value)))+1;
+  const fullPanel={lo:0,hi:N,x:zoomedIsRight?0:pw+gap};
+  const zoomPanel={lo:winStart,hi:Math.min(N,winStart+winLen),x:zoomedIsRight?pw+gap:0};
+  drawPanel(g,fullPanel.x,20,pw,ph,series,fullPanel.lo,fullPanel.hi,C.cyan);
+  drawPanel(g,zoomPanel.x,20,pw,ph,series,zoomPanel.lo,zoomPanel.hi,C.violet);
+  g.font="12px system-ui,sans-serif";
+  g.fillStyle=C.dim;
+  g.fillText("panel A",fullPanel.x+6,14);
+  g.fillText("panel B",zoomPanel.x+6,14);
+  if(revealed){
+    g.fillStyle=C.amber;
+    const zx=(fullPanel.x===0)?pw+gap:0; // the panel that IS zoomed
+    const label=zoomedIsRight?"panel B is the zoom":"panel A is the zoom";
+    g.fillText(label,6,H-6);
+  }
+  const H_est=estimateH(series);
+  $("o-h").textContent=(+HS.value).toFixed(2);
+  $("o-zoom").textContent="×"+Math.pow(2,+ZM.value);
+  $("echo-read").innerHTML=`set roughness H = <b>${(+HS.value).toFixed(2)}</b> · measured from the data via log-log fit of step-size vs lag: <b>H ≈ ${H_est.toFixed(2)}</b> · zoom factor <b>×${Math.pow(2,+ZM.value)}</b> · same statistics, any window size`;
+}
+
+HS.oninput=()=>{newSignal();draw()};
+ZM.oninput=()=>{rerollWindow();draw()};
+$("b-echo-new").onclick=()=>{revealed=false;revealBtn.textContent="reveal which is zoomed";newSignal();draw()};
+revealBtn.onclick=()=>{revealed=!revealed;revealBtn.textContent=revealed?"hide the answer":"reveal which is zoomed";draw()};
+
+newSignal();draw();addEventListener("resize",draw);
+})();
+
+/* ---------- 10 EVOLUTION ---------- */
+(()=>{
+const cv=$("c-evo");const POP=180,GENES=42;
+let dots=[],gen=0,best=1e9,wallOn=true,frame=0,history=[];
+const MUT=$("r-mut"),SEL=$("r-sel");
+const target={x:.86,y:.16};
+const rnd=()=>(Math.random()*2-1);
+function newDot(genome){return{g:genome||Array.from({length:GENES},()=>({x:rnd()*.5,y:rnd()*.5})),
+  x:.06,y:.86,vx:0,vy:0,dead:false,hit:false,d:1e9}}
+function reset(){dots=Array.from({length:POP},()=>newDot());gen=0;best=1e9;frame=0;history=[]}
+$("b-evo-reset").onclick=reset;
+const wB=$("b-evo-wall");
+wB.onclick=()=>{wallOn=!wallOn;wB.textContent="wall: "+(wallOn?"on":"off");wB.classList.toggle("on",wallOn);reset()};
+// wall with a gap
+const wallX=.5,gapY0=.55,gapY1=.72;
+function hitsWall(px,x,y){return wallOn&&(px-wallX)*(x-wallX)<0&&!(y>gapY0&&y<gapY1)}
+function stepSim(){
+  frame++;
+  dots.forEach(d=>{
+    if(d.dead||d.hit)return;
+    const g=d.g[Math.min(frame,GENES-1)];
+    d.vx=(d.vx+g.x*.02)*.86;d.vy=(d.vy+g.y*.02)*.86;
+    const px=d.x;d.x+=d.vx;d.y+=d.vy;
+    if(hitsWall(px,d.x,d.y)){d.dead=true;d.x=px}
+    if(d.x<0||d.x>1||d.y<0||d.y>1){d.dead=true;d.x=Math.max(0,Math.min(1,d.x));d.y=Math.max(0,Math.min(1,d.y))}
+    const dist=Math.hypot(d.x-target.x,d.y-target.y);
+    d.d=Math.min(d.d,dist);
+    if(dist<.035)d.hit=true;
+  });
+  if(frame>GENES+6)evolve();
+}
+function evolve(){
+  const mut=+MUT.value,keep=Math.max(2,Math.round(POP*(1-(+SEL.value)/100)));
+  const ranked=[...dots].sort((a,b)=>(a.d - b.d) + (a.dead?.25:0) - (b.dead?.25:0));
+  const parents=ranked.slice(0,keep);
+  best=Math.min(best,ranked[0].d);
+  const hits=dots.filter(d=>d.hit).length;
+  history.push(hits/POP);if(history.length>90)history.shift();
+  dots=Array.from({length:POP},()=>{
+    const p=parents[Math.floor(Math.random()*parents.length)];
+    return newDot(p.g.map(g=>({x:g.x+rnd()*mut*.35,y:g.y+rnd()*mut*.35})))});
+  gen++;frame=0;
+}
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const fieldH=H-46;
+  if(wallOn){g.strokeStyle=C.red;g.lineWidth=3;
+    g.beginPath();g.moveTo(wallX*W,0);g.lineTo(wallX*W,gapY0*fieldH);
+    g.moveTo(wallX*W,gapY1*fieldH);g.lineTo(wallX*W,fieldH);g.stroke();g.lineWidth=1}
+  g.strokeStyle=C.green;g.beginPath();g.arc(target.x*W,target.y*fieldH,9,0,7);g.stroke();
+  g.fillStyle=C.green;g.beginPath();g.arc(target.x*W,target.y*fieldH,3,0,7);g.fill();
+  let hits=0;
+  dots.forEach(d=>{
+    if(d.hit)hits++;
+    g.fillStyle=d.hit?C.green:d.dead?"#42505E":C.amber;
+    g.beginPath();g.arc(d.x*W,d.y*fieldH,d.hit?3.2:2.2,0,7);g.fill()});
+  // success history
+  g.fillStyle=C.dim;g.font="10px monospace";g.fillText("% reaching the target, by generation →",8,H-32);
+  history.forEach((v,i)=>{g.fillStyle=C.green;g.fillRect(8+i*3,H-4-v*24,2,Math.max(.5,v*24))});
+  $("evo-read").innerHTML=`generation <b>${gen}</b> · reaching target: <b>${(hits/POP*100).toFixed(0)}%</b> · closest approach ever: <b>${best.toFixed(3)}</b> · nothing here can see the target`;
+}
+reset();setInterval(()=>{if(!vis("c-evo"))return;stepSim();draw();
+  $("o-mut").textContent=(+MUT.value).toFixed(2);$("o-sel").textContent=SEL.value+"%"},28);
+})();
+
+/* ---------- 11 ERGODICITY ---------- */
+(()=>{
+const cv=$("c-erg");const LIVES=20000,FLIPS=400,SHOWN=60;
+const UP=$("r-up"),DN=$("r-dn"),FRAC=$("r-frac");
+let paths=[],meanPath=[],medPath=[],stats=null;
+function run(){
+  const up=+UP.value,dn=+DN.value,f=+FRAC.value/100;
+  const u=1+(up-1)*f, d=1-(1-dn)*f;   // betting only a fraction of wealth
+  const w=new Float64Array(LIVES).fill(1);
+  paths=Array.from({length:SHOWN},()=>[1]);
+  meanPath=[1];medPath=[1];
+  const sample=new Float64Array(LIVES);
+  for(let t=1;t<=FLIPS;t++){
+    let sum=0;
+    for(let i=0;i<LIVES;i++){w[i]*=Math.random()<.5?u:d;sum+=w[i]}
+    for(let i=0;i<SHOWN;i++)paths[i].push(w[i]);
+    meanPath.push(sum/LIVES);
+    sample.set(w);const arr=Array.from(sample.slice(0,4001)).sort((a,b)=>a-b);
+    medPath.push(arr[2000]);
+  }
+  const final=Array.from(w).sort((a,b)=>a-b);
+  stats={mean:meanPath[FLIPS],median:medPath[FLIPS],
+    ruined:final.filter(v=>v<.01).length/LIVES,
+    top:final[LIVES-1],
+    growth:Math.pow(u*d,.5),
+    ev:(u+d)/2};
+  draw();
+}
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  if(!stats){$("erg-read").innerHTML="press run · the ensemble average grows, the median gambler is annihilated, and both are true";return}
+  const all=[...meanPath,...medPath,1e-6];
+  const hi=Math.log10(Math.max(...all)),lo=-6;
+  const X=t=>t/FLIPS*W,Y=v=>{const l=Math.log10(Math.max(v,1e-6));return H-24-(l-lo)/(hi-lo)*(H-38)};
+  g.strokeStyle=C.grid;g.beginPath();
+  for(let e=Math.ceil(lo);e<=hi;e++){const y=Y(Math.pow(10,e));g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
+  g.fillStyle=C.dim;g.font="10px monospace";g.fillText("log wealth · 20,000 lives, 400 flips",8,12);
+  g.strokeStyle="rgba(132,150,168,.30)";g.lineWidth=1;
+  paths.forEach(p=>{g.beginPath();p.forEach((v,t)=>t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v)));g.stroke()});
+  g.strokeStyle=C.amber;g.lineWidth=2.4;g.beginPath();
+  meanPath.forEach((v,t)=>t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v)));g.stroke();
+  g.strokeStyle=C.violet;g.beginPath();
+  medPath.forEach((v,t)=>t?g.lineTo(X(t),Y(v)):g.moveTo(X(t),Y(v)));g.stroke();g.lineWidth=1;
+  g.strokeStyle=C.red;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,Y(1));g.lineTo(W,Y(1));g.stroke();g.setLineDash([]);
+  g.fillStyle=C.amber;g.font="12px monospace";g.fillText("ensemble MEAN (the crowd)",W-210,20);
+  g.fillStyle=C.violet;g.fillText("MEDIAN life (you)",W-210,36);
+  const fmt=v=>v>=1e4?v.toExponential(1):v>=1?v.toFixed(2):v.toExponential(1);
+  $("erg-read").innerHTML=`expected value per flip <b>${((stats.ev-1)*100).toFixed(1)}%</b> (positive!) · but growth rate per flip <b>${((stats.growth-1)*100).toFixed(1)}%</b> · after 400 flips: mean wealth <b>${fmt(stats.mean)}×</b> · median wealth <b>${fmt(stats.median)}×</b> · <b>${(stats.ruined*100).toFixed(1)}%</b> of lives wiped out · luckiest life: <b>${fmt(stats.top)}×</b>`;
+}
+$("b-erg-run").onclick=run;
+[UP,DN,FRAC].forEach(el=>el.oninput=()=>{
+  $("o-up").textContent=(+UP.value).toFixed(2);$("o-dn").textContent=(+DN.value).toFixed(2);
+  $("o-frac").textContent=FRAC.value+"%"});
+run();addEventListener("resize",draw);
+})();
+
+/* ---------- 12 PERCOLATION / FOREST FIRE ---------- */
+(()=>{
+const cv=$("c-fire");const GW=150,GH=90;
+let grid=new Uint8Array(GW*GH); // 0 empty 1 tree 2 burning 3 ash
+let burning=[],sizes=[],lastSize=0,lastTrees=0;
+const DEN=$("r-den");
+function regrow(){const d=+DEN.value/100;
+  for(let i=0;i<grid.length;i++)grid[i]=Math.random()<d?1:0;
+  burning=[];lastSize=0;lastTrees=grid.reduce((s,v)=>s+(v===1?1:0),0)}
+DEN.oninput=()=>{$("o-den").textContent=DEN.value+"%";regrow()};
+$("b-fire-reset").onclick=()=>{sizes=[];regrow()};
+function strike(cell){
+  regrowAsh();
+  let i=cell;
+  if(i==null){const trees=[];for(let k=0;k<grid.length;k++)if(grid[k]===1)trees.push(k);
+    if(!trees.length)return;i=trees[Math.floor(Math.random()*trees.length)]}
+  if(grid[i]!==1)return;
+  grid[i]=2;burning=[i];lastSize=0;
+}
+function regrowAsh(){for(let i=0;i<grid.length;i++)if(grid[i]===3||grid[i]===2)grid[i]=1}
+$("b-fire-strike").onclick=()=>strike(null);
+cv.onclick=e=>{const r=cv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left)/r.width*GW),y=Math.floor((e.clientY-r.top)/r.height*(GH));
+  strike(y*GW+x)};
+$("b-fire-100").onclick=()=>{ // headless: 100 independent fires at this density, collect size distribution
+  sizes=[];const d=+DEN.value/100;
+  for(let n=0;n<100;n++){
+    const gr=new Uint8Array(GW*GH);let trees=0;
+    for(let i=0;i<gr.length;i++){gr[i]=Math.random()<d?1:0;if(gr[i])trees++}
+    const start=[];for(let i=0;i<gr.length;i++)if(gr[i]===1)start.push(i);
+    if(!start.length){sizes.push(0);continue}
+    const s=start[Math.floor(Math.random()*start.length)];
+    const stack=[s];gr[s]=2;let burned=0;
+    while(stack.length){const i=stack.pop();burned++;
+      const x=i%GW,y=(i/GW)|0;
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+        const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)return;
+        const j=ny*GW+nx;if(gr[j]===1){gr[j]=2;stack.push(j)}})}
+    sizes.push(burned/Math.max(trees,1));
+  }
+  regrow();
+};
+function step(){
+  if(!burning.length)return;
+  const next=[];
+  burning.forEach(i=>{
+    grid[i]=3;lastSize++;
+    const x=i%GW,y=(i/GW)|0;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+      const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)return;
+      const j=ny*GW+nx;if(grid[j]===1){grid[j]=2;next.push(j)}})});
+  burning=next;
+}
+function draw(){
+  const[g,W,H]=fitCanvas(cv);g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+  const fh=H-58,cw=W/GW,ch=fh/GH;
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    const v=grid[y*GW+x];if(!v)continue;
+    g.fillStyle=v===1?"#2E7A52":v===2?"#FF9A3C":"#3A2A2A";
+    g.fillRect(x*cw,y*ch,Math.ceil(cw),Math.ceil(ch))}
+  g.fillStyle=C.dim;g.font="10px monospace";
+  if(sizes.length){
+    g.fillText("100 fires: distribution of burn sizes (fraction of forest consumed) →",8,fh+14);
+    const bins=new Array(20).fill(0);
+    sizes.forEach(s=>bins[Math.min(19,Math.floor(s*20))]++);
+    const mx=Math.max(...bins);const bw=(W-16)/20;
+    bins.forEach((b,i)=>{g.fillStyle=i>15?C.red:C.pink;
+      g.fillRect(8+i*bw,H-4-b/mx*34,bw-2,Math.max(.5,b/mx*34))});
+    g.fillStyle=C.dim;g.fillText("small fires",8,H-38);g.fillText("total loss",W-70,H-38);
+  } else {
+    g.fillText("click the forest to strike lightning · then run 100 fires to see the size distribution",8,fh+16);
+  }
+  const d=+DEN.value, crit=59;
+  const frac=lastTrees?lastSize/lastTrees:0;
+  const near=Math.abs(d-crit)<4;
+  $("fire-read").innerHTML=`density <b>${d}%</b> · percolation threshold ≈ <b>59%</b> · last fire consumed <b>${(frac*100).toFixed(1)}%</b> of the forest · ${near?"<b>AT THE CRITICAL EDGE</b> — fire size is now a coin flip between nothing and everything":d<crit?"below threshold: fires stay local, the forest is islands":"above threshold: a connected path spans the grid — one spark takes it all"}`;
+}
+$("o-den").textContent=DEN.value+"%";regrow();
+setInterval(()=>{if(!vis("c-fire"))return;step();draw()},40);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limits — an interactive course in the limits of computation, from Cantor's diagonal to the halting problem</title>
+<meta name="description" content="Some barriers in computing are not engineering problems awaiting faster hardware — they are theorems. Programs are countable and problems are not, so almost every problem has no program; the halting problem makes that concrete with a specific, well-posed question no algorithm can answer; a counting argument you can run yourself shows almost every string is incompressible; and the shortest description of a string, though perfectly well-defined, is uncomputable. Every argument on this page is executed live: a diagonal you can walk, a tiny machine you can step, a real compressor histogrammed against the pigeonhole bound, a brute-force program search that visibly explodes, and an NP-complete instance solved the only way anyone knows how — by paying the exponential price.">
+<style>
+  :root{
+    --bg:#08080A; --card:#121114; --panel:#0D0C0F; --ink:#F2EFEC; --dim:#8F8A94; --line:#242229;
+    --ac:#FF4D4D; --cy:#5FC8D8; --am:#E8C26A; --vi:#9B8CFF; --wh:#F2EFEC;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--cy)} .s3 h2{color:var(--am)}
+  .s4 h2{color:var(--vi)} .s5 h2{color:var(--ac)} .s6 h2{color:var(--cy)} .s7 h2{color:var(--am)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(255,77,77,.08)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .cy{color:var(--cy)}
+  .readout .am{color:var(--am)} .readout .vi{color:var(--vi)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in the limits of computation</div>
+  <h1>Limits<b>.</b></h1>
+  <p class="lede">Every year the machines get faster, and it is natural to assume the pattern
+    continues forever: whatever computers cannot do yet, they will do eventually. That assumption
+    is false, and not as a matter of engineering — <em>as a matter of theorem</em>. Programs are
+    finite strings of symbols, so there are only countably many of them; problems outnumber
+    programs so badly that almost every problem, in a precise sense, has no program at all. And
+    this is not merely an existence claim about exotic objects: perfectly concrete questions —
+    <em>does this program ever stop?</em> — provably have no algorithmic answer, by an argument
+    (Cantor's diagonal) short enough to run by hand. The same counting shows that almost every
+    string is incompressible, that the shortest description of a piece of data is a well-defined
+    number no program can compute, and that even the computable is often priced in exponential
+    time no hardware will ever pay down. Below, none of this is asserted. Every argument is
+    <em>executed</em>: a diagonal you walk step by step, a tiny machine you can run past twenty
+    million steps, a real compressor histogrammed against the pigeonhole bound, a brute-force
+    search for shortest programs that visibly explodes, and a search cut off by its own budget —
+    which is, on this page, the whole point.</p>
+  <nav class="toc">
+    <a href="#s1">01 More problems than programs</a><a href="#s2">02 The halting problem</a>
+    <a href="#s3">03 Incompressibility</a><a href="#s4">04 The uncomputable number</a>
+    <a href="#s5">05 The affordable and the not</a><a href="#s6">06 Undecidability spreads</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 DIAGONAL ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE COUNTING ARGUMENT</div>
+  <h2>List every program you like — the diagonal builds a problem your list provably missed.</h2>
+  <p class="thesis">A program is a finite string over a finite alphabet, so all programs can be
+    listed: first the one-character programs, then the two-character ones, and so on. Whatever a
+    program computes, the program itself sits somewhere on that list — programs are
+    <em>countable</em>. A problem, meanwhile, can be identified with an infinite sequence of
+    yes/no answers: for input 0, for input 1, for input 2&hellip; So the real question is whether
+    the infinite binary sequences can also be listed. In 1891 Cantor showed they cannot, with the
+    single most reusable argument in this subject: assume a complete list, then build a sequence
+    the list must have missed.</p>
+
+  <p class="body">Below is a claimed &ldquo;complete list&rdquo; — fourteen infinite sequences,
+    showing their first fourteen bits. Walk the diagonal: at row <em>i</em>, read the bit in
+    column <em>i</em> and write down its <em>opposite</em>. The constructed sequence
+    <b style="color:var(--ac)">D</b> grows along the bottom in red. When the walk is done, D
+    cannot equal row 0 (they disagree in column 0), cannot equal row 1 (column 1), cannot equal
+    any row <em>i</em> — because D was built to disagree with row <em>i</em> exactly at position
+    <em>i</em>. Use the slider to check any row against D yourself; the machine finds and marks
+    the disagreement. Shuffle the list and the argument doesn't care: <em>whatever</em> list you
+    claim, the same walk defeats it. So no list of sequences is complete, the problems outnumber
+    the programs, and almost every problem — in this exact sense — is unsolvable by any program.</p>
+
+  <div class="inst">
+    <p class="hint">Rows: a claimed complete list. Amber: the diagonal. Red row D: built to differ from row i at column i.</p>
+    <canvas id="c1" class="sim" height="400"></canvas>
+    <div class="ctrls">
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b1walk">Walk the diagonal</button>
+        <button id="b1new">New list</button></div>
+      <div class="ctrl"><label>Check row against D <output id="o1k">0</output></label>
+        <input type="range" id="r1k" min="0" max="13" value="0"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">D[i] = 1 &minus; list[i][i]. One flip per row is enough.</span></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>Countable programs, uncountable problems: the mismatch is total, not marginal.</b>
+    <span class="why">The set of programs and the set of problems don't just differ in size —
+    they differ in kind of size. Pick a problem &ldquo;at random&rdquo; from the space of all
+    yes/no problems and the probability it has any program at all is zero. Everything computers
+    do lives inside a measure-zero sliver of what could be asked. The rest of this page is about
+    where the edge of that sliver runs — and the diagonal walk you just took is the surveying
+    instrument for all of it.</span></div>
+</section>
+
+<!-- ============ 02 HALTING ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE HALTING PROBLEM</div>
+  <h2>Run a program and wait. Silence at twenty million steps is not an answer — and no program can give you one.</h2>
+  <p class="thesis">Section 01 says unsolvable problems exist. Turing's 1936 discovery is that one
+    of them is a question you actually want answered: <em>given a program and its input, does it
+    ever halt?</em> Below is a complete computer — a register machine with four counters and five
+    instructions (<span class="mono">inc</span>, a combined test-and-decrement
+    <span class="mono">jzdec</span>, <span class="mono">jmp</span>, <span class="mono">out</span>,
+    <span class="mono">halt</span>). Machines this small are Turing-complete: anything any
+    computer can do, some program here does. Run the three programs and watch the three fates.</p>
+
+  <p class="body">The <em>countdown</em> halts in a few dozen steps. The <em>doubler</em> is
+    eleven lines long and looks equally innocent — it halts too, but only after several
+    <em>million</em> steps, because it quietly builds 2<sup>18</sup> by repeated doubling and
+    then counts it back down. This is the busy-beaver phenomenon in miniature: among tiny
+    programs sit some with astronomically long finite runtimes. The current record-holder among
+    5-state Turing machines halts after exactly 47,176,870 steps; for 6 states the champion runs
+    longer than 10<sup>36,534</sup> steps — and still halts. The third program <em>searches</em>
+    for a number whose double is odd. It will never find one, so it never halts — but watch your
+    own epistemic position as it runs: at step 20,000,000 the screen shows a busy machine,
+    exactly as the doubler's screen did at step 2,000,000. From outside, &ldquo;still
+    running&rdquo; and &ldquo;running forever&rdquo; are the same picture.</p>
+
+  <p class="body">Now the proof that no program can tell them apart — and it is section 01's walk
+    wearing different clothes. Suppose a halting-decider H(p,&thinsp;x) existed. List all programs
+    p<sub>0</sub>, p<sub>1</sub>, p<sub>2</sub>&hellip; (they're countable). Define the spoiler D:
+    on input <em>i</em>, ask H whether p<sub>i</sub> halts on input <em>i</em> — the
+    <em>diagonal</em> cell — and do the opposite: loop forever if H says &ldquo;halts,&rdquo;
+    halt if H says &ldquo;loops.&rdquo; D is a perfectly buildable program (given H), so D is
+    some p<sub>d</sub> on the list. Run p<sub>d</sub> on input <em>d</em>: it halts if and only
+    if it doesn't. The contradiction has one removable part — H. Same grid, same diagonal, same
+    flip; the rows are now programs and the columns inputs, and the sequence the list missed is
+    a program no decider can account for.</p>
+
+  <div class="inst">
+    <p class="hint">A real Turing-complete machine. Run each program. The cap is 20,000,000 steps — and hitting it proves nothing.</p>
+    <canvas id="c2" class="sim" height="360"></canvas>
+    <div class="btnrow">
+      <button id="b2p0" class="on">countdown</button>
+      <button id="b2p1">the doubler</button>
+      <button id="b2p2">the search</button>
+      <button id="b2run">Run</button>
+      <button id="b2step">Step &times;1</button>
+      <button id="b2rst">Reset</button>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>Halting is undecidable: not unknown, not hard — closed, by the same diagonal that counted the problems.</b>
+    <span class="why">The theorem does not say deciders fail on weird inputs or need too much
+    time. It says the assumption &ldquo;a halting decider exists&rdquo; is self-contradictory,
+    the way &ldquo;a largest prime exists&rdquo; is. Any tool that claims to answer halting in
+    general — a termination checker, an infinite-loop detector — is either wrong somewhere or
+    answers &ldquo;don't know&rdquo; somewhere. That is not a market gap. It is the shape of the
+    subject.</span></div>
+</section>
+
+<!-- ============ 03 INCOMPRESSIBILITY ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / INCOMPRESSIBILITY</div>
+  <h2>Almost every string refuses to be compressed — by a counting argument short enough to run live.</h2>
+  <p class="thesis">Here is the entire proof. There are 2<sup>n</sup> binary strings of length
+    <em>n</em>. A compressed file shorter than <em>n</em> bits is itself a binary string of some
+    length &le; <em>n</em>&minus;1, and there are only
+    2<sup>0</sup>+2<sup>1</sup>+&hellip;+2<sup>n&minus;1</sup> = 2<sup>n</sup>&minus;1 of those —
+    fewer descriptions than strings, before a single algorithm is mentioned. Sharper: fewer than
+    2<sup>n&minus;k</sup> descriptions are shorter than <em>n</em>&minus;<em>k</em> bits, so
+    <em>at most a 2<sup>&minus;k</sup> fraction of all strings can be compressed by k bits or
+    more</em> — under any compressor that can be undone, past, present, or future. Saving 20
+    bits is a privilege at most one string in a million can enjoy.</p>
+
+  <p class="body">The machine below makes this empirical. It implements a real dictionary
+    compressor (LZ78: parse the string into never-seen-before phrases, transmit each as a
+    back-reference plus one new bit) and runs it on 1,500 freshly random 256-bit strings,
+    histogramming the compressed sizes in red. The pile lands <em>to the right</em> of the raw
+    length: random data doesn't merely resist compression, it pays overhead. The pigeonhole bound
+    says at most 50% of strings could save even 1 bit, at most 0.4% could save 8; the measured
+    fractions sit far under both, as they must. Then the same compressor meets structured strings
+    — all zeros, a repeating period, a regular ramp — and cuts them to a fraction of their
+    length. Compression is not a technology that improves; it is a transfer: the savings on the
+    structured few are paid for by the incompressible many. Your files compress because you never
+    write random noise — <em>structure is what compresses, and structure is rare</em>.</p>
+
+  <div class="inst">
+    <p class="hint">Real LZ78, real random bits. Red histogram: 1,500 random strings. Dashes: the raw 256-bit line. Marks: structured strings.</p>
+    <canvas id="c3" class="sim" height="330"></canvas>
+    <div class="btnrow">
+      <button id="b3run">Re-deal 1,500 random strings</button>
+    </div>
+    <div class="readout" id="c3r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>At most 2<sup>&minus;k</sup> of strings compress by k bits — a theorem about counting, not about compressors.</b>
+    <span class="why">This is why &ldquo;recursive compression&rdquo; schemes that promise to
+    shrink anything are mathematically fraudulent, and why compressed data, encrypted data, and
+    random data are indistinguishable to a second compressor. It also gives the neighbouring
+    ideas their floor: if understanding is compression — finding the short description behind
+    the data — then almost everything has no understanding to find. What makes science possible
+    is that the world keeps handing us the rare structured strings.</span></div>
+</section>
+
+<!-- ============ 04 KOLMOGOROV ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / THE UNCOMPUTABLE NUMBER</div>
+  <h2>The shortest description of a string is a well-defined number — and no program can compute it.</h2>
+  <p class="thesis">Fix a programming language and define K(<em>s</em>) = the length of the
+    shortest program that outputs <em>s</em>. This is the Kolmogorov complexity: a definite,
+    well-posed number attached to every string, the true size of its content. Below is a complete
+    brute-force search for it in a deliberately tiny language — four instructions, two bits each:
+    <span class="mono">emit 0</span>, <span class="mono">emit 1</span>,
+    <span class="mono">double</span> (append a copy of the output so far), and
+    <span class="mono">flip-double</span> (append the complement). The search enumerates
+    <em>every</em> program in order of length and runs each one, so the first hit is provably the
+    shortest generator in this language.</p>
+
+  <p class="body">On structured 32-bit targets the search is a triumph: all-zeros falls to a
+    6-instruction program (<span class="mono">emit 0</span>, then double five times), the
+    alternating string to another, and the Thue&ndash;Morse sequence — fractal, never-repeating —
+    to <span class="mono">emit 0</span> plus five flip-doubles. Twelve bits of program for
+    thirty-two bits of string, found by honest enumeration. Then aim it at a random target and
+    watch the budget die: there are 4<sup>L</sup> programs of length L, nearly 1.4 million up
+    through length 10, and the search burns through its 500,000-program allowance and is
+    <em>cut off</em> — with nothing found, because a random string's shortest description is
+    essentially itself. And the general problem is worse than expensive: K is
+    <em>uncomputable</em>. Suppose a program could compute K. Then you could write: &ldquo;search
+    all strings and print the first one with K(<em>s</em>) &gt; 1,000,000.&rdquo; That program is
+    a few hundred bits long, yet it prints a string whose shortest description supposedly exceeds
+    a million bits — a short description of a thing defined to have none. This is Berry's paradox
+    (&ldquo;the smallest number not describable in under eleven words&rdquo; — ten words),
+    upgraded from pun to proof: the contradiction's only removable part is the assumption that K
+    is computable. Every value of K exists; almost none can be certified.</p>
+
+  <div class="inst">
+    <p class="hint">Exhaustive search, shortest-first, over a real 4-instruction language. Budget: 500,000 programs — watch it hit.</p>
+    <canvas id="c4" class="sim" height="330"></canvas>
+    <div class="btnrow">
+      <button id="b4z" class="on">zeros</button>
+      <button id="b4a">alternating</button>
+      <button id="b4t">thue&ndash;morse</button>
+      <button id="b4r">random 32 bits</button>
+    </div>
+    <div class="readout" id="c4r">searching&hellip;</div>
+  </div>
+
+  <div class="rule"><b>K(s) is the one number that says what s really contains — defined for every string, computable for none.</b>
+    <span class="why">Uncomputability here is intimate: you can bound K from above (exhibit any
+    program), but you can prove almost no lower bounds — a formal system of N bits of axioms
+    cannot certify K(s) &gt; N + c for any string at all (Chaitin's incompleteness). So
+    &ldquo;this data has no hidden pattern&rdquo; is a claim mathematics can define but almost
+    never prove. Every working compressor, every model, every scientific theory is an upper
+    bound on K — a ceiling above an invisible floor.</span></div>
+</section>
+
+<!-- ============ 05 COMPLEXITY ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / THE AFFORDABLE AND THE NOT</div>
+  <h2>Even when an answer is computable, the price can be exponential — push n and feel the wall.</h2>
+  <p class="thesis">Everything so far was about the impossible. One rung down sits the merely
+    unaffordable: problems with perfectly correct algorithms whose cost grows as
+    2<sup>n</sup>. Subset-sum is the classic — given <em>n</em> numbers, does some subset add to
+    a target? It is NP-complete: a fast method for it would give a fast method for thousands of
+    other problems, and after fifty years none is known. The only general recipe is to try all
+    2<sup>n</sup> subsets. Below, that recipe actually runs — every subset enumerated, every
+    addition counted — next to a polynomial cousin (checking all <em>pairs</em>, n<sup>2</sup>
+    work). Push <em>n</em> upward one notch at a time.</p>
+
+  <p class="body">The two curves are measured step counts, plotted on a log scale — a straight
+    line here means exponential growth. Each +1 on <em>n</em> multiplies the brute-force cost by
+    two and the pair-check cost by almost nothing. At <em>n</em> = 22 the enumeration is ninety
+    million counted operations while the polynomial check is a few hundred; by <em>n</em> = 60
+    the same brute force would outlast the sun. The nested diagram on the right is the standard
+    map: P, the affordably solvable; NP, where answers are cheap to <em>check</em> but (as far
+    as anyone knows) expensive to find; EXP and beyond; and outside every ring, the undecidable
+    country of sections 01&ndash;02, where no price buys the answer at all. Whether P = NP —
+    whether the second ring collapses into the first — is the most famous open question in the
+    field; a million-dollar prize has waited since 2000. What is <em>not</em> open is the
+    texture you just felt: the wall is real, and you climbed it one doubling at a time.</p>
+
+  <div class="inst">
+    <p class="hint">Left: measured step counts, log scale — exponential is a straight line here. Right: the standard map. Budget: 120M steps.</p>
+    <canvas id="c5" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Problem size n <output id="o5n">18</output></label>
+        <input type="range" id="r5n" min="4" max="22" value="18"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b5run">Solve at this n</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">n random numbers, target = a hidden subset's sum. All 2^n subsets checked.</span></div>
+    </div>
+    <div class="readout" id="c5r">measuring&hellip;</div>
+  </div>
+
+  <div class="rule"><b>Computable is not the same as affordable: exponential cost is a wall you can prove you are standing under.</b>
+    <span class="why">The halting problem's wall is absolute; this one is economic — but at
+    2<sup>n</sup> the economics become physics, because 2<sup>300</sup> steps exceeds the number
+    of atoms in the observable universe. The practical craft is recognising which wall you face:
+    NP-hardness means stop seeking the perfect general algorithm and reach for the legitimate
+    exits — special structure, approximation, small n, good-enough heuristics. Modern SAT
+    solvers win daily against instances whose worst case would outlive the universe; they beat
+    the average, never the theorem.</span></div>
+</section>
+
+<!-- ============ 06 RICE ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / UNDECIDABILITY SPREADS</div>
+  <h2>Every question about what programs do is undecidable — watch a property checker forced to shrug.</h2>
+  <p class="thesis">Halting is not a lone pathological case. Rice's theorem (1953): <em>every</em>
+    non-trivial question about a program's behaviour — does it ever output 1? touch this file?
+    loop on some input? compute the same function as that reference program? — is undecidable.
+    The proof is a lever on section 02: if you could decide &ldquo;does P ever output 1,&rdquo;
+    you could decide halting, by building &ldquo;run program p; then output 1&rdquo; and asking
+    your checker about it. One undecidable problem, plus reductions, poisons the whole well of
+    semantic questions. Only questions about a program's <em>text</em> — its length, its syntax
+    — escape.</p>
+
+  <p class="body">Below, an honest property checker faces five programs on the section-02 machine
+    and must answer: <em>does it ever output 1?</em> All a checker can ultimately do is run the
+    program under a budget. Two cases are easy — one outputs immediately, one halts in silence,
+    and a halted machine's future is settled. But the third program outputs 1 only after building
+    2<sup>16</sup> by doubling — about 1.4 million steps, so the checker shrugs at low budgets
+    and flips to YES only when you raise the slider past the threshold. The fourth does the same
+    with 40 doublings: by its own arithmetic it first outputs 1 after roughly 2&times;10<sup>13</sup>
+    steps — the true answer is YES, and no budget you can afford will ever say so. The fifth
+    never outputs and never halts, so the true answer is NO — and no finite run can establish
+    it. This shrug is not a weakness of this checker; by Rice's theorem it is the ceiling for
+    every checker. It is why perfect virus detection is impossible (Cohen, 1987 — &ldquo;is this
+    code malicious?&rdquo; is semantic), why perfect optimizers, dead-code eliminators, and
+    static analyzers must over- or under-approximate, and why Gödel's incompleteness is the same
+    diagonal in logic: any consistent axiom system strong enough for arithmetic leaves true
+    statements unprovable — among them, &ldquo;this specific machine never halts.&rdquo;</p>
+
+  <div class="inst">
+    <p class="hint">Question: does the program ever output 1? Raise the budget and watch verdicts move — and two of them never will.</p>
+    <canvas id="c6" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Step budget <output id="o6b">100,000</output></label>
+        <input type="range" id="r6b" min="3" max="63" value="30"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b6run">Run the checker</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">Verdicts: YES / NO are proofs. UNDECIDED is all a finite run can otherwise say.</span></div>
+    </div>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>Rice's theorem: semantic questions about programs are undecidable — every one of them, forever.</b>
+    <span class="why">The practical reading is precise, not defeatist. Tools must choose a side
+    of the truth to err on: a sound analyzer raises false alarms, a complete one misses real
+    bugs; type systems reject some correct programs on purpose; antivirus ships heuristics and
+    signature updates, never a decision procedure. When a product claims to detect all infinite
+    loops, all malware, or all equivalence — it has either restricted the question, or it is
+    wrong somewhere and cannot tell you where.</span></div>
+</section>
+
+<!-- ============ 07 PRACTICE ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>What to do when someone says a computer will eventually manage it.</h2>
+  <p class="thesis">The theorems on this page are a century old and will not be repealed by any
+    processor, any quantum computer, any training run. What they install, carried out of the
+    page, is a set of reflexes about the difference between the frontier and the wall.</p>
+
+  <p class="body"><b style="color:var(--ink)">Separate &ldquo;hard so far&rdquo; from
+    &ldquo;impossible in principle.&rdquo;</b> Chess engines, protein folding, translation —
+    frontier problems, hard until they weren't. Halting, general virus detection, computing K —
+    walls, closed by proof. The tell is the kind of argument on offer: frontiers fall to effort
+    and scale; walls stand on diagonals and counting, which have no respect for either. When
+    someone extrapolates from the first list to the second, they have mistaken a fence line for
+    weather.</p>
+
+  <p class="body"><b style="color:var(--ink)">Learn to recognise a diagonal when you meet
+    one.</b> Cantor's uncountability, Turing's halting proof, Gödel's incompleteness, Berry's
+    paradox for K, even Russell's barber — one argument in five costumes: assume a complete
+    list, a total decider, a full theory; build the object that asks the system about itself and
+    does the opposite; watch the assumption die at the diagonal cell. Once you can see the shape,
+    you can also see what it takes to dodge it — which is always the same move: give up totality.
+    Answer most cases, not all; allow &ldquo;don't know&rdquo;; restrict the domain.</p>
+
+  <p class="body"><b style="color:var(--ink)">Approximation, restriction, and heuristics are not
+    defeat — they are the legitimate exits.</b> Every working tool near a wall is built from
+    them: termination checkers that verify most loops and shrug at the rest; type systems that
+    decide a restricted question perfectly; SAT solvers that lose to the worst case and win the
+    cases that occur; compressors that model the structured strings people actually produce.
+    The theorem forbids totality, not usefulness. Engineering near a wall is the art of choosing
+    which inputs to fail on.</p>
+
+  <p class="body"><b style="color:var(--ink)">Audit any claim of a general solution to a closed
+    problem.</b> A tool that &ldquo;detects all infinite loops,&rdquo; a compressor that
+    &ldquo;shrinks any file,&rdquo; an analyzer that &ldquo;finds every bug,&rdquo; an AI that
+    &ldquo;will eventually decide anything&rdquo; — each collides with a specific theorem you
+    have now run with your own hands. The generous reading is that the claim quietly restricts
+    its domain; find the restriction, and you have found both the product and its honest limits.
+    The ungenerous reading was covered by the pigeonhole.</p>
+
+  <div class="rule"><b>The limits of computation are theorems, and theorems do not have roadmaps.</b>
+    <span class="why">You came in knowing computers get faster. You leave knowing what kind of
+    obstacle speed cannot touch: more problems than programs, by a diagonal you walked; a
+    concrete question no machine settles, by the same walk; a floor under compression, by
+    pigeonhole; a well-defined number no program computes, by Berry; a price no budget pays, by
+    doubling; and a wall around every semantic question, by Rice. The barriers are not where the
+    machines stopped. They are where mathematics starts.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #FF4D4D3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#FF4D4D;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../bedrock/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF4D4D1F"><span style="color:#4FC3E8">Bedrock</span><span style="opacity:.62"> &mdash; what the machine can't reach</span></a>
+    <a href="../descent/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF4D4D1F"><span style="color:#7C6CF4">Descent</span><span style="opacity:.62"> &mdash; the diagonal turns on itself</span></a>
+    <a href="../filigree/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF4D4D1F"><span style="color:#CB8CFF">Filigree</span><span style="opacity:.62"> &mdash; infinity, counted</span></a>
+    <a href="../invariants/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF4D4D1F"><span style="color:#E5B457">Invariants</span><span style="opacity:.62"> &mdash; a law you can't get around</span></a>
+    <a href="../manifold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF4D4D1F"><span style="color:#C7D6EA">Manifold</span><span style="opacity:.62"> &mdash; what dimension costs</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #FF4D4D1F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; compression has a floor</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#FF4D4D">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Limits</b> — a course on the limits of computation,
+  in an open collection of interactive explanations. Sources &amp; further wonder: Georg Cantor's
+  diagonal argument (1891); Alan Turing, &ldquo;On Computable Numbers, with an Application to the
+  Entscheidungsproblem&rdquo; (1936); Kurt G&ouml;del's incompleteness theorems (1931); H.&nbsp;G.
+  Rice's theorem on semantic properties (1953); Tibor Rad&oacute;'s busy beaver problem (1962),
+  with BB(5) = 47,176,870 settled by the online Busy Beaver Challenge collaboration (2024);
+  A.&nbsp;N. Kolmogorov (1965), Ray Solomonoff (1964) and Gregory Chaitin (1966) on descriptional
+  complexity, with Ming Li &amp; Paul Vit&aacute;nyi's <em>An Introduction to Kolmogorov Complexity
+  and Its Applications</em> as the standard text; Stephen Cook (1971) and Richard Karp (1972) on
+  NP-completeness; Fred Cohen on the undecidability of virus detection (1987); and Michael Sipser's
+  <em>Introduction to the Theory of Computation</em>. Every number on this page is computed on the
+  spot — the diagonal disagreements, the halting step counts, the compression histogram, the
+  program-search budget, and the exponential step counts will all be re-earned each time you run
+  them, because they are real.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+function fmt(x){return x.toLocaleString('en-US');}
+/*CORE*/
+// ---------- 01: diagonal ----------
+function randBits(n){var a=new Uint8Array(n);for(var i=0;i<n;i++)a[i]=Math.random()<0.5?1:0;return a;}
+function makeList(rows,cols){var L=[];for(var i=0;i<rows;i++)L.push(randBits(cols));return L;}
+function diagFlip(list){var n=list.length,D=new Uint8Array(n);for(var i=0;i<n;i++)D[i]=1-list[i][i];return D;}
+function firstDiff(a,b){for(var i=0;i<a.length&&i<b.length;i++)if(a[i]!==b[i])return i;return -1;}
+
+// ---------- 02/06: register machine ----------
+// ops: 0 inc r | 1 jzdec r,t (if reg==0 jump t else dec) | 2 jmp t | 3 halt | 4 out(emit 1)
+function newMach(prog){var m={ip:0,steps:0,halted:false,out:0,outStep:-1,regs:new Float64Array(4)};
+  for(var i=0;i<prog.regs.length;i++)m.regs[i]=prog.regs[i];return m;}
+function stepMach(m,code,budget){
+  var r=m.regs;
+  while(!m.halted&&m.steps<budget){
+    var ins=code[m.ip]; m.steps++;
+    var op=ins[0];
+    if(op===0){r[ins[1]]++;m.ip++;}
+    else if(op===1){if(r[ins[1]]===0)m.ip=ins[2];else{r[ins[1]]--;m.ip++;}}
+    else if(op===2){m.ip=ins[2];}
+    else if(op===3){m.halted=true;}
+    else{if(m.out===0)m.outStep=m.steps;m.out=1;m.ip++;}
+  }
+  return m;
+}
+var P_COUNT={name:'countdown',regs:[12,0,0,0],
+  code:[[1,0,2],[2,0,0],[3,0,0]],
+  text:['0: jzdec r0 -> 2','1: jmp 0','2: halt']};
+function doublerProg(rounds,tail){
+  // r0=1; repeat `rounds` times: r0 = 2*r0 (via r2); then count r0 down; then tail
+  var code=[[1,1,8],[1,0,5],[0,2,0],[0,2,0],[2,0,1],[1,2,0],[0,0,0],[2,0,5],[1,0,10],[2,0,8]];
+  var text=['0: jzdec r1 -> 8','1: jzdec r0 -> 5','2: inc r2','3: inc r2','4: jmp 1',
+            '5: jzdec r2 -> 0','6: inc r0','7: jmp 5','8: jzdec r0 -> 10','9: jmp 8'];
+  if(tail==='out'){code.push([4,0,0],[3,0,0]);text.push('10: out','11: halt');}
+  else{code.push([3,0,0]);text.push('10: halt');}
+  return {name:'doubler('+rounds+')',regs:[1,rounds,0,0],code:code,text:text};
+}
+var P_BIG=doublerProg(18,'halt');
+var P_SEARCH={name:'the search',regs:[0,0,0,0],
+  code:[[0,0,0],[1,0,6],[0,1,0],[0,1,0],[0,2,0],[2,0,1],[1,2,9],[0,0,0],[2,0,6],
+        [1,1,12],[1,1,13],[2,0,9],[2,0,0],[3,0,0]],
+  text:['0: inc r0        ; n = n+1','1: jzdec r0 -> 6  ; r1 = 2n','2: inc r1','3: inc r1',
+        '4: inc r2','5: jmp 1','6: jzdec r2 -> 9  ; restore n','7: inc r0','8: jmp 6',
+        '9: jzdec r1 -> 12 ; parity of 2n','10: jzdec r1 -> 13 ; odd? found!','11: jmp 9',
+        '12: jmp 0         ; even: next n','13: halt          ; never reached']};
+var P_YES={name:'A',regs:[0,0,0,0],code:[[4,0,0],[3,0,0]],text:['0: out','1: halt']};
+var P_NO={name:'B',regs:[0,0,0,0],code:[[0,0,0],[0,0,0],[3,0,0]],text:['0: inc r0','1: inc r0','2: halt']};
+var P_SLOW=doublerProg(16,'out');
+var P_NEVER=doublerProg(40,'out');
+
+// ---------- 03: LZ78 bit cost ----------
+function lz78Cost(bits){
+  var nodes=[[-1,-1]],cur=0,cost=0,count=0,i;
+  for(i=0;i<bits.length;i++){
+    var b=bits[i],nxt=nodes[cur][b];
+    if(nxt>=0){cur=nxt;}
+    else{
+      count++; cost+=Math.ceil(Math.log(count)/Math.LN2)+1;
+      nodes[cur][b]=nodes.length; nodes.push([-1,-1]); cur=0;
+    }
+  }
+  if(cur!==0){count++; cost+=Math.ceil(Math.log(count)/Math.LN2);}
+  return cost;
+}
+function patternBits(kind,n){
+  var a=new Uint8Array(n),i;
+  if(kind==='zeros'){}
+  else if(kind==='alt'){for(i=0;i<n;i++)a[i]=i&1;}
+  else if(kind==='period8'){var p=[1,1,0,1,0,0,1,0];for(i=0;i<n;i++)a[i]=p[i%8];}
+  else if(kind==='ramp'){for(i=0;i<n;i++)a[i]=(((i>>3)>>((7-(i&7))))&1);} // bytes 0,1,2,...
+  return a;
+}
+
+// ---------- 04: micro-language ----------
+// digits base 4: 0 emit0 | 1 emit1 | 2 double | 3 flip-double
+function microRun(digits,maxLen){
+  var out=[],i,j;
+  for(i=0;i<digits.length;i++){
+    var d=digits[i],L=out.length;
+    if(d===0)out.push(0);
+    else if(d===1)out.push(1);
+    else if(d===2){if(L===0||2*L>maxLen)return null;for(j=0;j<L;j++)out.push(out[j]);}
+    else{if(L===0||2*L>maxLen)return null;for(j=0;j<L;j++)out.push(1-out[j]);}
+    if(out.length>maxLen)return null;
+  }
+  return out;
+}
+function idxToDigits(len,idx){
+  var d=new Array(len);
+  for(var i=len-1;i>=0;i--){d[i]=idx&3;idx>>=2;}
+  return d;
+}
+function bitsEq(a,b){if(!a||a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+// chunked search state over lengths 1..maxL
+function microSearchChunk(st,target,progBudget,chunk){
+  while(chunk-->0&&!st.done){
+    if(st.tried>=progBudget){st.done=true;st.cut=true;break;}
+    if(st.idx>=Math.pow(4,st.len)){st.len++;st.idx=0;
+      if(st.len>st.maxL){st.done=true;break;} continue;}
+    var d=idxToDigits(st.len,st.idx);
+    st.tried++;
+    var out=microRun(d,target.length);
+    if(out&&bitsEq(out,target)){st.found=d;st.done=true;break;}
+    st.idx++;
+  }
+  return st;
+}
+function newSearch(maxL){return {len:1,idx:0,tried:0,found:null,done:false,cut:false,maxL:maxL};}
+
+// ---------- 05: subset-sum ----------
+function makeInstance(n){
+  var arr=new Int32Array(n),i;
+  for(i=0;i<n;i++)arr[i]=1+((Math.random()*50)|0);
+  var t=0,used=[];
+  for(i=0;i<n;i++)if(Math.random()<0.5){t+=arr[i];used.push(i);}
+  if(used.length===0){t=arr[0];used=[0];}
+  return {arr:arr,target:t,hidden:used};
+}
+// full enumeration, counting every addition/test as a step
+function subsetChunk(st,arr,target,maskChunk){
+  var n=arr.length;
+  while(st.mask<st.total&&maskChunk-->0){
+    var s=0,m=st.mask;
+    for(var i=0;i<n;i++){st.steps++;if(m&(1<<i))s+=arr[i];}
+    if(s===target&&st.mask>0){st.hits++;if(st.first<0)st.first=st.mask;}
+    st.mask++;
+  }
+  return st;
+}
+function newSubset(n){return {mask:0,total:Math.pow(2,n),steps:0,hits:0,first:-1};}
+function polySteps(arr){
+  // solve 2-sum honestly on the same array: check every pair, count every step
+  var n=arr.length,steps=0,best=0;
+  for(var i=0;i<n;i++)for(var j=i+1;j<n;j++){steps++;var s=arr[i]+arr[j];if(s>best)best=s;}
+  return {steps:steps,best:best};
+}
+/*ENDCORE*/
+
+// ============ 01 DIAGONAL ============
+(function(){
+  var cv=R('c1'),out=R('c1r'),bwalk=R('b1walk'),bnew=R('b1new'),rk=R('r1k'),ok=R('o1k');
+  var N=14,list=makeList(N,N),D=diagFlip(list),walked=0,timer=null,checkRow=0;
+  function draw(){
+    var g=fit(cv,400),W=cv.width,H=cv.height;
+    g.clearRect(0,0,W,H);
+    var cell=Math.min((W-120)/N,(H-70)/(N+2)),x0=70,y0=14;
+    g.font='11px ui-monospace,monospace';
+    for(var i=0;i<N;i++){
+      var y=y0+i*cell;
+      g.fillStyle=(i===checkRow)?'#5FC8D8':'#8F8A94';
+      g.fillText('row '+i,10,y+cell*0.68);
+      for(var j=0;j<N;j++){
+        var x=x0+j*cell,bit=list[i][j];
+        g.fillStyle=bit?'#4A4652':'#19181D';
+        g.fillRect(x+1,y+1,cell-2,cell-2);
+        if(i===checkRow){g.strokeStyle='rgba(95,200,216,.35)';g.strokeRect(x+0.5,y+0.5,cell-1,cell-1);}
+        if(i===j){
+          g.strokeStyle=j<walked?'#E8C26A':'rgba(232,194,106,.35)';
+          g.lineWidth=j<walked?2:1;
+          g.strokeRect(x+1.5,y+1.5,cell-3,cell-3); g.lineWidth=1;
+        }
+        g.fillStyle=bit?'#C9C4CE':'#5A5662';
+        g.fillText(''+bit,x+cell/2-3,y+cell*0.68);
+      }
+      g.fillStyle='#5A5662';
+      g.fillText('...',x0+N*cell+6,y+cell*0.68);
+    }
+    var yD=y0+(N+0.7)*cell;
+    g.fillStyle='#FF4D4D'; g.fillText('D',10,yD+cell*0.68);
+    g.fillStyle='#8F8A94'; g.fillText('= flip the diagonal',x0+N*cell+6,yD+cell*0.68);
+    for(var k=0;k<N;k++){
+      var xk=x0+k*cell;
+      if(k<walked){
+        g.fillStyle='rgba(255,77,77,.16)';g.fillRect(xk+1,yD+1,cell-2,cell-2);
+        g.strokeStyle='#FF4D4D';g.strokeRect(xk+1.5,yD+1.5,cell-3,cell-3);
+        g.fillStyle='#FF4D4D';g.fillText(''+D[k],xk+cell/2-3,yD+cell*0.68);
+      }else{
+        g.strokeStyle='#242229';g.strokeRect(xk+1.5,yD+1.5,cell-3,cell-3);
+      }
+    }
+    report();
+  }
+  function report(){
+    var html='diagonal walked: <b>'+walked+'</b> / '+N+' cells &nbsp; D so far = <b class="ac">';
+    for(var i=0;i<walked;i++)html+=D[i]; html+='</b>';
+    if(walked>=N){
+      var all=true,k;
+      for(k=0;k<N;k++)if(D[k]===list[k][k])all=false;
+      html+='<br>checked against every row: '+(all?'<b class="cy">D differs from row i at column i, for all 14 rows — D is on no list.</b>':'<b class="ac">mismatch check failed (should never happen)</b>');
+    }
+    var rI=checkRow,fd=firstDiff(D,list[rI]);
+    html+='<br>row '+rI+' vs D: bits '+rI+' are <b>'+list[rI][rI]+'</b> vs <b class="ac">'+D[rI]+'</b> at column '+rI+
+      ' &rarr; <b class="am">differ'+(walked>rI?'':' (walk the diagonal to build D there)')+'</b>'+
+      (fd>=0?' &nbsp; first disagreement at column <b>'+fd+'</b>':'');
+    out.innerHTML=html;
+  }
+  function walk(){
+    if(timer){clearInterval(timer);timer=null;}
+    walked=0;
+    timer=setInterval(function(){
+      walked++;
+      if(walked>=N){walked=N;clearInterval(timer);timer=null;}
+      draw();
+    },160);
+  }
+  bwalk.addEventListener('click',walk);
+  bnew.addEventListener('click',function(){list=makeList(N,N);D=diagFlip(list);walked=0;draw();});
+  rk.addEventListener('input',function(){checkRow=+rk.value;ok.textContent=''+checkRow;draw();});
+  window.addEventListener('resize',draw);
+  setTimeout(function(){draw();walk();},60);
+})();
+
+// ============ 02 HALTING MACHINE ============
+(function(){
+  var cv=R('c2'),out=R('c2r'),brun=R('b2run'),bstep=R('b2step'),brst=R('b2rst');
+  var btns=[[R('b2p0'),P_COUNT],[R('b2p1'),P_BIG],[R('b2p2'),P_SEARCH]];
+  var CAP=20000000,CHUNK=400000;
+  var prog=P_COUNT,m=newMach(prog),timer=null,capped=false;
+  function pick(p){
+    for(var b=0;b<3;b++)btns[b][0].classList.toggle('on',btns[b][1]===p);
+    prog=p; reset();
+  }
+  function reset(){
+    if(timer){clearInterval(timer);timer=null;brun.textContent='Run';}
+    m=newMach(prog); capped=false; draw();
+  }
+  function tick(){
+    stepMach(m,prog.code,Math.min(CAP,m.steps+CHUNK));
+    if(m.halted||m.steps>=CAP){
+      if(!m.halted)capped=true;
+      clearInterval(timer);timer=null;brun.textContent='Run';
+    }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,360),W=cv.width,H=cv.height;
+    g.clearRect(0,0,W,H);
+    g.font='12px ui-monospace,monospace';
+    var lh=Math.min(20,(H-40)/Math.max(10,prog.text.length));
+    for(var i=0;i<prog.text.length;i++){
+      var y=26+i*lh;
+      if(i===m.ip&&!m.halted){g.fillStyle='rgba(95,200,216,.14)';g.fillRect(12,y-12,300,lh);}
+      g.fillStyle=(i===m.ip&&!m.halted)?'#5FC8D8':'#8F8A94';
+      g.fillText(prog.text[i],18,y);
+    }
+    var rx=Math.max(360,W-330);
+    g.fillStyle='#8F8A94';g.fillText('registers',rx,26);
+    for(var r2=0;r2<4;r2++){
+      var v=m.regs[r2],y2=48+r2*30;
+      g.fillStyle='#8F8A94';g.fillText('r'+r2,rx,y2+11);
+      var bw=v>0?Math.max(2,Math.min(230,28*Math.log(v+1)/Math.LN2)):0;
+      g.fillStyle='#5FC8D8';g.fillRect(rx+26,y2,bw,14);
+      g.fillStyle='#F2EFEC';g.fillText(fmt(v),rx+26+bw+8,y2+11);
+    }
+    g.font='16px ui-monospace,monospace';
+    g.fillStyle=m.halted?'#E8C26A':capped?'#FF4D4D':'#F2EFEC';
+    g.fillText('step '+fmt(m.steps),rx,190);
+    g.font='12px ui-monospace,monospace';
+    g.fillStyle=m.halted?'#E8C26A':capped?'#FF4D4D':'#8F8A94';
+    g.fillText(m.halted?'HALTED':capped?'STEP BUDGET EXHAUSTED — still running':'running / ready',rx,212);
+    var msg;
+    if(m.halted)msg='<b class="am">HALTED at step '+fmt(m.steps)+'</b> — for this machine, the question is settled by running.';
+    else if(capped)msg='<b class="ac">budget of '+fmt(CAP)+' steps exhausted, machine still busy.</b> Looping forever, or one step from halting? <b>Nothing on this screen can tell you</b> — that is the theorem, felt from outside.';
+    else msg='running&hellip; press Run (chunked, '+fmt(CHUNK)+' steps per tick, cap '+fmt(CAP)+').';
+    out.innerHTML='program: <b>'+prog.name+'</b> &nbsp; ip='+m.ip+' &nbsp; steps=<b>'+fmt(m.steps)+'</b><br>'+msg;
+  }
+  brun.addEventListener('click',function(){
+    if(timer){clearInterval(timer);timer=null;brun.textContent='Run';return;}
+    if(m.halted||m.steps>=CAP)reset();
+    brun.textContent='Pause'; timer=setInterval(tick,16);
+  });
+  bstep.addEventListener('click',function(){if(!m.halted&&m.steps<CAP)stepMach(m,prog.code,m.steps+1);draw();});
+  brst.addEventListener('click',reset);
+  for(var b=0;b<3;b++)(function(b){btns[b][0].addEventListener('click',function(){pick(btns[b][1]);});})(b);
+  window.addEventListener('resize',draw);
+  setTimeout(draw,60);
+})();
+
+// ============ 03 INCOMPRESSIBILITY ============
+(function(){
+  var cv=R('c3'),out=R('c3r'),brun=R('b3run');
+  var N=256,M=1500,costs=null,done=0,timer=null,structured=null;
+  function begin(){
+    costs=new Float64Array(M);done=0;
+    structured=[
+      ['zeros',lz78Cost(patternBits('zeros',N)),'#5FC8D8'],
+      ['period-8',lz78Cost(patternBits('period8',N)),'#E8C26A'],
+      ['ramp 0,1,2,...',lz78Cost(patternBits('ramp',N)),'#9B8CFF'],
+      ['alternating',lz78Cost(patternBits('alt',N)),'#5FC8D8']
+    ];
+    if(timer)clearInterval(timer);
+    timer=setInterval(tick,16);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(done<M&&Date.now()-t0<24){costs[done]=lz78Cost(randBits(N));done++;}
+    draw();
+    if(done>=M){clearInterval(timer);timer=null;}
+  }
+  function draw(){
+    var g=fit(cv,330),W=cv.width,H=cv.height,mrg=42;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#242229';g.strokeRect(mrg,mrg,W-2*mrg,H-2*mrg);
+    var X0=60,X1=340;
+    var PX=function(c){return mrg+(c-X0)/(X1-X0)*(W-2*mrg);};
+    g.font='10px ui-monospace,monospace';g.fillStyle='#5A5662';
+    g.fillText('compressed size (bits) →',W/2-60,H-mrg+16);
+    for(var t=100;t<=300;t+=50)g.fillText(''+t,PX(t)-8,H-mrg+16);
+    // raw length line
+    g.strokeStyle='rgba(242,239,236,.5)';g.setLineDash([3,4]);g.beginPath();
+    g.moveTo(PX(N),mrg);g.lineTo(PX(N),H-mrg);g.stroke();g.setLineDash([]);
+    g.fillStyle='#F2EFEC';g.fillText('raw = 256 bits',PX(N)+5,mrg+12);
+    // histogram
+    var bins=new Float64Array(70),bw=(X1-X0)/70,peak=1,i;
+    for(i=0;i<done;i++){var b2=Math.floor((costs[i]-X0)/bw);if(b2>=0&&b2<70)bins[b2]++;}
+    for(i=0;i<70;i++)if(bins[i]>peak)peak=bins[i];
+    for(i=0;i<70;i++){
+      if(!bins[i])continue;
+      var x=PX(X0+i*bw),hh=(bins[i]/peak)*(H-2*mrg-30);
+      g.fillStyle='rgba(255,77,77,.75)';
+      g.fillRect(x,H-mrg-hh,Math.max(2,(W-2*mrg)/70-1),hh);
+    }
+    g.fillStyle='#FF4D4D';g.fillText('1,500 random 256-bit strings',W-mrg-190,mrg+14);
+    // structured markers
+    if(structured)for(i=0;i<structured.length;i++){
+      var s=structured[i],x2=PX(s[1]);
+      g.strokeStyle=s[2];g.beginPath();g.moveTo(x2,H-mrg);g.lineTo(x2,mrg+56+i*16);g.stroke();
+      g.fillStyle=s[2];g.fillText(s[0]+' → '+s[1]+' b',x2+4,mrg+52+i*16);
+    }
+    if(done>=M){
+      var mean=0,mn=1e9,save1=0,save8=0;
+      for(i=0;i<M;i++){mean+=costs[i];if(costs[i]<mn)mn=costs[i];
+        if(costs[i]<=N-1)save1++;if(costs[i]<=N-8)save8++;}
+      mean/=M;
+      out.innerHTML='random ensemble: mean <b class="ac">'+mean.toFixed(1)+'</b> bits, best case <b>'+mn+'</b> bits — vs raw <b>256</b>. Random data <b>expands</b> under a real compressor.'+
+        '<br>fraction saving &ge;1 bit: <b class="ac">'+(100*save1/M).toFixed(2)+'%</b> (pigeonhole ceiling 50%) &nbsp; saving &ge;8 bits: <b class="ac">'+(100*save8/M).toFixed(2)+'%</b> (ceiling 2<sup>&minus;8</sup> = 0.39%)'+
+        '<br><span style="color:#5A5662">structured strings: '+structured.map(function(s){return s[0]+' '+s[1]+'b ('+(100*s[1]/N).toFixed(0)+'%)';}).join(' · ')+' — structure compresses; noise cannot, and no future algorithm changes the ceiling.</span>';
+    }else{
+      out.innerHTML='compressing&hellip; '+done+' / '+M+' random strings (real LZ78, bit-exact cost)';
+    }
+  }
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,60);
+})();
+
+// ============ 04 SHORTEST-PROGRAM SEARCH ============
+(function(){
+  var cv=R('c4'),out=R('c4r');
+  var MAXL=10,BUDGET=500000,CHUNK=30000;
+  var OPS=['emit 0','emit 1','double','flip-double'];
+  var targets={
+    z:{name:'zeros',bits:patternBits('zeros',32)},
+    a:{name:'alternating',bits:patternBits('alt',32)},
+    t:{name:'thue-morse',bits:(function(){var a=new Uint8Array(32);for(var i=0;i<32;i++){var c=0,x=i;while(x){c+=x&1;x>>=1;}a[i]=c&1;}return a;})()},
+    r:{name:'random',bits:null}
+  };
+  var btns=[[R('b4z'),'z'],[R('b4a'),'a'],[R('b4t'),'t'],[R('b4r'),'r']];
+  var cur='z',st=null,timer=null,tgt=null,history=[];
+  function begin(key){
+    cur=key;
+    for(var b=0;b<4;b++)btns[b][0].classList.toggle('on',btns[b][1]===key);
+    tgt=(key==='r')?randBits(32):targets[key].bits;
+    st=newSearch(MAXL);
+    if(timer)clearInterval(timer);
+    timer=setInterval(tick,16);
+  }
+  function tick(){
+    microSearchChunk(st,tgt,BUDGET,CHUNK);
+    draw();
+    if(st.done){clearInterval(timer);timer=null;
+      history.push({name:targets[cur].name,found:st.found?st.found.length:null,tried:st.tried,cut:st.cut});
+      if(history.length>6)history.shift(); draw();}
+  }
+  function draw(){
+    var g=fit(cv,330),W=cv.width,H=cv.height,mrg=42;
+    g.clearRect(0,0,W,H);
+    g.font='10px ui-monospace,monospace';
+    // left: 4^L bars (programs per length, log scale)
+    var bx=mrg,bw2=(W*0.52-mrg)/MAXL;
+    g.fillStyle='#5A5662';g.fillText('programs of length L (log scale) — the space explodes',bx,mrg-8);
+    var maxlg=MAXL*Math.log(4);
+    var covered=0,rem=st?st.tried:0;
+    for(var L=1;L<=MAXL;L++){
+      var cnt=Math.pow(4,L),hh=(Math.log(cnt)/maxlg)*(H-2*mrg-16);
+      var x=bx+(L-1)*bw2,y=H-mrg-hh;
+      g.fillStyle='#242229';g.fillRect(x,y,bw2-4,hh);
+      // portion searched
+      var searched=Math.max(0,Math.min(cnt,rem)); rem-=searched;
+      if(searched>0){
+        var sh=(Math.log(Math.max(2,searched))/maxlg)*(H-2*mrg-16);
+        g.fillStyle=(st&&st.found&&st.found.length===L)?'#5FC8D8':'#9B8CFF';
+        g.fillRect(x,H-mrg-sh,bw2-4,sh);
+      }
+      g.fillStyle='#5A5662';g.fillText(''+L,x+bw2/2-6,H-mrg+12);
+      if(L===MAXL){g.fillStyle='#8F8A94';g.fillText(fmt(cnt),x-14,y-4);}
+      if(L===1){g.fillStyle='#8F8A94';g.fillText('4',x+2,y-4);}
+    }
+    // right: target + found program
+    var rx=W*0.58;
+    g.fillStyle='#8F8A94';g.fillText('target (32 bits):',rx,mrg+4);
+    if(tgt){
+      for(var i=0;i<32;i++){
+        var xx=rx+(i%16)*11,yy=mrg+16+Math.floor(i/16)*16;
+        g.fillStyle=tgt[i]?'#C9C4CE':'#3A3742';
+        g.fillRect(xx,yy,9,12);
+      }
+    }
+    g.fillStyle='#8F8A94';g.fillText('shortest generator found:',rx,mrg+68);
+    if(st&&st.found){
+      g.fillStyle='#5FC8D8';
+      for(var k=0;k<st.found.length;k++)g.fillText((k)+': '+OPS[st.found[k]],rx,mrg+84+k*14);
+    }else if(st&&st.done){
+      g.fillStyle='#FF4D4D';
+      g.fillText(st.cut?'NONE — search budget exhausted':'NONE up to length '+MAXL,rx,mrg+84);
+      g.fillText('shortest known description:',rx,mrg+100);
+      g.fillText('the string itself (32 bits)',rx,mrg+114);
+    }else{
+      g.fillStyle='#5A5662';g.fillText('searching...',rx,mrg+84);
+    }
+    if(st){
+      var frac=Math.min(1,st.tried/BUDGET);
+      g.fillStyle='#5A5662';g.fillText('program budget',rx,H-mrg-22);
+      g.fillStyle='#242229';g.fillRect(rx,H-mrg-16,W-mrg-rx,8);
+      g.fillStyle=st.cut?'#FF4D4D':'#9B8CFF';g.fillRect(rx,H-mrg-16,(W-mrg-rx)*frac,8);
+      g.fillText(fmt(st.tried)+' / '+fmt(BUDGET),rx,H-mrg+4);
+    }
+    if(st&&st.done){
+      var name=targets[cur].name;
+      if(st.found){
+        out.innerHTML='target: <b>'+name+'</b> &nbsp; shortest generator: <b class="cy">'+st.found.length+' instructions = '+(2*st.found.length)+' bits</b> for 32 bits of output — provably minimal in this language (exhaustive, shortest-first)'+
+        '<br>programs tried: <b>'+fmt(st.tried)+'</b> of a budget of '+fmt(BUDGET)+
+        '<br><span style="color:#5A5662">Program: '+st.found.map(function(d){return OPS[d];}).join(' · ')+'. K in this language = '+(2*st.found.length)+' bits. The search space grows 4&times; per added instruction; brute force only reaches the shallow end.</span>';
+      }else{
+        out.innerHTML='target: <b>'+name+'</b> &nbsp; <b class="ac">'+(st.cut?'SEARCH CUT OFF at '+fmt(st.tried)+' programs — budget exhausted inside length 10':'no generator up to length '+MAXL)+'</b>'+
+        '<br>every program of length &le;9 tried ('+fmt(349524)+'); none of the '+fmt(st.tried)+' outputs matched'+
+        '<br><span style="color:#5A5662">A random 32-bit string almost surely has no short generator — there are ~1.4M programs up through length 10 but 4.3 billion strings of length 32. Its K is (with overwhelming probability) the literal encoding: 32 emit instructions, 64 bits. And in general, no procedure can compute K at all — see Berry, left.</span>';
+      }
+    }else if(st){
+      out.innerHTML='searching&hellip; length '+st.len+' of '+MAXL+', '+fmt(st.tried)+' programs tried (budget '+fmt(BUDGET)+')';
+    }
+  }
+  for(var b=0;b<4;b++)(function(b){btns[b][0].addEventListener('click',function(){begin(btns[b][1]);});})(b);
+  window.addEventListener('resize',draw);
+  setTimeout(function(){begin('z');},60);
+})();
+
+// ============ 05 SUBSET-SUM WALL ============
+(function(){
+  var cv=R('c5'),out=R('c5r'),brun=R('b5run'),rn=R('r5n'),on=R('o5n');
+  var BUDGET=120000000,MASKCHUNK=120000;
+  var results=[],st=null,inst=null,curN=18,timer=null,sweepN=4,sweeping=true;
+  function startRun(n){
+    curN=n; inst=makeInstance(n); st=newSubset(n);
+    if(timer)clearInterval(timer);
+    timer=setInterval(tick,16);
+  }
+  function tick(){
+    subsetChunk(st,inst.arr,inst.target,MASKCHUNK);
+    var cut=st.steps>=BUDGET&&st.mask<st.total;
+    if(st.mask>=st.total||cut){
+      clearInterval(timer);timer=null;
+      var poly=polySteps(inst.arr);
+      results=results.filter(function(r){return r.n!==curN;});
+      results.push({n:curN,exp:st.steps,poly:poly.steps,hits:st.hits,cut:cut,first:st.first});
+      results.sort(function(a,b){return a.n-b.n;});
+      if(sweeping){
+        sweepN+=2;
+        if(sweepN<=16){startRun(sweepN);}else{sweeping=false;startRun(18);}
+      }
+    }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,340),W=cv.width,H=cv.height,mrg=42;
+    g.clearRect(0,0,W,H);
+    g.font='10px ui-monospace,monospace';
+    var cw=W*0.62;
+    g.strokeStyle='#242229';g.strokeRect(mrg,mrg,cw-mrg,H-2*mrg);
+    var N0=4,N1=22,LMAX=Math.log(2e8);
+    var PX=function(n){return mrg+(n-N0)/(N1-N0)*(cw-2*mrg+mrg);};
+    var PY=function(s){return H-mrg-(Math.log(Math.max(2,s))/LMAX)*(H-2*mrg);};
+    g.fillStyle='#5A5662';
+    g.fillText('n →',cw/2,H-mrg+16);
+    for(var nn=4;nn<=22;nn+=2)g.fillText(''+nn,PX(nn)-4,H-mrg+16);
+    g.fillText('steps (log)',mrg+4,mrg-6);
+    var decs=[100,10000,1000000,100000000],dl=['10²','10⁴','10⁶','10⁸'];
+    for(var d=0;d<4;d++){g.fillStyle='#3A3742';g.fillText(dl[d],6,PY(decs[d])+3);
+      g.strokeStyle='rgba(36,34,41,.6)';g.beginPath();g.moveTo(mrg,PY(decs[d]));g.lineTo(cw,PY(decs[d]));g.stroke();}
+    // curves
+    var series=[['exp','#FF4D4D'],['poly','#5FC8D8']];
+    for(var s2=0;s2<2;s2++){
+      var key=series[s2][0];
+      g.strokeStyle=series[s2][1];g.lineWidth=2;g.beginPath();
+      for(var i=0;i<results.length;i++){
+        var px=PX(results[i].n),py=PY(results[i][key]);
+        (i?g.lineTo(px,py):g.moveTo(px,py));
+      }
+      g.stroke();g.lineWidth=1;
+      for(i=0;i<results.length;i++){
+        g.fillStyle=series[s2][1];
+        g.beginPath();g.arc(PX(results[i].n),PY(results[i][key]),3,0,7);g.fill();
+      }
+    }
+    g.fillStyle='#FF4D4D';g.fillText('brute-force subset-sum (2^n subsets, measured)',mrg+8,mrg+14);
+    g.fillStyle='#5FC8D8';g.fillText('all-pairs check (n², measured)',mrg+8,mrg+28);
+    // right: nested classes
+    var rx=cw+16,rw=W-mrg-rx;
+    if(rw>120){
+      var cx=rx+rw/2,cy2=H/2;
+      var rings=[[rw*0.5,'undecidable','#8F8A94'],[rw*0.38,'EXP','#9B8CFF'],[rw*0.28,'NP','#E8C26A'],[rw*0.17,'P','#5FC8D8']];
+      for(var r3=0;r3<rings.length;r3++){
+        g.strokeStyle=rings[r3][2];
+        g.beginPath();g.arc(cx,cy2,rings[r3][0],0,7);g.stroke();
+        g.fillStyle=rings[r3][2];
+        g.fillText(rings[r3][1],cx-rings[r3][0]*0.3,cy2-rings[r3][0]+12);
+      }
+      g.fillStyle='#FF4D4D';g.fillText('× halting',cx+rw*0.5-58,cy2+rw*0.42);
+      g.fillText('× K(s)',cx-rw*0.5+6,cy2+rw*0.45);
+      g.fillStyle='#E8C26A';g.fillText('· subset-sum',cx-34,cy2-rw*0.20);
+      g.fillStyle='#5FC8D8';g.fillText('· sorting',cx-24,cy2+6);
+    }
+    if(st&&timer){
+      out.innerHTML='enumerating&hellip; n='+curN+', subset '+fmt(st.mask)+' / '+fmt(st.total)+', <b>'+fmt(st.steps)+'</b> steps counted (budget '+fmt(BUDGET)+')';
+    }else if(results.length){
+      var last=results[results.length-1],r10=null,r20=null;
+      for(var q=0;q<results.length;q++){if(results[q].n===10)r10=results[q];if(results[q].n===20)r20=results[q];}
+      var line1='n='+last.n+': <b class="ac">'+fmt(last.exp)+'</b> steps to '+(last.cut?'<b class="ac">BUDGET CUT-OFF (120M) — the wall, met in person</b>':'settle it ('+last.hits+' solution subset'+(last.hits===1?'':'s')+' found)')+
+        ' &nbsp; vs <b class="cy">'+fmt(last.poly)+'</b> steps for the pair check';
+      var line2=(r10&&r20)?('<br>measured growth: n=10 &rarr; '+fmt(r10.exp)+' steps; n=20 &rarr; '+fmt(r20.exp)+' — a <b class="ac">'+Math.round(r20.exp/r10.exp)+'&times;</b> blowup for +10 on n (theory: 2<sup>10</sup>&times;(20/10) = 2048&times;). The pair check grew '+ (r10.poly?Math.round(r20.poly/r10.poly):0)+'&times;.'):'';
+      out.innerHTML=line1+line2+'<br><span style="color:#5A5662">Every step is a counted addition on this machine, not a formula. Each +1 on n doubles the red curve. At n=60 this exact loop would need ~10<sup>19</sup> steps — about 300 years of a modern core per instance.</span>';
+    }
+  }
+  brun.addEventListener('click',function(){sweeping=false;startRun(+rn.value);});
+  rn.addEventListener('input',function(){on.textContent=rn.value;});
+  window.addEventListener('resize',draw);
+  setTimeout(function(){startRun(4);},60);
+})();
+
+// ============ 06 RICE CHECKER ============
+(function(){
+  var cv=R('c6'),out=R('c6r'),brun=R('b6run'),rb=R('r6b'),ob=R('o6b');
+  var PROGS=[
+    {p:P_YES,label:'A: out; halt',truth:'YES'},
+    {p:P_NO,label:'B: inc; inc; halt',truth:'NO'},
+    {p:P_SLOW,label:'C: double ×16, then out',truth:'YES (deep)'},
+    {p:P_NEVER,label:'D: double ×40, then out',truth:'YES (~2×10¹³ steps deep)'},
+    {p:P_SEARCH,label:'E: search for odd double',truth:'NO (runs forever)'}
+  ];
+  var verdicts=[],budget=100000,timer=null,idx=0,mach=null;
+  function budgetFromSlider(){
+    // log slider: 3..63 -> 10^3 .. 10^6.3 (~2,000,000)
+    return Math.round(Math.pow(10,3+(+rb.value-3)/60*3.3));
+  }
+  function begin(){
+    budget=budgetFromSlider();
+    ob.textContent=fmt(budget);
+    verdicts=[];idx=0;mach=null;
+    if(timer)clearInterval(timer);
+    timer=setInterval(tick,16);
+  }
+  function tick(){
+    if(idx>=PROGS.length){clearInterval(timer);timer=null;draw();return;}
+    if(!mach)mach=newMach(PROGS[idx].p);
+    stepMach(mach,PROGS[idx].p.code,Math.min(budget,mach.steps+500000));
+    if(mach.out===1){
+      verdicts[idx]={v:'YES',step:mach.outStep};idx++;mach=null;
+    }else if(mach.halted){
+      verdicts[idx]={v:'NO',step:mach.steps};idx++;mach=null;
+    }else if(mach.steps>=budget){
+      verdicts[idx]={v:'UNDECIDED',step:budget};idx++;mach=null;
+    }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,330),W=cv.width,H=cv.height;
+    g.clearRect(0,0,W,H);
+    g.font='12px ui-monospace,monospace';
+    g.fillStyle='#5A5662';
+    g.fillText('property: "does it ever output 1?"   budget: '+fmt(budget)+' steps',20,26);
+    for(var i=0;i<PROGS.length;i++){
+      var y=58+i*52;
+      g.fillStyle='#8F8A94';g.fillText(PROGS[i].label,20,y);
+      g.fillStyle='#5A5662';g.font='10px ui-monospace,monospace';
+      g.fillText('truth: '+PROGS[i].truth,20,y+16);
+      g.font='12px ui-monospace,monospace';
+      var vx=Math.max(340,W-330);
+      if(verdicts[i]){
+        var v=verdicts[i];
+        var col=v.v==='YES'?'#5FC8D8':v.v==='NO'?'#E8C26A':'#FF4D4D';
+        g.fillStyle=col;
+        g.fillText(v.v==='UNDECIDED'?'UNDECIDED — gave up at '+fmt(v.step):v.v+' — settled at step '+fmt(v.step),vx,y+6);
+      }else if(i===idx&&timer){
+        g.fillStyle='#8F8A94';g.fillText('running… '+(mach?fmt(mach.steps):''),vx,y+6);
+      }else{
+        g.fillStyle='#3A3742';g.fillText('—',vx,y+6);
+      }
+    }
+    if(verdicts.length>=PROGS.length){
+      var und=0;for(i=0;i<verdicts.length;i++)if(verdicts[i].v==='UNDECIDED')und++;
+      out.innerHTML='checker done at budget <b>'+fmt(budget)+'</b>: <b class="cy">'+verdicts.filter(function(v){return v.v==='YES';}).length+' YES</b>, <b class="am">'+verdicts.filter(function(v){return v.v==='NO';}).length+' NO</b>, <b class="ac">'+und+' UNDECIDED</b>'+
+      '<br>'+(budget>=1500000?'C fell to the bigger budget — its output was merely deep, at step ~1.4M. ':'Raise the budget past ~1.4M and C flips to YES. ')+
+      'D provably outputs 1 — after ~2&times;10<sup>13</sup> steps, beyond any slider. E provably never does — and no finite run shows it.'+
+      '<br><span style="color:#5A5662">D and E are this page in one row each: a true YES and a true NO that running cannot reach. By Rice\'s theorem every checker for every semantic property carries such rows — the only choice is where to put the shrug.</span>';
+    }else if(timer){
+      out.innerHTML='checking program '+(idx+1)+' of '+PROGS.length+' under a '+fmt(budget)+'-step budget&hellip;';
+    }
+  }
+  rb.addEventListener('input',function(){ob.textContent=fmt(budgetFromSlider());});
+  brun.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,60);
+})();
+</script>
+</body>
+</html>

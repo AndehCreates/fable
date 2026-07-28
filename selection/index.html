@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selection — an interactive course in design without a designer</title>
+<meta name="description" content="Evolution as an algorithm: how variation, heredity, and differential survival conjure the appearance of purpose out of a mindless loop — cumulative selection, sweeps, fitness landscapes, the three ingredients, and the arms race that never ends.">
+<style>
+  :root{
+    --bg:#0A0A0B; --card:#131011; --panel:#0D0B0C; --ink:#F0EAE6; --dim:#9A8A82; --line:#241C1B;
+    --or:#E8654A; --gn:#6FCB7F; --bl:#5AA9E6; --am:#E8B24A; --vi:#B07FE0; --rd:#E05555;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--or);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,104px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--or);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--or)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--or)} .s2 h2{color:var(--gn)} .s3 h2{color:var(--bl)}
+  .s4 h2{color:var(--am)} .s5 h2{color:var(--vi)} .s6 h2{color:var(--rd)} .s7 h2{color:var(--or)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--or)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--or);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--or);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--or);color:var(--or)}
+  button.on{border-color:var(--gn);color:var(--gn)}
+  button.off{border-color:var(--line);color:var(--dim)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .good{color:var(--gn)} .readout .bad{color:var(--rd)} .readout .au{color:var(--am)}
+  .readout .or{color:var(--or)}
+
+  .rule{border-left:3px solid var(--or);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--or)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in design without a designer</div>
+  <h1>Selection<b>.</b></h1>
+  <p class="lede">An eye. A wing. A cell that repairs itself. Everywhere you look in the living
+    world there is <em>apparent purpose</em> — machinery so well-fitted to its job that the mind
+    reaches instinctively for a maker. This page is about the discovery that broke that instinct:
+    that a <em>mindless loop</em> — copy, vary, let the world cull — will, run long enough,
+    manufacture the appearance of foresight it never had. Not a metaphor. An algorithm, and one
+    you can run below until you feel it work. Once you see selection as a <em>procedure</em>
+    rather than a story about animals, you start finding it everywhere — in ideas, in markets,
+    in code, in the shape of your own second thoughts.</p>
+  <nav class="toc">
+    <a href="#s1">01 The blind watchmaker</a><a href="#s2">02 The sweep</a>
+    <a href="#s3">03 Climbing blind</a><a href="#s4">04 The three ingredients</a>
+    <a href="#s5">05 The tinkerer</a><a href="#s6">06 The Red Queen</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE BLIND WATCHMAKER ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / CUMULATIVE SELECTION</div>
+  <h2>Chance alone is hopeless. Chance plus a ratchet is unstoppable.</h2>
+  <p class="thesis">The oldest argument against evolution is an argument about odds: a working
+    organism is so improbable that no amount of random shuffling could stumble on it before the
+    stars burn out. The argument is <em>correct</em> — about pure chance. Its fatal mistake is
+    imagining that pure chance is what evolution uses. The real engine keeps what works and
+    mutates from there, and that one change turns the impossible into the inevitable.</p>
+
+  <p class="body">Here is the classic demonstration. On the left, a monkey retypes the whole
+    target phrase from scratch every generation — <em>single-step</em> selection, the straw man.
+    On the right, the <em>cumulative</em> engine: keep the best copy so far, breed a batch of
+    slightly-mutated offspring, keep the new best, repeat. Same alphabet, same randomness, same
+    target. Watch the generation counters. The monkey's expected wait to hit the phrase by chance
+    exceeds the age of the universe by dozens of orders of magnitude; the ratchet arrives in
+    <em>tens of generations</em>. Nothing was added but memory — a way for each small success to
+    be inherited rather than thrown away. That is the entire secret, and everything else on this
+    page is a footnote to it.</p>
+
+  <div class="inst">
+    <p class="hint">Two engines, one target. Press Run and watch which one ever arrives.</p>
+    <canvas id="c1" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Offspring per generation <output id="o1n">100</output></label>
+        <input type="range" id="r1n" min="10" max="400" value="100" step="10"></div>
+      <div class="ctrl"><label>Mutation rate <output id="o1m">4%</output></label>
+        <input type="range" id="r1m" min="1" max="20" value="4"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b1run">Run</button><button id="b1step">Step</button><button id="b1reset">Reset</button></div>
+    </div>
+    <div class="readout" id="c1Read"></div>
+  </div>
+
+  <div class="rule"><b>Evolution is not chance; it is chance <em>filtered</em>.</b>
+    <span class="why">The mutations are random. The <em>keeping</em> is not. Any process that
+    remembers its lucky hits and builds the next round on top of them converts a lottery no one
+    could win into a staircase anyone can climb.</span></div>
+</section>
+
+<!-- ============ 02 THE SWEEP ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / FITNESS &amp; DRIFT</div>
+  <h2>A one-percent edge is a landslide, given time</h2>
+  <p class="thesis">"Survival of the fittest" sounds like a story about titans — the strongest
+    bull, the fastest cheetah. The reality is quieter and stranger: a variant that leaves just
+    <em>one percent</em> more surviving offspring per generation will, left alone, take over an
+    entire population. Fitness isn't drama. It's compound interest with lives as the currency.</p>
+
+  <p class="body">Below, a single mutant appears in a population, carrying a small reproductive
+    advantage <em>s</em>. Its share of the population follows the same S-curve you'd get from any
+    compounding process: slow while rare, explosive in the middle, slow again as it runs out of
+    room. But turn the population <em>small</em> and something humbling happens — the same
+    beneficial mutant often just <em>vanishes</em>, killed not by inferiority but by luck, a run
+    of bad coin-flips in the first few generations before its edge could matter. This is
+    <em>drift</em>, and it means selection is a bias on a random walk, not a hand on a tiller.
+    Most good ideas, biological and otherwise, die young and blameless.</p>
+
+  <div class="inst">
+    <p class="hint">Introduce a mutant with advantage s into a population of size N. Run it many times — count the extinctions.</p>
+    <canvas id="c2" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Selective advantage s <output id="o2s">5%</output></label>
+        <input type="range" id="r2s" min="0" max="30" value="5"></div>
+      <div class="ctrl"><label>Population size N <output id="o2n">300</output></label>
+        <input type="range" id="r2n" min="20" max="2000" value="300" step="10"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b2run">Introduce &amp; run</button><button id="b2reset">Reset tally</button></div>
+    </div>
+    <div class="readout" id="c2Read"></div>
+  </div>
+
+  <div class="rule"><b>Advantage is a probability, not a promise.</b>
+    <span class="why">A tiny edge is decisive across a large population and long time — and nearly
+    invisible against luck in a small one. Selection guarantees the <em>direction</em> of the
+    average outcome, never any single fate.</span></div>
+</section>
+
+<!-- ============ 03 CLIMBING BLIND ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / THE FITNESS LANDSCAPE</div>
+  <h2>It can only ever climb the hill it's standing on</h2>
+  <p class="thesis">Picture every possible design as a point on a landscape, with height meaning
+    fitness. Selection is a blindfolded crowd that can only feel the ground immediately underfoot
+    and always steps uphill. This one constraint — <em>uphill, locally, always</em> — explains
+    both the genius of evolution and its deep, permanent stupidity.</p>
+
+  <p class="body">Drop a population onto the rugged landscape below and let it climb. It finds a
+    peak fast — but almost never <em>the</em> peak. To reach a higher summit across the valley it
+    would have to first walk <em>downhill</em>, through worse designs, and selection forbids that:
+    every step down is a step that gets culled. So it gets stranded on whatever local hill it
+    happened to start near. This is why evolution can't redesign the vertebrate eye to fix its
+    backwards-wired retina, why a QWERTY keyboard outlives its reason, why a company can't leap to
+    a better strategy without a ruinous transition. Turn up the <em>ruggedness</em> and watch a
+    smooth climb fragment into a lottery of trapped peaks. There is no foresight here — only the
+    tyranny of the next step up.</p>
+
+  <div class="inst">
+    <p class="hint">Reseed drops the population at a random spot. It climbs the nearest peak — rarely the tallest.</p>
+    <canvas id="c3" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Ruggedness (number of peaks) <output id="o3r">5</output></label>
+        <input type="range" id="r3r" min="1" max="12" value="5"></div>
+      <div class="ctrl"><label>Mutation step size <output id="o3m">3%</output></label>
+        <input type="range" id="r3m" min="1" max="15" value="3"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b3seed">Reseed</button><button id="b3run">Climb</button></div>
+    </div>
+    <div class="readout" id="c3Read"></div>
+  </div>
+
+  <div class="rule"><b>Selection optimizes locally and cannot plan.</b>
+    <span class="why">Every adaptation is the best reachable from the last one, not the best
+    imaginable. "Why is it built so badly?" nearly always has the same answer: because a better
+    design was on the far side of a valley no gradual climber could cross.</span></div>
+</section>
+
+<!-- ============ 04 THE THREE INGREDIENTS ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / THE SUBSTRATE-NEUTRAL RECIPE</div>
+  <h2>Three ingredients — and none of them is "life"</h2>
+  <p class="thesis">Darwin's argument has nothing to do with biology at its core. Strip it down
+    and it is a recipe with exactly three ingredients: things must <em>vary</em>, the variations
+    must be <em>inherited</em>, and variants must <em>differ in how much they reproduce</em>.
+    Wherever those three hold — cells or songs or strategies or lines of code — adaptation follows
+    for free, whether or not anything is alive.</p>
+
+  <p class="body">The population below adapts toward a fixed optimum. But you hold three switches:
+    <em>Variation</em> (offspring differ from parents), <em>Heredity</em> (offspring resemble
+    their parents), and <em>Selection</em> (fitter variants reproduce more). Turn any single one
+    <em>off</em> and watch adaptation die on the spot — the mean trait stops tracking the target
+    and wanders or freezes. This is the deepest idea on the page: evolution is not a <em>thing</em>
+    that happens to living matter, it is a <em>logic</em> that happens to any medium meeting the
+    three conditions. It is why the same word — selection — correctly describes antibiotic
+    resistance, the tunes that get stuck in your head, the products that survive a market, and the
+    ideas you're keeping from this very page.</p>
+
+  <div class="inst">
+    <p class="hint">All three switches on = adaptation. Toggle any one off and watch it collapse.</p>
+    <canvas id="c4" class="sim" height="300"></canvas>
+    <div class="btnrow">
+      <button id="b4v" class="on">Variation: on</button>
+      <button id="b4h" class="on">Heredity: on</button>
+      <button id="b4s" class="on">Selection: on</button>
+      <button id="b4reset">Reset</button>
+    </div>
+    <div class="readout" id="c4Read"></div>
+  </div>
+
+  <div class="rule"><b>Selection is a substrate-neutral algorithm.</b>
+    <span class="why">Vary, inherit, differentially reproduce. Any system with all three will
+    accumulate apparent design, no designer and no biology required. Learn to spot the three
+    ingredients and you'll see evolution running in places no one calls "evolution."</span></div>
+</section>
+
+<!-- ============ 05 THE TINKERER ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / THE SIGNATURE OF NO DESIGNER</div>
+  <h2>You can tell it had no engineer by the mess it left</h2>
+  <p class="thesis">A designed thing and an evolved thing fail differently, and the difference is
+    a fingerprint. An engineer can scrap a bad start and begin again. Selection never can — it
+    only ever edits the working draft in front of it. So evolved systems carry their whole history
+    as <em>frozen accidents</em>: parts repurposed from other jobs, detours no sane designer would
+    route, redundancies that are load-bearing precisely because nothing dared remove them.</p>
+
+  <p class="body">This isn't a sim to run so much as a lens to keep. The giraffe's recurrent
+    laryngeal nerve travels from brain to larynx by way of a loop down around the heart and back
+    — a fifteen-foot detour to bridge a few inches, inherited unbroken from a fish where the path
+    was straight. The vertebrate eye wires its photoreceptors backwards, forcing a blind spot the
+    octopus (which built its eye down a different path) simply doesn't have. Your DNA is most
+    cluttered with dead genes and viral wreckage. None of it is what design looks like; all of it
+    is what <em>history without an eraser</em> looks like. When you meet a baffling structure —
+    in an organism, a codebase, a legal system, an institution — the tinkerer's question beats
+    the engineer's every time: not "why would anyone build it this way?" but "what was it before,
+    and what could never be safely torn out?"</p>
+
+  <div class="rule"><b>Path dependence is the tell.</b>
+    <span class="why">Foresight leaves clean structure; selection leaves kludges, vestiges, and
+    detours. A system dense with "we can't change that now" was almost certainly grown, not
+    planned — and understanding it means reading its history, not its blueprint.</span></div>
+
+  <div class="rule"><b>Nothing is torn out that is currently working.</b>
+    <span class="why">Selection judges only the present. A part can be absurd in origin and
+    grotesque in form and still be untouchable, because every intermediate that removed it was
+    less fit than the mess. Constraint, not merit, preserves most of what persists.</span></div>
+</section>
+
+<!-- ============ 06 THE RED QUEEN ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / COEVOLUTION</div>
+  <h2>Running as fast as you can to stay in the same place</h2>
+  <p class="thesis">The fitness landscape of section three held still while the climbers moved.
+    But your fiercest competitors are <em>also evolving</em> — and when the thing you're adapting
+    <em>to</em> adapts <em>back</em>, the ground moves under your feet. Improvement becomes
+    mandatory just to keep the score you already had. This is the Red Queen, from Carroll: "it
+    takes all the running you can do, to keep in the same place."</p>
+
+  <p class="body">Below, a predator and its prey coevolve on a single trait — call it speed. Faster
+    prey survive; faster predators catch them; so each drives the other upward, generation after
+    generation, both traits climbing without limit while the <em>gap between them</em> barely
+    changes. Enormous absolute progress, near-zero relative gain. This is why so much biological
+    extravagance exists — the cheetah's sprint, the immune system's arsenal, the toxin-and-tolerance
+    duels of plants and insects — and why arms races in technology, security, and business feel
+    identical: you sprint not to get ahead but because standing still means falling behind a rival
+    who is also sprinting. Progress and stagnation, the same motion seen two ways.</p>
+
+  <div class="inst">
+    <p class="hint">Predator and prey drive each other's trait upward. Watch the traits soar while the gap holds flat.</p>
+    <canvas id="c6" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Coupling (how hard each chases) <output id="o6c">60%</output></label>
+        <input type="range" id="r6c" min="10" max="100" value="60"></div>
+      <div class="ctrl"><label>Cost of the trait <output id="o6k">20%</output></label>
+        <input type="range" id="r6k" min="0" max="60" value="20"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b6run">Run</button><button id="b6reset">Reset</button></div>
+    </div>
+    <div class="readout" id="c6Read"></div>
+  </div>
+
+  <div class="rule"><b>When your environment is an adversary, staying still is losing.</b>
+    <span class="why">Against a passive landscape, adaptation can finish. Against a coevolving
+    rival, it never does — the finish line moves at your speed. Much of what looks like progress
+    is just the toll for not falling behind.</span></div>
+</section>
+
+<!-- ============ 07 CARRYING IT OUT ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / PRACTICE</div>
+  <h2>Carrying it out the door</h2>
+  <p class="thesis">You now hold an algorithm, not a nature documentary. Its power is that it runs
+    anywhere the three ingredients appear — so the reflexes below are for reading the whole world,
+    not just the wild.</p>
+
+  <div class="rule"><b>When you see apparent purpose, look for the filter, not the planner.</b>
+    <span class="why">Well-fitted things — organisms, habits, institutions, memes — rarely have an
+    author. Ask instead: what varied, what got inherited, and what culled the rest? The answer is
+    usually there, and it's usually no one.</span></div>
+
+  <div class="rule"><b>To improve a system, engineer its selection, not its outcomes.</b>
+    <span class="why">You can't dictate the winner, but you can set what "winning" pays. Change the
+    fitness function — what survives, what reproduces — and the population reshapes itself toward it.
+    This is the lever behind breeding, training, incentives, and every well-run market.</span></div>
+
+  <div class="rule"><b>Suspect a local peak whenever "obviously better" won't take hold.</b>
+    <span class="why">If a plainly superior design keeps failing to spread, the problem is usually
+    the <em>valley</em> in between — the transition costs more than either endpoint. Don't just
+    argue the destination is higher; find a path that never steps down.</span></div>
+
+  <div class="rule"><b>Read baffling structure as history, not stupidity.</b>
+    <span class="why">The kludge, the vestige, the fifteen-foot detour — in genomes and codebases
+    alike — encodes the order things were added and what couldn't be safely removed. To understand
+    it, reconstruct the climb; to change it, find the intermediate that doesn't get culled.</span></div>
+
+  <div class="rule"><b>In an arms race, measure relative position, not absolute effort.</b>
+    <span class="why">Soaring metrics can mean you're merely keeping pace with a coevolving rival.
+    Ask what happens if you <em>stop</em>: if the answer is "you fall behind," you're on the Red
+    Queen's track, and the running is the price of the ticket.</span></div>
+
+  <p class="body" style="margin-top:34px">The vertigo of this idea — the reason it took humanity so
+    long to have it, and still unsettles — is that it removes the mind from the center of creation
+    and puts a <em>loop</em> there instead. But look again and the wonder deepens rather than dies.
+    A blind procedure with no goal and no foresight, running on nothing but variation and death,
+    is enough to fill an ocean with builders, to grow an eye that can read this sentence, to
+    author every purpose you've ever admired — including, by way of one especially strange peak,
+    the mind now reading about the process that made it. Design without a designer isn't a smaller
+    world. It's a stranger and more astonishing one, and it was here all along.</p>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #E8654A3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#E8654A;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../aeons/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#E09A55">Aeons</span><span style="opacity:.62"> &mdash; deep time makes it possible</span></a>
+    <a href="../arrows/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#C4553B">Arrows</span><span style="opacity:.62"> &mdash; what causes what to spread</span></a>
+    <a href="../cascade/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#B6E82B">Cascade</span><span style="opacity:.62"> &mdash; iteration breeds structure</span></a>
+    <a href="../odds/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#8FD46A">Odds</span><span style="opacity:.62"> &mdash; selection is inference</span></a>
+    <a href="../payoff/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#D8A93F">Payoff</span><span style="opacity:.62"> &mdash; fitness is payoff</span></a>
+    <a href="../strange-loop/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#5FD4C4">Strange Loop</span><span style="opacity:.62"> &mdash; design without a designer</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; life swims upstream</span></a>
+    <a href="../weave/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #E8654A1F"><span style="color:#E8B24A">Weave</span><span style="opacity:.62"> &mdash; grown, not designed</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#E8654A">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <span class="mono" style="color:var(--or);font-size:12px;letter-spacing:.14em;text-transform:uppercase">Sources &amp; further</span>
+  <p>Darwin, <em>On the Origin of Species</em>; Richard Dawkins, <em>The Blind Watchmaker</em>
+    (the cumulative-selection demonstration in section one is his); Sewall Wright on fitness
+    landscapes and genetic drift; Motoo Kimura's neutral theory; François Jacob, "Evolution and
+    Tinkering"; Leigh Van Valen's Red Queen hypothesis; Daniel Dennett, <em>Darwin's Dangerous
+    Idea</em>, on selection as a substrate-neutral algorithm. The compounding of small advantages
+    echoes <a href="../aeons/">Aeons</a>; the "keep what persists" logic is the engine beneath
+    <a href="../surprise/">Surprise</a>.</p>
+  <p><a href="../">&larr; Back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+(function(){
+"use strict";
+var OR='#E8654A',GN='#6FCB7F',BL='#5AA9E6',AM='#E8B24A',VI='#B07FE0',RD='#E05555',
+    DIM='#9A8A82',INK='#F0EAE6',LINE='#241C1B',PANEL='#0D0B0C';
+function $(id){return document.getElementById(id)}
+function fit(c){
+  var w=c.clientWidth|0,h=+c.getAttribute('height'),d=window.devicePixelRatio||1;
+  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+    c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.height=h+'px';}
+  var g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  g.fillStyle=PANEL;g.fillRect(0,0,w,h);
+  return {g:g,w:w,h:h};
+}
+function mono(g,s){g.font=s+'px ui-monospace,Consolas,monospace'}
+// timer-based frame loop: unlike requestAnimationFrame it keeps advancing when the
+// tab is backgrounded (throttled, not paused) so animations never stall mid-run.
+var RAF=function(fn){return setTimeout(fn,16);}, CAF=function(id){clearTimeout(id);};
+function clamp(x,a,b){return x<a?a:(x>b?b:x)}
+function rint(n){return Math.floor(Math.random()*n)}
+
+/* ============ 01 CUMULATIVE vs SINGLE-STEP ============ */
+(function(){
+  var TARGET="METHINKS IT IS LIKE A WEASEL", ALPHA=" ABCDEFGHIJKLMNOPQRSTUVWXYZ", L=TARGET.length;
+  var r1n=$('r1n'),r1m=$('r1m'),c1Read=$('c1Read');
+  var cur, gen, monkeyBest, cumBest, cumStr, timer=null, cumHit=false;
+  function randStr(){var s='';for(var i=0;i<L;i++)s+=ALPHA[rint(ALPHA.length)];return s;}
+  function matches(s){var m=0;for(var i=0;i<L;i++)if(s[i]===TARGET[i])m++;return m;}
+  function reset(){
+    gen=0; cumStr=randStr(); cumBest=matches(cumStr); monkeyBest=0; cumHit=false;
+    stop(); draw();
+  }
+  function mutate(s,rate){
+    var out='';for(var i=0;i<L;i++)out+=(Math.random()<rate?ALPHA[rint(ALPHA.length)]:s[i]);return out;
+  }
+  function step(){
+    if(cumHit)return;
+    gen++;
+    var N=+r1n.value, rate=r1m.value/100;
+    // single-step monkey: fresh random tries this gen, track best-ever just for scale
+    for(var k=0;k<N;k++){var m=matches(randStr());if(m>monkeyBest)monkeyBest=m;}
+    // cumulative: breed N mutants from current best, keep best
+    var best=cumStr, bm=matches(cumStr);
+    for(var j=0;j<N;j++){var child=mutate(cumStr,rate);var cm=matches(child);if(cm>bm){bm=cm;best=child;}}
+    cumStr=best; cumBest=bm;
+    if(cumBest===L){cumHit=true;stop();}
+    draw();
+  }
+  function draw(){
+    var f=fit($('c1')),g=f.g,w=f.w,h=f.h;
+    var midx=w/2;
+    mono(g,11);
+    g.fillStyle=DIM;g.fillText('SINGLE-STEP (MONKEY)',24,26);
+    g.fillText('CUMULATIVE (RATCHET)',midx+18,26);
+    g.strokeStyle=LINE;g.beginPath();g.moveTo(midx,14);g.lineTo(midx,h-70);g.stroke();
+    // monkey best-ever letters matched bar
+    function bar(x,val,col,lab){
+      var bw=midx-48, y=54, frac=val/L;
+      g.fillStyle=LINE;g.fillRect(x,y,bw,16);
+      g.fillStyle=col;g.fillRect(x,y,bw*frac,16);
+      g.fillStyle=INK;mono(g,12);g.fillText(val+' / '+L+' letters',x,y+38);
+      g.fillStyle=DIM;mono(g,10);g.fillText(lab,x,y+56);
+    }
+    bar(24,monkeyBest,RD,'best of any single random try, ever');
+    bar(midx+18,cumBest,GN,'best kept & bred forward');
+    // cumulative current phrase, letters colored
+    var phraseY=h-40;
+    mono(g,15);
+    var startX=24, cw=(w-48)/L;
+    for(var i=0;i<L;i++){
+      var ch=cumStr?cumStr[i]:' ';
+      g.fillStyle=(ch===TARGET[i])?GN:DIM;
+      g.fillText(ch===' '?'·':ch, startX+cw*i, phraseY);
+    }
+    g.fillStyle=DIM;mono(g,10);g.fillText('CURRENT RATCHET STRING', 24, phraseY-22);
+    // readout
+    var odds = Math.pow(ALPHA.length, L);
+    c1Read.innerHTML='generation <b>'+gen+'</b> &nbsp;&middot;&nbsp; '+
+      'ratchet: <span class="good">'+cumBest+'/'+L+'</span>'+
+      (cumHit?' &nbsp;<span class="good">— arrived.</span>':'')+
+      ' &nbsp;&middot;&nbsp; monkey best ever: <span class="bad">'+monkeyBest+'/'+L+'</span><br>'+
+      'blind odds of the full phrase in one try: <b>1 in 10<sup>'+Math.round(Math.log(odds)/Math.LN10)+'</sup></b> '+
+      '&mdash; more than the atoms in a galaxy';
+  }
+  function run(){ if(timer){stop();return;} $('b1run').textContent='Pause';
+    timer=setInterval(step, 90); }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} $('b1run').textContent='Run'; }
+  $('b1run').onclick=run; $('b1step').onclick=function(){stop();step();};
+  $('b1reset').onclick=reset;
+  r1n.oninput=function(){$('o1n').textContent=r1n.value;};
+  r1m.oninput=function(){$('o1m').textContent=r1m.value+'%';};
+  reset();
+})();
+
+/* ============ 02 SWEEP & DRIFT ============ */
+(function(){
+  var r2s=$('r2s'),r2n=$('r2n'),c2Read=$('c2Read');
+  var runs=0, fixed=0, lost=0, history=[], anim=null;
+  function trial(){
+    var s=r2s.value/100, N=+r2n.value;
+    var count=1; // one mutant
+    var path=[count/N];
+    var guard=0;
+    while(count>0 && count<N && guard<4000){
+      guard++;
+      // Wright-Fisher-ish: expected freq weighted by fitness, then binomial-ish sample
+      var p=count/N, w=(1+s);
+      var pPrime=(p*w)/(p*w+(1-p));
+      // sample N offspring
+      var nxt=0;
+      for(var i=0;i<N;i++) if(Math.random()<pPrime) nxt++;
+      count=nxt; path.push(count/N);
+    }
+    return {path:path, fixed:count>=N};
+  }
+  function drawStatic(){
+    var f=fit($('c2')),g=f.g,w=f.w,h=f.h;
+    axes(g,w,h);
+    for(var i=0;i<history.length;i++) plot(g,w,h,history[i].path,history[i].fixed?GN:RD,.5);
+    label(g,w,h);
+  }
+  function axes(g,w,h){
+    var L=44,R=w-16,T=16,B=h-40;
+    g.strokeStyle=LINE;g.lineWidth=1;
+    g.beginPath();g.moveTo(L,T);g.lineTo(L,B);g.lineTo(R,B);g.stroke();
+    g.fillStyle=DIM;mono(g,10);
+    g.fillText('100%',6,T+8);g.fillText('0%',20,B);
+    g.save();g.translate(14,h/2);g.rotate(-Math.PI/2);
+    g.fillText('MUTANT FREQUENCY',-40,0);g.restore();
+    g.fillText('GENERATIONS →',L,h-12);
+    // fixation line
+    g.strokeStyle='#1c2a1c';g.setLineDash([3,4]);
+    g.beginPath();g.moveTo(L,T);g.lineTo(R,T);g.stroke();g.setLineDash([]);
+  }
+  function plot(g,w,h,path,col,alpha){
+    var L=44,R=w-16,T=16,B=h-40, maxG=Math.max(60,path.length);
+    g.strokeStyle=col;g.globalAlpha=alpha;g.lineWidth=1.4;g.beginPath();
+    for(var i=0;i<path.length;i++){
+      var x=L+(R-L)*Math.min(i/maxG,1), y=B-(B-T)*path[i];
+      i?g.lineTo(x,y):g.moveTo(x,y);
+    }
+    g.stroke();g.globalAlpha=1;
+  }
+  function label(g,w,h){
+    mono(g,11);
+    g.fillStyle=GN;g.fillText('— fixed (swept to 100%)',54,30);
+    g.fillStyle=RD;g.fillText('— lost to drift',54,46);
+  }
+  function run(){
+    var s=r2s.value/100, N=+r2n.value;
+    // theoretical fixation prob for a single beneficial mutant ~ (1-e^-2s)/(1-e^-2Ns) approx 2s for small s,large N
+    var t=trial(); history.push(t); runs++; t.fixed?fixed++:lost++;
+    if(history.length>40) history.shift();
+    // animate this latest path
+    var f=fit($('c2')),g=f.g,w=f.w,h=f.h; axes(g,w,h);
+    for(var i=0;i<history.length-1;i++) plot(g,w,h,history[i].path,history[i].fixed?GN:RD,.28);
+    var k=0, path=t.path;
+    if(anim)CAF(anim);
+    function frame(){
+      var ff=fit($('c2')),gg=ff.g; axes(gg,w,h);
+      for(var i=0;i<history.length-1;i++) plot(gg,w,h,history[i].path,history[i].fixed?GN:RD,.28);
+      plot(gg,w,h,path.slice(0,k+1),t.fixed?GN:RD,1);
+      label(gg,w,h);
+      var pFix=(1-Math.exp(-2*s))/(1-Math.exp(-2*N*s));
+      c2Read.innerHTML='runs <b>'+runs+'</b> &nbsp;&middot;&nbsp; '+
+        'swept: <span class="good">'+fixed+'</span> &nbsp; lost to drift: <span class="bad">'+lost+'</span>'+
+        ' &nbsp;(<b>'+(runs?Math.round(100*fixed/runs):0)+'%</b> survive)<br>'+
+        'theory: a mutant with s='+(s*100).toFixed(0)+'% in N='+N+' fixes ~<span class="au">'+
+        (pFix*100).toFixed(1)+'%</span> of the time — most good mutations die young';
+      k+=Math.max(1,Math.round(path.length/50));
+      if(k<path.length) anim=RAF(frame);
+      else { anim=null; k=path.length-1;
+        var ff2=fit($('c2')),g2=ff2.g;axes(g2,w,h);
+        for(var j=0;j<history.length;j++)plot(g2,w,h,history[j].path,history[j].fixed?GN:RD,history[j]===t?1:.28);
+        label(g2,w,h);}
+    }
+    frame();
+  }
+  function reset(){ runs=0;fixed=0;lost=0;history=[];if(anim)CAF(anim);anim=null;
+    drawStatic();c2Read.innerHTML='Introduce a mutant to begin. Run it many times to see the survival rate.'; }
+  $('b2run').onclick=run; $('b2reset').onclick=reset;
+  r2s.oninput=function(){$('o2s').textContent=r2s.value+'%';};
+  r2n.oninput=function(){$('o2n').textContent=r2n.value;};
+  reset();
+})();
+
+/* ============ 03 FITNESS LANDSCAPE ============ */
+(function(){
+  var r3r=$('r3r'),r3m=$('r3m'),c3Read=$('c3Read');
+  var peaks=[], pop=[], anim=null, best=0, globalPeak=0, globalX=0;
+  function makeLandscape(){
+    var n=+r3r.value; peaks=[];
+    for(var i=0;i<n;i++) peaks.push({x:Math.random(), h:.35+Math.random()*.65, w:.03+Math.random()*.06});
+    // find global peak by sampling
+    globalPeak=0;globalX=0;
+    for(var s=0;s<=1000;s++){var x=s/1000,y=height(x);if(y>globalPeak){globalPeak=y;globalX=x;}}
+  }
+  function height(x){
+    var y=0;for(var i=0;i<peaks.length;i++){var d=x-peaks[i].x;y+=peaks[i].h*Math.exp(-d*d/(2*peaks[i].w*peaks[i].w));}
+    return y;
+  }
+  function seed(){
+    pop=[];for(var i=0;i<70;i++)pop.push(Math.random());
+    if(anim)CAF(anim);anim=null; draw(); updateRead(false);
+  }
+  function stepPop(){
+    var step=r3m.value/100;
+    for(var i=0;i<pop.length;i++){
+      var x=pop[i], cand=clamp(x+(Math.random()*2-1)*step,0,1);
+      if(height(cand)>=height(x)) pop[i]=cand; // uphill only
+    }
+  }
+  function popStats(){
+    var mean=0,bestH=0,bx=0;
+    for(var i=0;i<pop.length;i++){mean+=pop[i];var hh=height(pop[i]);if(hh>bestH){bestH=hh;bx=pop[i];}}
+    return {mean:mean/pop.length,bestH:bestH,bx:bx};
+  }
+  function draw(){
+    var f=fit($('c3')),g=f.g,w=f.w,h=f.h;
+    var L=16,R=w-16,T=16,B=h-30, W=R-L, H=B-T;
+    // landscape curve
+    g.strokeStyle=BL;g.lineWidth=2;g.beginPath();
+    for(var s=0;s<=300;s++){var x=s/300, y=height(x)/Math.max(globalPeak,1);
+      var px=L+W*x, py=B-H*y; s?g.lineTo(px,py):g.moveTo(px,py);}
+    g.stroke();
+    // fill under
+    g.lineTo(R,B);g.lineTo(L,B);g.closePath();g.fillStyle='rgba(90,169,230,.07)';g.fill();
+    // global peak marker
+    g.strokeStyle=AM;g.setLineDash([2,4]);g.lineWidth=1;
+    var gx=L+W*globalX;g.beginPath();g.moveTo(gx,T);g.lineTo(gx,B);g.stroke();g.setLineDash([]);
+    g.fillStyle=AM;mono(g,10);g.fillText('global peak',Math.min(gx+4,R-70),T+10);
+    // population dots
+    for(var i=0;i<pop.length;i++){
+      var x2=pop[i], y2=height(x2)/Math.max(globalPeak,1);
+      g.fillStyle=OR;g.globalAlpha=.8;
+      g.beginPath();g.arc(L+W*x2, B-H*y2, 3, 0, 7);g.fill();
+    }
+    g.globalAlpha=1;
+  }
+  function updateRead(done){
+    var st=popStats();
+    var reached=st.bestH/Math.max(globalPeak,1);
+    c3Read.innerHTML='population best height <b>'+(reached*100).toFixed(0)+'%</b> of the global optimum'+
+      (done? (reached>0.985? ' &nbsp;<span class="good">— found the true summit</span>'
+        : ' &nbsp;<span class="bad">— stranded on a local peak</span>') : '')+
+      '<br>'+peaks.length+' peaks in the landscape &middot; selection only ever steps <span class="or">uphill</span>, so it keeps whatever hill it starts on';
+  }
+  function run(){
+    if(anim){CAF(anim);anim=null;$('b3run').textContent='Climb';return;}
+    $('b3run').textContent='Pause';
+    var frames=0;
+    function loop(){
+      stepPop();draw();frames++;
+      if(frames<160){anim=RAF(loop);}
+      else{anim=null;$('b3run').textContent='Climb';updateRead(true);}
+      if(frames%6===0)updateRead(false);
+    }
+    loop();
+  }
+  $('b3seed').onclick=function(){makeLandscape();seed();};
+  $('b3run').onclick=run;
+  r3r.oninput=function(){$('o3r').textContent=r3r.value;makeLandscape();seed();};
+  r3m.oninput=function(){$('o3m').textContent=r3m.value+'%';};
+  makeLandscape();seed();
+})();
+
+/* ============ 04 THREE INGREDIENTS ============ */
+(function(){
+  var varOn=true, herOn=true, selOn=true, timer=null;
+  var N=180, cols=30, rows=6, pop=[], target=0.8, history=[];
+  function reset(){
+    pop=[];for(var i=0;i<N;i++)pop.push(Math.random());
+    history=[]; draw();
+  }
+  function fitness(t){ return Math.exp(-Math.pow((t-target)/0.18,2)); }
+  function step(){
+    var next=[];
+    for(var i=0;i<N;i++){
+      // pick a parent
+      var parent;
+      if(selOn){
+        // fitness-proportional: sample a few, keep fittest (tournament)
+        var a=pop[rint(N)],b=pop[rint(N)],c=pop[rint(N)];
+        parent=fitness(a)>=fitness(b)?(fitness(a)>=fitness(c)?a:c):(fitness(b)>=fitness(c)?b:c);
+      } else parent=pop[rint(N)];
+      var child;
+      if(herOn) child=parent; else child=Math.random(); // no heredity => offspring random
+      if(varOn) child=clamp(child+(Math.random()*2-1)*0.05,0,1); // mutation
+      next.push(child);
+    }
+    pop=next;
+    var mean=0;for(var k=0;k<N;k++)mean+=pop[k];mean/=N;
+    history.push(mean); if(history.length>200)history.shift();
+  }
+  function draw(){
+    var f=fit($('c4')),g=f.g,w=f.w,h=f.h;
+    var gridH=h*0.5, cellW=(w-32)/cols, cellH=(gridH-20)/rows;
+    // cells colored by trait (blue=low -> orange=high)
+    for(var i=0;i<N;i++){
+      var t=pop[i], r=Math.floor(i/cols), c=i%cols;
+      if(r>=rows)break;
+      var col=lerpCol(t);
+      g.fillStyle=col;g.fillRect(16+c*cellW, 16+r*cellH, cellW-2, cellH-2);
+    }
+    // target band label
+    g.fillStyle=DIM;mono(g,10);g.fillText('POPULATION (color = trait value; target trait ≈ amber)',16,gridH+14);
+    // history curve of mean vs target
+    var T=gridH+26, B=h-14, L=16, R=w-16, W=R-L, HH=B-T;
+    g.strokeStyle=LINE;g.beginPath();
+    var ty=B-HH*target;g.moveTo(L,ty);g.lineTo(R,ty);g.stroke();
+    g.fillStyle=AM;mono(g,10);g.fillText('target',R-42,ty-4);
+    g.strokeStyle=OR;g.lineWidth=2;g.beginPath();
+    var mg=Math.max(120,history.length);
+    for(var j=0;j<history.length;j++){var x=L+W*(j/mg),y=B-HH*history[j];j?g.lineTo(x,y):g.moveTo(x,y);}
+    g.stroke();
+    g.fillStyle=DIM;g.fillText('mean trait over time →',L,B-4);
+  }
+  function lerpCol(t){
+    // blue (0) -> amber (target) -> keep amber-ish high
+    var b=[90,169,230], a=[232,178,74];
+    var m=clamp(t/1,0,1);
+    var r=Math.round(b[0]+(a[0]-b[0])*m),gg=Math.round(b[1]+(a[1]-b[1])*m),bb=Math.round(b[2]+(a[2]-b[2])*m);
+    return 'rgb('+r+','+gg+','+bb+')';
+  }
+  function tick(){ step(); draw(); updateRead(); }
+  function updateRead(){
+    var mean=history.length?history[history.length-1]:0.5;
+    var err=Math.abs(mean-target);
+    var adapting = varOn&&herOn&&selOn;
+    var msg = adapting ? '<span class="good">all three present — population is climbing toward the target</span>'
+      : (!varOn?'<span class="bad">no variation</span> — nothing new to select from; frozen'
+        : !herOn?'<span class="bad">no heredity</span> — gains aren’t passed on; every generation restarts'
+          : '<span class="bad">no selection</span> — fit and unfit reproduce alike; trait drifts aimlessly');
+    $('c4Read').innerHTML='mean trait <b>'+mean.toFixed(2)+'</b> &nbsp;(target 0.80, off by '+err.toFixed(2)+')<br>'+msg;
+  }
+  function setBtn(el,on,lab){ el.className=on?'on':'off'; el.textContent=lab+': '+(on?'on':'off'); }
+  $('b4v').onclick=function(){varOn=!varOn;setBtn($('b4v'),varOn,'Variation');};
+  $('b4h').onclick=function(){herOn=!herOn;setBtn($('b4h'),herOn,'Heredity');};
+  $('b4s').onclick=function(){selOn=!selOn;setBtn($('b4s'),selOn,'Selection');};
+  $('b4reset').onclick=function(){reset();updateRead();};
+  reset();
+  updateRead();
+  timer=setInterval(tick, 120);
+})();
+
+/* ============ 06 RED QUEEN ============ */
+(function(){
+  var r6c=$('r6c'),r6k=$('r6k'),c6Read=$('c6Read');
+  var prey=[], pred=[], t=0, anim=null;
+  function reset(){ prey=[1]; pred=[1]; t=0; if(anim)CAF(anim);anim=null; draw(); updateRead(); }
+  function step(){
+    var coupl=r6c.value/100, cost=r6k.value/100;
+    var py=prey[prey.length-1], pd=pred[pred.length-1];
+    var gap=py-pd;
+    // prey pushed up when predator close/ahead; predator pushed up when behind prey
+    var dPrey = coupl*(0.5 - clamp(gap,-2,2)*0.5) - cost*0.05;
+    var dPred = coupl*(0.5 + clamp(gap,-2,2)*0.5) - cost*0.05;
+    prey.push(Math.max(0.2, py + dPrey*0.15 + (Math.random()-.5)*0.03));
+    pred.push(Math.max(0.2, pd + dPred*0.15 + (Math.random()-.5)*0.03));
+    if(prey.length>260){prey.shift();pred.shift();}
+    t++;
+  }
+  function draw(){
+    var f=fit($('c6')),g=f.g,w=f.w,h=f.h;
+    var L=44,R=w-16,T=16,B=h-34, W=R-L, H=B-T;
+    var maxv=1;for(var i=0;i<prey.length;i++){maxv=Math.max(maxv,prey[i],pred[i]);}
+    maxv*=1.1;
+    g.strokeStyle=LINE;g.beginPath();g.moveTo(L,T);g.lineTo(L,B);g.lineTo(R,B);g.stroke();
+    function line(arr,col){
+      g.strokeStyle=col;g.lineWidth=2;g.beginPath();
+      var n=Math.max(120,arr.length);
+      for(var i=0;i<arr.length;i++){var x=L+W*(i/n),y=B-H*(arr[i]/maxv);i?g.lineTo(x,y):g.moveTo(x,y);}
+      g.stroke();
+    }
+    // gap line (relative to prey baseline) drawn low
+    line(prey,GN); line(pred,RD);
+    // gap
+    g.strokeStyle=AM;g.lineWidth=1.4;g.setLineDash([4,4]);g.beginPath();
+    var n2=Math.max(120,prey.length);
+    for(var j=0;j<prey.length;j++){var gapv=(prey[j]-pred[j]);var x2=L+W*(j/n2),y2=B-H*(0.15+gapv);j?g.lineTo(x2,y2):g.moveTo(x2,y2);}
+    g.stroke();g.setLineDash([]);
+    mono(g,11);
+    g.fillStyle=GN;g.fillText('— prey trait',54,28);
+    g.fillStyle=RD;g.fillText('— predator trait',150,28);
+    g.fillStyle=AM;g.fillText('-- the gap',270,28);
+    g.fillStyle=DIM;mono(g,10);
+    g.save();g.translate(14,h/2);g.rotate(-Math.PI/2);g.fillText('TRAIT VALUE (e.g. SPEED)',-46,0);g.restore();
+    g.fillText('GENERATIONS →',L,h-8);
+  }
+  function updateRead(){
+    var py=prey[prey.length-1],pd=pred[pred.length-1];
+    c6Read.innerHTML='generation <b>'+t+'</b> &nbsp;&middot;&nbsp; prey trait <span class="good">'+py.toFixed(2)+
+      '</span> &nbsp; predator trait <span class="bad">'+pd.toFixed(2)+'</span> &nbsp; gap <span class="au">'+
+      (py-pd).toFixed(2)+'</span><br>both traits soar; the gap barely moves — all that running, same relative place';
+  }
+  function run(){
+    if(anim){CAF(anim);anim=null;$('b6run').textContent='Run';return;}
+    $('b6run').textContent='Pause';
+    function loop(){step();draw();if(t%5===0)updateRead();anim=RAF(loop);}
+    loop();
+  }
+  $('b6run').onclick=run; $('b6reset').onclick=function(){$('b6run').textContent='Run';reset();};
+  r6c.oninput=function(){$('o6c').textContent=r6c.value+'%';};
+  r6k.oninput=function(){$('o6k').textContent=r6k.value+'%';};
+  reset();
+})();
+
+})();
+</script>
+</body>
+</html>

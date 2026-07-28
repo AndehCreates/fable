@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manifold — an interactive course in the geometry of high-dimensional space</title>
+<meta name="description" content="In R^n with n large, almost all of a ball's volume lies in a paper-thin shell at its surface, the ball itself occupies essentially none of the cube around it, random points are all the same distance apart, random directions are almost always perpendicular, and a Gaussian cloud is a hollow sphere of radius sqrt(n). None of this is a paradox — it is what measure and distance do when you add coordinates. Every number on this page is computed or sampled live: shell fractions, ball-to-cube ratios, distance-contrast ratios, cosine spreads, norm concentration, and the Johnson-Lindenstrauss distortion of a real random projection.">
+<style>
+  :root{
+    --bg:#05070B; --card:#0B0F16; --panel:#070A10; --ink:#E9EEF6; --dim:#78859A; --line:#18202E;
+    --ac:#C7D6EA; --vi:#A98CFF; --am:#E8A94A; --te:#46D3C0; --co:#FF6B6B;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:86vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(46px,9vw,104px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--vi);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(26px,4.4vw,38px);margin:.3em 0 .2em;font-weight:700;line-height:1.15}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--am)} .s3 h2{color:var(--te)}
+  .s4 h2{color:var(--vi)} .s5 h2{color:var(--ac)} .s6 h2{color:var(--am)} .s7 h2{color:var(--te)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;max-width:100%;display:block;background:var(--panel);
+    border:1px solid var(--line)}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;max-width:100%;appearance:none;-webkit-appearance:none;
+    height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;
+    border-radius:50%;background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(199,214,234,.09)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;
+    color:var(--dim);margin-top:14px;line-height:1.9;overflow-wrap:break-word}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .vi{color:var(--vi)} .readout .am{color:var(--am)}
+  .readout .te{color:var(--te)} .readout .co{color:var(--co)}
+
+  .rule{border-left:3px solid var(--vi);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in the geometry of high-dimensional space</div>
+  <h1>Manifold<b>.</b></h1>
+  <p class="lede">A sphere is a sphere: a solid thing with a middle. That picture is correct in three
+    dimensions and <em>badly wrong</em> in three hundred. Add coordinates — more sensor channels, more
+    spectrometer bins, more tolerance-bearing parts in the assembly — and the geometry quietly
+    reorganizes itself. Almost all of a ball's volume moves into a skin so thin you would call it a
+    surface. The ball itself shrinks to nothing inside the box that contains it. Every pair of random
+    points ends up the <em>same distance apart</em>, every pair of random directions ends up
+    <em>perpendicular</em>, and a cloud of Gaussian noise — whose density peaks at the origin — puts
+    essentially none of its samples anywhere near the origin. These are not paradoxes and not
+    approximations gone wrong. They are what measure and distance <em>do</em> in R<sup>n</sup>, and
+    they decide whether your nearest-neighbour index works, whether your tolerance stack-up is safe,
+    and how much you can compress a signal vector before its geometry breaks. Every number below is
+    computed or sampled on the spot.</p>
+  <nav class="toc">
+    <a href="#s1">01 Where the volume lives</a><a href="#s2">02 The ball vanishes</a>
+    <a href="#s3">03 Distance concentration</a><a href="#s4">04 Near-orthogonality</a>
+    <a href="#s5">05 The Gaussian shell</a><a href="#s6">06 The blessing</a>
+    <a href="#s7">07 Practice</a>
+  </nav>
+</header>
+
+<!-- ============ 01 ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / WHERE THE VOLUME LIVES</div>
+  <h2>Almost all of a high-dimensional ball's volume sits in a shell thinner than its own skin.</h2>
+  <p class="thesis">Scale a ball by a factor <em>r</em> and its volume scales by <em>r</em><sup>n</sup>
+    — that is the entire argument, and everything strange follows from it. The fraction of the unit
+    ball B<sup>n</sup> lying inside the smaller ball of radius 1&minus;&epsilon; is exactly
+    (1&minus;&epsilon;)<sup>n</sup>, so the fraction living in the outer shell is
+    1&minus;(1&minus;&epsilon;)<sup>n</sup>. In three dimensions, shaving 5% off the radius throws
+    away 14% of the volume. In a hundred dimensions the same shave throws away <em>99.4%</em>.</p>
+
+  <p class="body">The left panel is a cartoon cross-section — the shaded ring is the shell of
+    thickness &epsilon;. The right panel is the real content: the cumulative volume profile
+    <em>F</em>(<em>r</em>) = <em>r</em><sup>n</sup>, the fraction of the ball within radius
+    <em>r</em>. At <em>n</em> = 2 it is a gentle parabola. Push <em>n</em> up and it flattens against
+    the floor and then leaps to 1 in the last sliver before the boundary. Read the number under the
+    plot: it is the exact power, not a fit. This is the first fact to internalize, because the rest
+    of the page is variations on it — <em>in R<sup>n</sup> the interior is negligible</em>.</p>
+
+  <div class="inst">
+    <p class="hint">Left: cross-section, shell shaded. Right: fraction of volume inside radius r.</p>
+    <canvas id="c1" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>dimension n <output id="o1n">100</output></label>
+        <input type="range" id="r1n" min="1" max="500" value="100"></div>
+      <div class="ctrl"><label>shell thickness &epsilon; <output id="o1e">0.050</output></label>
+        <input type="range" id="r1e" min="1" max="500" value="50"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">exact: shell fraction = 1 &minus; (1&minus;&epsilon;)<sup>n</sup></span></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>Volume in R<sup>n</sup> is a boundary phenomenon.</b>
+    <span class="why">Anything you would like to say about &ldquo;the middle&rdquo; of a
+    high-dimensional body is a statement about a set of measure essentially zero. A uniformly random
+    point in B<sup>500</sup> is, with probability 0.993, within 1% of the surface. If you are
+    sampling a design space with 500 tolerance parameters, you are sampling its skin.</span></div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE BALL VANISHES</div>
+  <h2>The unit ball occupies essentially none of the cube that contains it — and its own volume peaks at n = 5, then dies.</h2>
+  <p class="thesis">The volume of the unit ball is
+    <em>V<sub>n</sub></em> = &pi;<sup>n/2</sup> / &Gamma;(n/2 + 1). Written out it looks
+    like it should grow: more dimensions, more room. It does grow — until <em>n</em> = 5, where it
+    reaches 5.2638, and then it collapses toward zero, because &Gamma; outruns any exponential.
+    Compare it to the cube [&minus;1,1]<sup>n</sup> that circumscribes it, of volume 2<sup>n</sup>,
+    and the ratio falls off a cliff. The ball is inscribed in the cube, touching every face — and
+    still occupies a vanishing share of it. All the cube's volume has gone into its 2<sup>n</sup>
+    corners.</p>
+
+  <p class="body">Both curves below are evaluated live through a Lanczos log-&Gamma;, in logarithms
+    throughout, so nothing underflows: at <em>n</em> = 200 the ratio is around 10<sup>&minus;250</sup>
+    and a naive &pi;<sup>n/2</sup>/2<sup>n</sup> would have flushed to zero long before. The
+    <span style="color:var(--am)">amber</span> curve is <em>V<sub>n</sub></em> itself on a log axis;
+    the <span style="color:var(--vi)">violet</span> curve is log<sub>10</sub> of the ball-to-cube
+    ratio. Drag <em>n</em> and read the exact numbers. The engineering translation: a spherical
+    acceptance region of radius 1 inside a per-axis tolerance box of half-width 1 accepts a
+    fantastically smaller share of a uniformly distributed part population as the number of
+    toleranced dimensions grows — the corner cases really are almost everything.</p>
+
+  <div class="inst">
+    <p class="hint">Amber: log10 V_n. Violet: log10 of vol(B^n)/vol([-1,1]^n). Computed via log-gamma.</p>
+    <canvas id="c2" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>dimension n <output id="o2n">20</output></label>
+        <input type="range" id="r2n" min="1" max="200" value="20"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b2peak">Jump to the peak</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">V<sub>n</sub> = &pi;<sup>n/2</sup>/&Gamma;(n/2+1) &middot; cube = 2<sup>n</sup></span></div>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>&ldquo;Inscribed&rdquo; stops meaning &ldquo;most of&rdquo; almost immediately.</b>
+    <span class="why">By <em>n</em> = 10 the ball has under 0.25% of the cube; by <em>n</em> = 20 it
+    has about 2.5 parts in 10<sup>8</sup>. Rejection sampling a ball by drawing uniformly in the cube
+    and discarding misses — the standard 2D trick — is computationally dead by <em>n</em> = 15. Draw
+    a Gaussian and normalize instead.</span></div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / DISTANCE CONCENTRATION</div>
+  <h2>Sample points in a high-dimensional cube and every pair ends up nearly the same distance apart.</h2>
+  <p class="thesis">Take <em>N</em> points uniform in [0,1]<sup>n</sup>. The squared distance between
+    two of them is a sum of <em>n</em> independent coordinate terms, so its mean grows like <em>n</em>
+    while its standard deviation grows like &radic;<em>n</em> — the distance itself has mean
+    &prop;&radic;<em>n</em> and a spread that stays <em>O</em>(1). Relative spread therefore decays
+    like 1/&radic;<em>n</em>. The histogram below narrows, in relative terms, with every dimension you
+    add, until the notion &ldquo;this point is closer than that one&rdquo; is carrying almost no
+    signal.</p>
+
+  <p class="body">The panel measures the standard contrast ratio (max &minus; min)/mean over all
+    pairwise distances in the sample, drawn afresh each time you move the slider. It falls
+    monotonically, and by <em>n</em> = 100 it is a small fraction of what it was at <em>n</em> = 2.
+    This is the precise reason a nearest-neighbour lookup in a raw image-descriptor index degrades as
+    the descriptor gets longer: the nearest and the farthest candidate differ by a hair, so the index
+    must examine nearly everything to be sure, and any measurement noise in the query can reorder the
+    whole result list. Note the shape as well as the width — the histogram becomes a tight, symmetric
+    bump around &radic;(<em>n</em>/6), the mean squared coordinate gap being 1/6 per axis.</p>
+
+  <div class="inst">
+    <p class="hint">Histogram of all pairwise distances among N uniform points in the unit cube.</p>
+    <canvas id="c3" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>dimension n <output id="o3n">2</output></label>
+        <input type="range" id="r3n" min="1" max="200" value="2"></div>
+      <div class="ctrl"><label>points N <output id="o3N">400</output></label>
+        <input type="range" id="r3N" min="100" max="600" value="400" step="50"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b3ladder">Run the ladder n = 2 &rarr; 200</button></div>
+    </div>
+    <div class="readout" id="c3r">sampling&hellip;</div>
+  </div>
+
+  <div class="rule"><b>When all distances are equal, distance stops being a query.</b>
+    <span class="why">The contrast ratio is the health metric for any nearest-neighbour structure. If
+    it is near zero on your data, no index — kd-tree, ball tree, LSH — can help, because there is no
+    separation to exploit; the fix is to reduce the intrinsic dimension of the descriptor, not to
+    change the data structure. Real descriptors usually sit on a much lower-dimensional set inside
+    R<sup>n</sup>, which is exactly why they work at all.</span></div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / NEAR-ORTHOGONALITY</div>
+  <h2>Two random directions in R<sup>n</sup> are almost always perpendicular, to within about 1/&radic;n.</h2>
+  <p class="thesis">Draw two isotropic Gaussian vectors and take the cosine of the angle between
+    them. Its distribution is centred on zero with standard deviation 1/&radic;<em>n</em>. In
+    R<sup>2</sup> that is 0.71 — cosines are all over the place. In R<sup>100</sup> it is 0.10; in
+    R<sup>1000</sup>, 0.032. Two directions picked blindly out of a thousand-dimensional space agree
+    with each other by about three parts in a hundred, which is to say: not at all.</p>
+
+  <p class="body">The panel samples pairs, histograms the cosines, and prints the <em>measured</em>
+    standard deviation beside the 1/&radic;<em>n</em> prediction; the smooth overlay is the Gaussian
+    of that predicted width. The consequence is the useful one. In R<sup>n</sup> you can only fit
+    <em>n</em> exactly orthogonal directions — but if you relax &ldquo;orthogonal&rdquo; to
+    &ldquo;cosine below 0.1&rdquo; you can fit a number that grows <em>exponentially</em> in
+    <em>n</em>. That is why a random code assigns nearly interference-free signatures to enormous
+    numbers of items without any coordination, why randomly oriented sensor arrays rarely alias onto
+    each other, and why a random projection (section 06) can afford to be random.</p>
+
+  <div class="inst">
+    <p class="hint">cos θ between independent isotropic Gaussian vectors. Overlay: N(0, 1/n).</p>
+    <canvas id="c4" class="sim" height="320"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>dimension n <output id="o4n">100</output></label>
+        <input type="range" id="r4n" min="2" max="1000" value="100"></div>
+      <div class="ctrl"><label>pairs sampled <output id="o4m">4000</output></label>
+        <input type="range" id="r4m" min="1000" max="9000" value="4000" step="1000"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b4re">Resample</button></div>
+    </div>
+    <div class="readout" id="c4r">sampling&hellip;</div>
+  </div>
+
+  <div class="rule"><b>High dimension is roomy in exactly one way: it holds exponentially many nearly independent directions.</b>
+    <span class="why">Everything else about R<sup>n</sup> is a curse; this is the blessing. Assign
+    each of a million catalogue items a random unit vector in R<sup>512</sup> and their mutual
+    interference is around 0.044 &mdash; small enough that a matched filter separates them cleanly, with no
+    design, no allocation table, and no coordination between the parties choosing the
+    vectors.</span></div>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / THE GAUSSIAN SHELL</div>
+  <h2>Isotropic Gaussian noise in R<sup>n</sup> is not a blob around the origin. It is a thin sphere of radius &radic;n.</h2>
+  <p class="thesis">The density of an isotropic Gaussian is largest at the origin — strictly, monotonically
+    largest. And yet almost no sample lands there, because the volume available at radius <em>r</em>
+    grows like <em>r</em><sup>n&minus;1</sup> and overwhelms the density's decay until they balance
+    at <em>r</em> = &radic;<em>n</em>. The norm concentrates: mean &asymp; &radic;<em>n</em>, standard
+    deviation &asymp; 1/&radic;2 = 0.707 — and that width does <em>not</em> grow with <em>n</em>. So
+    the shell gets larger in radius and stays the same absolute thickness, which means it becomes
+    relatively thinner without limit.</p>
+
+  <p class="body">Three clouds are sampled below, at <em>n</em> = 3, 30 and 300, and their norms
+    histogrammed on a shared axis. Watch the peaks sit at 1.73, 5.48, 17.32 while all three humps
+    keep roughly the same width. The readout gives measured mean/&radic;<em>n</em> — which marches to
+    1 — and the measured standard deviation, which stubbornly stays near 0.707. This is the fact
+    behind averaging noisy channels: the noise vector of a 300-channel spectrometer has a norm you
+    can predict to within a percent, even though every individual channel is unpredictable. Norm is
+    knowable; direction is not.</p>
+
+  <div class="inst">
+    <p class="hint">Norms of isotropic Gaussian samples at three dimensions. Dashed lines mark sqrt(n).</p>
+    <canvas id="c5" class="sim" height="330"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>samples per cloud <output id="o5m">6000</output></label>
+        <input type="range" id="r5m" min="2000" max="12000" value="6000" step="1000"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b5re">Resample all three</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">prediction: mean &asymp; &radic;n, sd &asymp; 1/&radic;2 = 0.707</span></div>
+    </div>
+    <div class="readout" id="c5r">sampling&hellip;</div>
+  </div>
+
+  <div class="rule"><b>The mode of the density and the location of the samples are different places.</b>
+    <span class="why">&ldquo;Most likely value&rdquo; is a statement about density; &ldquo;where the
+    samples go&rdquo; is a statement about density times volume. In one dimension they coincide and
+    the distinction never comes up. In three hundred they are &radic;300 apart, and the typical set —
+    the shell — contains essentially all the probability while containing the mode nowhere near its
+    interior.</span></div>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / THE BLESSING</div>
+  <h2>You can crush R<sup>n</sup> down to a few dozen random coordinates and keep every pairwise distance.</h2>
+  <p class="thesis">Johnson&ndash;Lindenstrauss, 1984: for any <em>N</em> points in any dimension
+    there is a linear map into <em>k</em> = <em>O</em>(log <em>N</em>/&epsilon;<sup>2</sup>)
+    dimensions preserving all pairwise distances to within a factor 1&plusmn;&epsilon; — and a
+    <em>random</em> Gaussian matrix, scaled by 1/&radic;<em>k</em>, is such a map with high
+    probability. Note what is absent: any dependence on the original dimension <em>n</em>. The target
+    size depends only on how many points you have and how much distortion you will tolerate.</p>
+
+  <p class="body">The panel does the real linear algebra: <em>N</em> = 100 points in R<sup>500</sup>,
+    a fresh <em>k</em>&times;500 Gaussian matrix scaled 1/&radic;<em>k</em>, all 4950 pairwise
+    distances before and after, plotted against each other with the <em>y</em> = <em>x</em> line. At
+    small <em>k</em> the scatter is a fat cloud around the diagonal. Raise <em>k</em> and the cloud
+    contracts onto the line; the measured worst-case relative distortion, printed live, shrinks
+    roughly as 1/&radic;<em>k</em>. Nothing is fitted or faked — the matrix is drawn, the products are
+    taken, and the maximum over all 4950 pairs is reported. This is the licence for random projection
+    as a compression stage in front of a descriptor index or a quantizer: the geometry the downstream
+    stage cares about survives.</p>
+
+  <div class="inst">
+    <p class="hint">x: true distance in R^500. y: distance after random projection to R^k. Line: y = x.</p>
+    <canvas id="c6" class="sim" height="360"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>target dimension k <output id="o6k">100</output></label>
+        <input type="range" id="r6k" min="2" max="300" value="100"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end;gap:10px">
+        <button id="b6re">New random matrix</button></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">N = 100 points in R<sup>500</sup> &middot; 4950 pairs</span></div>
+    </div>
+    <div class="readout" id="c6r">projecting&hellip;</div>
+  </div>
+
+  <div class="rule"><b>Random projection is a legitimate compression, not a heuristic — and its cost is bounded by log N, not by n.</b>
+    <span class="why">The same concentration that ruins your intuition provides the guarantee. Each
+    projected coordinate is an independent estimate of the same length; averaging <em>k</em> of them
+    gives a relative error &prop; 1/&radic;<em>k</em>, uniformly over all pairs once <em>k</em>
+    &gtrsim; log <em>N</em>/&epsilon;<sup>2</sup>. Concentration is the disease and the
+    cure.</span></div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / PRACTICE</div>
+  <h2>What to do differently once you know where the volume went.</h2>
+  <p class="thesis">The results above are all one theorem wearing different clothes: sums of many
+    independent contributions concentrate. Here is the working kit that follows, stated for people
+    who have to make decisions about real arrays, real assemblies, and real indexes.</p>
+
+  <p class="body"><b style="color:var(--ink)">Trust norms; distrust directions.</b> The length of a
+    high-dimensional noise vector is one of the most predictable quantities in engineering — section
+    05 pins it to &radic;<em>n</em> &plusmn; 0.707 regardless of <em>n</em>. Its direction is
+    maximally unpredictable and nearly perpendicular to whatever you had in mind. This is exactly why
+    averaging many noisy channels works: the signal is a fixed direction and adds coherently across
+    <em>n</em> channels, while the noise is a random direction whose component along the signal is
+    only 1/&radic;<em>n</em> of its length. Signal-to-noise improves as &radic;<em>n</em> not by luck
+    but by orthogonality.</p>
+
+  <p class="body"><b style="color:var(--ink)">Treat a long descriptor as a liability until proven
+    otherwise.</b> Section 03 is the whole story of why nearest-neighbour search degrades: if the
+    contrast ratio on your actual data is small, no index can prune, and the query returns whatever
+    the noise felt like ranking first. Measure the contrast ratio before you tune the data
+    structure. If real data still searches well at <em>n</em> = 512, that is evidence its intrinsic
+    dimension is far below 512 — and evidence that a projection or a learned embedding can make that
+    explicit and cheap.</p>
+
+  <p class="body"><b style="color:var(--ink)">Stop sampling boxes and expecting balls.</b>
+    Rejection-sampling a spherical region from a surrounding cube dies at <em>n</em> &asymp; 15
+    (section 02). Sample a Gaussian and normalize. The same arithmetic governs tolerance stack-up: if
+    each of <em>n</em> parts is independently within spec, the assembly's total error is a
+    &radic;<em>n</em>-scaled vector norm, so worst-case-sum budgeting is wildly pessimistic while
+    per-axis checking is quietly optimistic about the corners. Budget in the norm, and know which
+    acceptance region — box or ball — your requirement actually names.</p>
+
+  <p class="body"><b style="color:var(--ink)">Compress by random projection before you compress by
+    cleverness.</b> Section 06's guarantee is data-independent, needs no training, costs one matrix
+    multiply, and its error is bounded uniformly over all pairs. It is the correct first move ahead
+    of a quantizer or an index, and the correct baseline against which any learned reduction should
+    have to justify itself.</p>
+
+  <p class="body"><b style="color:var(--ink)">Retire the 3D picture, deliberately.</b> Every wrong
+    intuition on this page comes from a mental image with a meaningful interior, a meaningful centre,
+    and angles that vary. In R<sup>n</sup> the interior is empty, the centre is unvisited, and the
+    angles are all 90&deg;. The reliable move is to stop visualizing and compute the one-dimensional
+    quantity you actually care about — a radius, a norm, a cosine, a distance ratio — because those
+    concentrate, and concentration is precisely what makes high dimension tractable once you stop
+    fighting it.</p>
+
+  <div class="rule"><b>High dimension is not three dimensions with more room. It is a different geometry, and it is more regular, not less.</b>
+    <span class="why">The strangeness is all in the translation from the 3D picture. Stated in its
+    own terms, R<sup>n</sup> for large <em>n</em> is a place where almost every quantity you measure
+    equals its mean, where random objects are near-orthogonal, and where a fixed budget of random
+    coordinates preserves the whole configuration. That is a friendlier world than the one your eyes
+    were trained in — provided you take the eyes out of it.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #C7D6EA3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#C7D6EA;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../drift/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #C7D6EA1F"><span style="color:#06ACF9">Drift</span><span style="opacity:.62"> &mdash; a walk in n dimensions</span></a>
+    <a href="../limits/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #C7D6EA1F"><span style="color:#FF4D4D">Limits</span><span style="opacity:.62"> &mdash; what dimension costs</span></a>
+    <a href="../odds/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #C7D6EA1F"><span style="color:#8FD46A">Odds</span><span style="opacity:.62"> &mdash; priors in thin air</span></a>
+    <a href="../overtone/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #C7D6EA1F"><span style="color:#FF5C8A">Overtone</span><span style="opacity:.62"> &mdash; orthogonal by default</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #C7D6EA1F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; distance as information</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#C7D6EA">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Manifold</b> — a course on the geometry of
+  high-dimensional Euclidean space, in an open collection of interactive explanations. Sources &amp;
+  further wonder: W.&nbsp;B. Johnson &amp; J.&nbsp;Lindenstrauss, &ldquo;Extensions of Lipschitz
+  mappings into a Hilbert space&rdquo; (1984); Sanjoy Dasgupta &amp; Anupam Gupta's elementary proof
+  of the JL lemma (1999); Michel Ledoux, <em>The Concentration of Measure Phenomenon</em> (2001);
+  Roman Vershynin, <em>High-Dimensional Probability</em> (2018), the modern textbook for every
+  concentration bound used here; Avrim Blum, John Hopcroft &amp; Ravindran Kannan, <em>Foundations of
+  Data Science</em> (2020), chapter 2, for the ball-and-cube arithmetic; and Kevin Beyer et&nbsp;al.,
+  &ldquo;When is nearest neighbor meaningful?&rdquo; (1999), the source of the distance-contrast
+  diagnostic in section 03. The volume formulas are evaluated through a Lanczos log-&Gamma; so they
+  stay finite; every histogram, cosine, norm and projection is sampled live, so the measured numbers
+  wobble slightly on each run — because they are measurements.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+
+/* ---- shared math ---- */
+var LG=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,
+        12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+function lgamma(z){
+  if(z<0.5) return Math.log(Math.PI/Math.sin(Math.PI*z))-lgamma(1-z);
+  z-=1; var x=0.99999999999980993;
+  for(var i=0;i<8;i++) x+=LG[i]/(z+i+1);
+  var t=z+7.5;
+  return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+function logBallVol(n){ return 0.5*n*Math.log(Math.PI)-lgamma(n/2+1); }
+var GSPARE=null;
+function gauss(){
+  if(GSPARE!==null){ var v=GSPARE; GSPARE=null; return v; }
+  var u=0,w=0,s=0;
+  do{ u=2*Math.random()-1; w=2*Math.random()-1; s=u*u+w*w; }while(s>=1||s===0);
+  var f=Math.sqrt(-2*Math.log(s)/s);
+  GSPARE=w*f; return u*f;
+}
+function axes(g,W,H,m){ g.strokeStyle='#18202E'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m); }
+function histDraw(g,bins,x0,x1,W,H,m,color,fill){
+  var mx=0,i;
+  for(i=0;i<bins.length;i++) if(bins[i]>mx) mx=bins[i];
+  if(mx<=0) return;
+  var bw=(W-2*m)/bins.length;
+  for(i=0;i<bins.length;i++){
+    var h=(bins[i]/mx)*(H-2*m-6);
+    g.fillStyle=fill; g.fillRect(m+i*bw, H-m-h, Math.max(bw-0.6,0.6), h);
+  }
+  g.strokeStyle=color; g.lineWidth=1.4; g.beginPath();
+  for(i=0;i<bins.length;i++){
+    var hh=(bins[i]/mx)*(H-2*m-6);
+    var px=m+(i+0.5)*bw, py=H-m-hh;
+    if(i===0) g.moveTo(px,py); else g.lineTo(px,py);
+  }
+  g.stroke();
+}
+
+/* ============ 01 WHERE THE VOLUME LIVES ============ */
+(function(){
+  var cv=R('c1'), rn=R('r1n'), re=R('r1e'), on=R('o1n'), oe=R('o1e'), out=R('c1r');
+  function draw(){
+    var g=fit(cv,340), W=cv.width, H=cv.height;
+    var n=+rn.value, eps=+re.value/1000;
+    on.textContent=n; oe.textContent=eps.toFixed(3);
+    g.clearRect(0,0,W,H);
+    var split=Math.min(300,Math.max(150,W*0.36));
+    /* left: cross section */
+    var cx=split/2, cy=H/2, rad=Math.min(split,H)*0.38;
+    g.fillStyle='#0E1421'; g.beginPath(); g.arc(cx,cy,rad,0,7); g.fill();
+    g.fillStyle='rgba(169,140,255,.42)';
+    g.beginPath(); g.arc(cx,cy,rad,0,7); g.arc(cx,cy,rad*(1-eps),0,7,true); g.fill();
+    g.strokeStyle='#C7D6EA'; g.lineWidth=1; g.beginPath(); g.arc(cx,cy,rad,0,7); g.stroke();
+    g.strokeStyle='rgba(199,214,234,.4)'; g.setLineDash([3,3]);
+    g.beginPath(); g.arc(cx,cy,rad*(1-eps),0,7); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#78859A'; g.font='10px ui-monospace,monospace';
+    g.fillText('cross-section, shell = ε',8,H-10);
+    /* right: F(r)=r^n */
+    var m=30, px0=split+m, px1=W-14, py0=m, py1=H-m-6;
+    g.strokeStyle='#18202E'; g.strokeRect(px0,py0,px1-px0,py1-py0);
+    var PX=function(r){return px0+r*(px1-px0);}, PY=function(v){return py1-v*(py1-py0);};
+    g.strokeStyle='rgba(169,140,255,.5)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(PX(1-eps),py0); g.lineTo(PX(1-eps),py1); g.stroke(); g.setLineDash([]);
+    g.strokeStyle='#C7D6EA'; g.lineWidth=2; g.beginPath();
+    for(var i=0;i<=240;i++){
+      var r=i/240, v=Math.pow(r,n);
+      if(i===0) g.moveTo(PX(r),PY(v)); else g.lineTo(PX(r),PY(v));
+    }
+    g.stroke();
+    g.fillStyle='#78859A'; g.font='10px ui-monospace,monospace';
+    g.fillText('F(r) = r^n  ↑',px0+6,py0+13);
+    g.fillText('0',px0-4,py1+13); g.fillText('r = 1',px1-30,py1+13);
+    g.fillStyle='#A98CFF'; g.fillText('1−ε',PX(1-eps)-10,py0+26);
+    var inner=Math.pow(1-eps,n), shell=1-inner;
+    var d=shell;
+    var shellTxt = (shell>0.999999) ? (1-inner).toPrecision(8) : shell.toFixed(6);
+    out.innerHTML='n = <b>'+n+'</b> &nbsp; &epsilon; = <b>'+eps.toFixed(3)+'</b>'+
+      '<br>volume inside radius (1&minus;&epsilon;) = (1&minus;&epsilon;)<sup>n</sup> = <b class="ac">'+
+      (inner<1e-4?inner.toExponential(3):inner.toFixed(6))+'</b>'+
+      ' &nbsp;&rarr;&nbsp; shell holds <b class="vi">'+(d*100).toFixed(4)+'%</b> of the volume'+
+      '<br><span style="color:#5B6879">'+
+      (n<=3?'Low dimension: the interior still owns most of the ball, exactly as your eyes expect.':
+       d>0.99?'Essentially all of the ball is in a shell of thickness '+eps.toFixed(3)+'. The interior is a rounding error.':
+       'The interior is losing. Push n further and the shell takes everything.')+
+      ' Exact value, not a simulation: 1 &minus; (1&minus;'+eps.toFixed(3)+')<sup>'+n+'</sup> = '+shellTxt+'.</span>';
+  }
+  rn.addEventListener('input',draw); re.addEventListener('input',draw);
+  window.addEventListener('resize',draw);
+  setTimeout(draw,0); draw();
+})();
+
+/* ============ 02 BALL VS CUBE ============ */
+(function(){
+  var cv=R('c2'), rn=R('r2n'), on=R('o2n'), out=R('c2r'), bpk=R('b2peak');
+  var NMAX=200, lv=[], lr=[];
+  for(var n=1;n<=NMAX;n++){ var L=logBallVol(n); lv.push(L/Math.LN10); lr.push((L-n*Math.LN2)/Math.LN10); }
+  function at(n){ return {v:lv[n-1], r:lr[n-1]}; }
+  function draw(){
+    var g=fit(cv,340), W=cv.width, H=cv.height, m=42;
+    var n=+rn.value; on.textContent=n;
+    g.clearRect(0,0,W,H); axes(g,W,H,m);
+    var ymin=-260, ymax=20;
+    var PX=function(k){return m+(k-1)/(NMAX-1)*(W-2*m);};
+    var PY=function(v){return H-m-(v-ymin)/(ymax-ymin)*(H-2*m);};
+    g.fillStyle='#5B6879'; g.font='10px ui-monospace,monospace';
+    var t;
+    for(t=0;t>=-250;t-=50){ var yy=PY(t);
+      g.strokeStyle='rgba(24,32,46,.9)'; g.beginPath(); g.moveTo(m,yy); g.lineTo(W-m,yy); g.stroke();
+      g.fillText('10^'+t,4,yy+3); }
+    for(t=50;t<=200;t+=50){ g.fillText('n='+t,PX(t)-14,H-m+14); }
+    g.fillText('n = 1',m-4,H-m+14);
+    var s;
+    g.strokeStyle='#E8A94A'; g.lineWidth=2; g.beginPath();
+    for(s=1;s<=NMAX;s++){ var y1=PY(lv[s-1]); if(s===1) g.moveTo(PX(s),y1); else g.lineTo(PX(s),y1); }
+    g.stroke();
+    g.strokeStyle='#A98CFF'; g.lineWidth=2; g.beginPath();
+    for(s=1;s<=NMAX;s++){ var y2=PY(lr[s-1]); if(s===1) g.moveTo(PX(s),y2); else g.lineTo(PX(s),y2); }
+    g.stroke();
+    g.fillStyle='#E8A94A'; g.fillText('log10 V_n  (unit ball volume)',m+8,m+14);
+    g.fillStyle='#A98CFF'; g.fillText('log10 V_n / 2^n  (ball ÷ cube)',m+8,m+28);
+    /* marker */
+    var a=at(n);
+    g.strokeStyle='rgba(199,214,234,.45)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(PX(n),m); g.lineTo(PX(n),H-m); g.stroke(); g.setLineDash([]);
+    g.fillStyle='#E8A94A'; g.beginPath(); g.arc(PX(n),PY(a.v),3.5,0,7); g.fill();
+    g.fillStyle='#A98CFF'; g.beginPath(); g.arc(PX(n),PY(a.r),3.5,0,7); g.fill();
+    var Vn=Math.exp(logBallVol(n)), ratio=Math.exp(logBallVol(n)-n*Math.LN2);
+    var pk=0,pkn=1; for(s=1;s<=NMAX;s++){ var vv=Math.exp(logBallVol(s)); if(vv>pk){pk=vv;pkn=s;} }
+    out.innerHTML='n = <b>'+n+'</b> &nbsp; V<sub>n</sub> = <b class="am">'+
+      (Vn<1e-4?Vn.toExponential(4):Vn.toFixed(5))+'</b>'+
+      ' &nbsp; cube 2<sup>n</sup> &nbsp; ratio = <b class="vi">'+
+      (ratio<1e-4?ratio.toExponential(3):ratio.toFixed(6))+'</b>'+
+      '<br>peak ball volume: n = <b class="ac">'+pkn+'</b> with V<sub>'+pkn+'</sub> = <b class="ac">'+pk.toFixed(4)+'</b>'+
+      ' &nbsp; log<sub>10</sub>(ratio) here = <b>'+a.r.toFixed(3)+'</b>'+
+      '<br><span style="color:#5B6879">'+
+      (n<=5?'Still climbing. V_n rises to its maximum at n = 5 and then falls forever.':
+       ratio>1e-4?'The ball is already a small minority of the cube it touches on every face.':
+       'The ball is a vanishing sliver of the cube. Rejection sampling from the cube would need about '+
+        (1/ratio).toExponential(2)+' draws per hit.')+
+      '</span>';
+  }
+  rn.addEventListener('input',draw);
+  bpk.addEventListener('click',function(){ rn.value=5; draw(); });
+  window.addEventListener('resize',draw);
+  setTimeout(draw,0); draw();
+})();
+
+/* ============ 03 DISTANCE CONCENTRATION ============ */
+(function(){
+  var cv=R('c3'), rn=R('r3n'), rN=R('r3N'), on=R('o3n'), oN=R('o3N'), out=R('c3r'), blad=R('b3ladder');
+  var BINS=70, bins=new Float64Array(BINS), lo=0, hi=1, stat=null, timer=null;
+  var pts=null, N=400, n=2, i0=1, j0=0, dmin=0, dmax=0, dsum=0, cnt=0, ds=[];
+  var ladder=null, ladderRes=[];
+  function genPoints(){
+    pts=new Float64Array(N*n);
+    for(var i=0;i<N*n;i++) pts[i]=Math.random();
+  }
+  function begin(){
+    n=+rn.value; N=+rN.value; on.textContent=n; oN.textContent=N;
+    genPoints();
+    i0=1; j0=0; dmin=Infinity; dmax=0; dsum=0; cnt=0; ds=[]; stat=null;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(i0<N && Date.now()-t0<24){
+      var bi=i0*n, bj=j0*n, s=0, k;
+      for(k=0;k<n;k++){ var d=pts[bi+k]-pts[bj+k]; s+=d*d; }
+      var dist=Math.sqrt(s);
+      ds.push(dist); dsum+=dist; cnt++;
+      if(dist<dmin) dmin=dist; if(dist>dmax) dmax=dist;
+      j0++; if(j0>=i0){ i0++; j0=0; }
+    }
+    if(i0>=N){ clearInterval(timer); timer=null; finish(); }
+    draw();
+  }
+  function finish(){
+    var mean=dsum/cnt, i, v=0;
+    for(i=0;i<ds.length;i++){ var e=ds[i]-mean; v+=e*e; }
+    var sd=Math.sqrt(v/ds.length);
+    lo=dmin-(dmax-dmin)*0.08; hi=dmax+(dmax-dmin)*0.08;
+    if(hi-lo<1e-9) hi=lo+1;
+    bins=new Float64Array(BINS);
+    for(i=0;i<ds.length;i++){
+      var b=Math.floor((ds[i]-lo)/(hi-lo)*BINS);
+      if(b<0)b=0; if(b>=BINS)b=BINS-1; bins[b]++;
+    }
+    stat={mean:mean,sd:sd,min:dmin,max:dmax,contrast:(dmax-dmin)/mean,pairs:cnt};
+    if(ladder){
+      ladderRes.push([n,stat.contrast]);
+      if(ladder.length){ rn.value=ladder.shift(); setTimeout(begin,0); }
+      else { ladder=null; }
+    }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,320), W=cv.width, H=cv.height, m=36;
+    g.clearRect(0,0,W,H); axes(g,W,H,m);
+    g.fillStyle='#5B6879'; g.font='10px ui-monospace,monospace';
+    if(stat){
+      histDraw(g,bins,lo,hi,W,H,m,'#46D3C0','rgba(70,211,192,.22)');
+      g.fillText(lo.toFixed(2),m-6,H-m+14);
+      g.fillText(hi.toFixed(2),W-m-22,H-m+14);
+      g.fillText('pairwise distance →',W/2-52,H-m+14);
+      g.fillText('count ↑',m+6,m+13);
+      var PX=function(d){return m+(d-lo)/(hi-lo)*(W-2*m);};
+      g.strokeStyle='rgba(199,214,234,.55)'; g.setLineDash([3,4]); g.beginPath();
+      g.moveTo(PX(stat.mean),m); g.lineTo(PX(stat.mean),H-m); g.stroke(); g.setLineDash([]);
+      g.fillStyle='#C7D6EA'; g.fillText('mean '+stat.mean.toFixed(3),PX(stat.mean)+5,m+13);
+      var pred=Math.sqrt(n/6);
+      out.innerHTML='n = <b>'+n+'</b> &nbsp; N = <b>'+stat.pairs.toLocaleString()+'</b> pairs from '+N+' uniform points in [0,1]<sup>n</sup>'+
+        '<br>min <b>'+stat.min.toFixed(4)+'</b> &nbsp; mean <b class="te">'+stat.mean.toFixed(4)+'</b>'+
+        ' (&radic;(n/6) = '+pred.toFixed(4)+') &nbsp; max <b>'+stat.max.toFixed(4)+'</b> &nbsp; sd <b>'+stat.sd.toFixed(4)+'</b>'+
+        '<br>contrast (max&minus;min)/mean = <b class="'+(stat.contrast<0.2?'co':'ac')+'">'+stat.contrast.toFixed(4)+'</b>'+
+        (ladderRes.length>1?'<br><span style="color:#5B6879">ladder: '+ladderRes.map(function(r){return 'n='+r[0]+' → '+r[1].toFixed(3);}).join(' &nbsp; ')+'</span>':'')+
+        '<br><span style="color:#5B6879">'+
+        (stat.contrast>0.8?'Distances are wildly unequal — nearest neighbour is a meaningful question here.':
+         stat.contrast>0.25?'The spread is closing. Ranking still works, but the margins are thinning.':
+         'Every pair is nearly equidistant. A nearest-neighbour index has almost no separation left to exploit.')+
+        '</span>';
+    } else {
+      g.fillText('measuring '+cnt.toLocaleString()+' pairs…',m+10,m+20);
+      out.innerHTML='sampling&hellip; '+cnt.toLocaleString()+' pairwise distances at n = '+n;
+    }
+  }
+  rn.addEventListener('input',function(){ ladder=null; ladderRes=[]; begin(); });
+  rN.addEventListener('input',function(){ ladder=null; ladderRes=[]; begin(); });
+  blad.addEventListener('click',function(){
+    ladderRes=[]; ladder=[5,10,25,50,100,200]; rn.value=2; begin();
+  });
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+/* ============ 04 NEAR-ORTHOGONALITY ============ */
+(function(){
+  var cv=R('c4'), rn=R('r4n'), rm=R('r4m'), on=R('o4n'), om=R('o4m'), out=R('c4r'), bre=R('b4re');
+  var BINS=81, bins=new Float64Array(BINS), n=100, M=4000, done=0, s1=0, s2=0, timer=null, stat=null;
+  var HALF=0.6;
+  function begin(){
+    n=+rn.value; M=+rm.value; on.textContent=n; om.textContent=M;
+    bins=new Float64Array(BINS); done=0; s1=0; s2=0; stat=null;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(done<M && Date.now()-t0<24){
+      var dot=0,na=0,nb=0,k;
+      for(k=0;k<n;k++){ var a=gauss(), b=gauss(); dot+=a*b; na+=a*a; nb+=b*b; }
+      var c=dot/Math.sqrt(na*nb);
+      s1+=c; s2+=c*c;
+      var half=Math.max(HALF,4/Math.sqrt(n));
+      var bi=Math.floor((c+half)/(2*half)*BINS);
+      if(bi<0)bi=0; if(bi>=BINS)bi=BINS-1; bins[bi]++;
+      done++;
+    }
+    if(done>=M){ clearInterval(timer); timer=null;
+      var mean=s1/done, sd=Math.sqrt(Math.max(0,s2/done-mean*mean));
+      stat={mean:mean,sd:sd};
+    }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,320), W=cv.width, H=cv.height, m=36;
+    var half=Math.max(HALF,4/Math.sqrt(n));
+    g.clearRect(0,0,W,H); axes(g,W,H,m);
+    histDraw(g,bins,-half,half,W,H,m,'#A98CFF','rgba(169,140,255,.22)');
+    var PX=function(c){return m+(c+half)/(2*half)*(W-2*m);};
+    g.fillStyle='#5B6879'; g.font='10px ui-monospace,monospace';
+    g.fillText((-half).toFixed(2),m-8,H-m+14);
+    g.fillText('0',PX(0)-3,H-m+14);
+    g.fillText(half.toFixed(2),W-m-20,H-m+14);
+    g.fillText('cos θ →',W/2-20,H-m+26>H-4?H-4:H-m+26);
+    g.strokeStyle='rgba(199,214,234,.4)'; g.setLineDash([3,4]); g.beginPath();
+    g.moveTo(PX(0),m); g.lineTo(PX(0),H-m); g.stroke(); g.setLineDash([]);
+    /* predicted gaussian overlay, scaled to histogram peak */
+    var mx=0,i; for(i=0;i<BINS;i++) if(bins[i]>mx) mx=bins[i];
+    if(mx>0){
+      var sdp=1/Math.sqrt(n);
+      g.strokeStyle='#C7D6EA'; g.lineWidth=1.6; g.beginPath();
+      for(i=0;i<=200;i++){
+        var c=-half+(2*half)*i/200;
+        var v=Math.exp(-c*c/(2*sdp*sdp));
+        var px=PX(c), py=H-m-v*(H-2*m-6);
+        if(i===0) g.moveTo(px,py); else g.lineTo(px,py);
+      }
+      g.stroke();
+      g.fillStyle='#C7D6EA'; g.fillText('predicted N(0, 1/n)',m+8,m+13);
+    }
+    if(stat){
+      var pred=1/Math.sqrt(n), err=Math.abs(stat.sd-pred)/pred*100;
+      out.innerHTML='n = <b>'+n+'</b> &nbsp; <b>'+M.toLocaleString()+'</b> independent pairs of isotropic Gaussian vectors'+
+        '<br>measured mean cos&theta; = <b class="ac">'+stat.mean.toFixed(5)+'</b>'+
+        ' &nbsp; measured sd = <b class="vi">'+stat.sd.toFixed(5)+'</b>'+
+        ' &nbsp; predicted 1/&radic;n = <b class="ac">'+pred.toFixed(5)+'</b>'+
+        ' &nbsp; off by <b>'+err.toFixed(1)+'%</b>'+
+        '<br><span style="color:#5B6879">A one-sd pair sits at '+(Math.acos(Math.min(1,stat.sd))*180/Math.PI).toFixed(1)+
+        '&deg;, i.e. '+(90-Math.acos(Math.min(1,stat.sd))*180/Math.PI).toFixed(1)+'&deg; off perpendicular. '+
+        'Relax orthogonality to |cos&theta;| &lt; 0.1 and R<sup>'+n+'</sup> holds exponentially many such directions, not just '+n+'.</span>';
+    } else {
+      out.innerHTML='sampling&hellip; '+done.toLocaleString()+' / '+M.toLocaleString()+' pairs at n = '+n;
+    }
+  }
+  rn.addEventListener('input',begin); rm.addEventListener('input',begin);
+  bre.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+/* ============ 05 GAUSSIAN SHELL ============ */
+(function(){
+  var cv=R('c5'), rm=R('r5m'), om=R('o5m'), out=R('c5r'), bre=R('b5re');
+  var DIMS=[3,30,300], COLS=['#E8A94A','#46D3C0','#A98CFF'];
+  var BINS=90, XMAX=22, hists=[], stats=[], M=6000, di=0, done=0, acc=[0,0], timer=null;
+  function begin(){
+    M=+rm.value; om.textContent=M;
+    hists=[new Float64Array(BINS),new Float64Array(BINS),new Float64Array(BINS)];
+    stats=[null,null,null]; di=0; done=0; acc=[0,0];
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now();
+    while(di<3 && Date.now()-t0<24){
+      var n=DIMS[di], s=0, k;
+      for(k=0;k<n;k++){ var z=gauss(); s+=z*z; }
+      var r=Math.sqrt(s);
+      acc[0]+=r; acc[1]+=r*r;
+      var bi=Math.floor(r/XMAX*BINS); if(bi<0)bi=0; if(bi>=BINS)bi=BINS-1;
+      hists[di][bi]++;
+      done++;
+      if(done>=M){
+        var mean=acc[0]/done, sd=Math.sqrt(Math.max(0,acc[1]/done-mean*mean));
+        stats[di]={n:n,mean:mean,sd:sd};
+        di++; done=0; acc=[0,0];
+      }
+    }
+    if(di>=3){ clearInterval(timer); timer=null; }
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,330), W=cv.width, H=cv.height, m=38;
+    g.clearRect(0,0,W,H); axes(g,W,H,m);
+    var PX=function(r){return m+r/XMAX*(W-2*m);};
+    g.fillStyle='#5B6879'; g.font='10px ui-monospace,monospace';
+    var t;
+    for(t=0;t<=20;t+=5){ g.fillText(String(t),PX(t)-4,H-m+14); }
+    g.fillText('‖x‖ →',W-m-40,H-m+14);
+    g.fillText('count ↑',m+6,m+13);
+    var d,i;
+    for(d=0;d<3;d++){
+      var bins=hists[d], mx=0;
+      for(i=0;i<BINS;i++) if(bins[i]>mx) mx=bins[i];
+      if(mx<=0) continue;
+      var bw=(W-2*m)/BINS;
+      g.fillStyle=COLS[d].replace(')',')');
+      g.globalAlpha=0.22; g.fillStyle=COLS[d];
+      for(i=0;i<BINS;i++){ var h=(bins[i]/mx)*(H-2*m-10);
+        g.fillRect(m+i*bw,H-m-h,Math.max(bw-0.6,0.6),h); }
+      g.globalAlpha=1;
+      g.strokeStyle=COLS[d]; g.lineWidth=1.6; g.beginPath();
+      for(i=0;i<BINS;i++){ var hh=(bins[i]/mx)*(H-2*m-10);
+        var px=m+(i+0.5)*bw, py=H-m-hh;
+        if(i===0) g.moveTo(px,py); else g.lineTo(px,py); }
+      g.stroke();
+      var sq=Math.sqrt(DIMS[d]);
+      g.strokeStyle=COLS[d]; g.globalAlpha=0.55; g.setLineDash([3,4]);
+      g.beginPath(); g.moveTo(PX(sq),m); g.lineTo(PX(sq),H-m); g.stroke();
+      g.setLineDash([]); g.globalAlpha=1;
+      g.fillStyle=COLS[d]; g.fillText('n='+DIMS[d]+'  √n='+sq.toFixed(2),m+8,m+15+d*14);
+    }
+    var ok=stats[0]&&stats[1]&&stats[2];
+    if(ok){
+      var parts=[];
+      for(d=0;d<3;d++){
+        var s=stats[d];
+        parts.push('<span style="color:'+COLS[d]+'">n='+s.n+': mean '+s.mean.toFixed(4)+
+          ' &nbsp;mean/&radic;n '+(s.mean/Math.sqrt(s.n)).toFixed(4)+' &nbsp;sd '+s.sd.toFixed(4)+'</span>');
+      }
+      out.innerHTML=M.toLocaleString()+' samples per cloud &nbsp; measured norms:'+
+        '<br>'+parts.join('<br>')+
+        '<br><span style="color:#5B6879">mean/&radic;n climbs to 1 while the sd sits near 1/&radic;2 = 0.7071 at every dimension. '+
+        'The density is maximal at the origin, yet the closest of '+(3*M).toLocaleString()+' samples to it is nowhere near — '+
+        'the shell at radius &radic;n holds essentially all of them.</span>';
+    } else {
+      out.innerHTML='sampling&hellip; cloud '+(di+1)+' of 3 (n = '+DIMS[Math.min(di,2)]+'), '+done.toLocaleString()+' / '+M.toLocaleString();
+    }
+  }
+  rm.addEventListener('input',begin);
+  bre.addEventListener('click',begin);
+  window.addEventListener('resize',draw);
+  setTimeout(begin,0);
+})();
+
+/* ============ 06 JOHNSON-LINDENSTRAUSS ============ */
+(function(){
+  var cv=R('c6'), rk=R('r6k'), ok=R('o6k'), out=R('c6r'), bre=R('b6re');
+  var N=100, n=500, k=100;
+  var X=new Float64Array(N*n), i, orig=[], proj=[], Y=null;
+  function genPoints(){
+    for(i=0;i<N*n;i++) X[i]=gauss();
+    orig=[];
+    for(var a=1;a<N;a++) for(var b=0;b<a;b++){
+      var s=0,q; for(q=0;q<n;q++){ var d=X[a*n+q]-X[b*n+q]; s+=d*d; }
+      orig.push(Math.sqrt(s));
+    }
+  }
+  var row=0, pi=0, phase=0, timer=null, stat=null, mat=null;
+  function begin(){
+    k=+rk.value; ok.textContent=k;
+    Y=new Float64Array(N*k); mat=new Float64Array(k*n);
+    for(i=0;i<k*n;i++) mat[i]=gauss();
+    row=0; pi=0; phase=0; proj=[]; stat=null; PA=1; PB=0;
+    if(timer) clearInterval(timer);
+    timer=setInterval(tick,0);
+  }
+  function tick(){
+    var t0=Date.now(), scale=1/Math.sqrt(k);
+    while(Date.now()-t0<24){
+      if(phase===0){
+        if(row>=N){ phase=1; continue; }
+        for(var j=0;j<k;j++){
+          var s=0, base=j*n, xb=row*n, q;
+          for(q=0;q<n;q++) s+=mat[base+q]*X[xb+q];
+          Y[row*k+j]=s*scale;
+        }
+        row++;
+      } else if(phase===1){
+        var pairs=N*(N-1)/2;
+        if(pi>=pairs){ phase=2; break; }
+        var a=PA, b=PB, s2=0, r;
+        for(r=0;r<k;r++){ var dd=Y[a*k+r]-Y[b*k+r]; s2+=dd*dd; }
+        proj.push(Math.sqrt(s2));
+        PB++; if(PB>=PA){ PA++; PB=0; }
+        pi++;
+      } else break;
+    }
+    if(phase===2){ clearInterval(timer); timer=null; finish(); }
+    draw();
+  }
+  var PA=1, PB=0;
+  function resetPairs(){ PA=1; PB=0; }
+  function finish(){
+    var worst=0, sum=0, i2;
+    for(i2=0;i2<proj.length;i2++){
+      var rel=Math.abs(proj[i2]-orig[i2])/orig[i2];
+      sum+=rel; if(rel>worst) worst=rel;
+    }
+    stat={worst:worst,mean:sum/proj.length,pairs:proj.length};
+    draw();
+  }
+  function draw(){
+    var g=fit(cv,360), W=cv.width, H=cv.height, m=44;
+    g.clearRect(0,0,W,H); axes(g,W,H,m);
+    var lo=0,hi=0,i3;
+    for(i3=0;i3<orig.length;i3++){ if(orig[i3]>hi) hi=orig[i3]; }
+    for(i3=0;i3<proj.length;i3++){ if(proj[i3]>hi) hi=proj[i3]; }
+    hi=hi*1.08||1; lo=0;
+    var PX=function(v){return m+(v-lo)/(hi-lo)*(W-2*m);};
+    var PY=function(v){return H-m-(v-lo)/(hi-lo)*(H-2*m);};
+    g.strokeStyle='rgba(199,214,234,.55)'; g.lineWidth=1.4; g.beginPath();
+    g.moveTo(PX(lo),PY(lo)); g.lineTo(PX(hi),PY(hi)); g.stroke();
+    g.fillStyle='#5B6879'; g.font='10px ui-monospace,monospace';
+    g.fillText('true distance in R^500 →',W/2-64,H-m+16);
+    g.fillText('projected ↑',m+6,m+13);
+    g.fillText('0',m-6,H-m+16); g.fillText(hi.toFixed(1),W-m-18,H-m+16);
+    g.fillStyle='rgba(232,169,74,.75)';
+    var lim=Math.min(proj.length,orig.length);
+    for(i3=0;i3<lim;i3++){
+      g.fillRect(PX(orig[i3])-1.1,PY(proj[i3])-1.1,2.2,2.2);
+    }
+    if(stat){
+      out.innerHTML='k = <b class="ac">'+k+'</b> &nbsp; N = 100 points in R<sup>500</sup> &nbsp; '+
+        stat.pairs.toLocaleString()+' pairwise distances, before and after'+
+        '<br>max relative distortion = <b class="'+(stat.worst<0.25?'te':'co')+'">'+(stat.worst*100).toFixed(2)+'%</b>'+
+        ' &nbsp; mean relative distortion = <b class="am">'+(stat.mean*100).toFixed(2)+'%</b>'+
+        ' &nbsp; <span style="color:#5B6879">(1/&radic;k = '+(1/Math.sqrt(k)).toFixed(4)+')</span>'+
+        '<br><span style="color:#5B6879">'+
+        (k<12?'Far too few coordinates: the scatter is a cloud, and distances are being invented.':
+         k<60?'Tightening. The diagonal is emerging from the cloud.':
+         'The scatter has collapsed onto y = x. 500 dimensions compressed to '+k+' with every distance intact to within '+
+          (stat.worst*100).toFixed(1)+'% — and the bound never mentioned the number 500.')+
+        '</span>';
+    } else {
+      out.innerHTML='projecting&hellip; '+(phase===0?('row '+row+' / '+N+' through the '+k+'×500 matrix'):
+        (proj.length.toLocaleString()+' / 4,950 pairs measured'));
+    }
+  }
+  rk.addEventListener('input',function(){ resetPairs(); begin(); });
+  bre.addEventListener('click',function(){ resetPairs(); begin(); });
+  window.addEventListener('resize',draw);
+  setTimeout(function(){ genPoints(); resetPairs(); begin(); },0);
+})();
+</script>
+</body>
+</html>

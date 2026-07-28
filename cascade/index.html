@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cascade — an interactive course in nonlinearity, chaos, and the order inside it</title>
+<meta name="description" content="A rule a child could follow — take a number, and do the same simple thing to it again and again — can produce behavior no equation will ever predict. This is the discovery that broke the clockwork universe: that determinism does not mean predictability. Chaos from the ground up: the one-line population rule, the ladder of period-doubling, the bifurcation diagram where order dissolves into a fractal mist, the butterfly effect made exact, the astonishing universal number hiding in every cascade, and the strange attractor — infinite, unrepeating structure born from three lines of arithmetic.">
+<style>
+  :root{
+    --bg:#06090B; --card:#0F1518; --panel:#0A0E10; --ink:#E9F2EC; --dim:#7C9188; --line:#18231F;
+    --ac:#B6E82B; --mg:#FF4D9D; --am:#F2B84B; --cy:#43D6C4; --vi:#9E8BF0; --wh:#E9F2EC;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;
+    font-family:Georgia,"Times New Roman",serif;font-size:17px}
+  .mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-variant-numeric:tabular-nums}
+  main{max-width:860px;margin:0 auto;padding:0 24px 140px}
+
+  header{min-height:88vh;display:flex;flex-direction:column;justify-content:center;padding:64px 0}
+  .kicker{font-size:12px;color:var(--ac);font-family:ui-monospace,monospace;
+    text-transform:uppercase;letter-spacing:.22em}
+  h1{font-size:clamp(48px,9vw,108px);line-height:.95;margin:.2em 0;font-weight:400}
+  h1 b{color:var(--ac);font-weight:400}
+  .lede{max-width:60ch;font-size:18px;color:var(--dim)}
+  .lede em{color:var(--ink);font-style:italic}
+  .toc{margin-top:40px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;
+    font-family:ui-monospace,monospace}
+  .toc a{color:var(--dim);text-decoration:none;border-bottom:1px dotted var(--line)}
+  .toc a:hover{color:var(--ac)}
+
+  section{margin-top:120px;border-top:1px solid var(--line);padding-top:22px}
+  .no{font-size:12px;color:var(--dim);letter-spacing:.25em;font-family:ui-monospace,monospace}
+  h2{font-size:clamp(28px,4.6vw,40px);margin:.3em 0 .2em;font-weight:700}
+  .s1 h2{color:var(--ac)} .s2 h2{color:var(--cy)} .s3 h2{color:var(--am)}
+  .s4 h2{color:var(--mg)} .s5 h2{color:var(--vi)} .s6 h2{color:var(--ac)} .s7 h2{color:var(--cy)}
+  .thesis{max-width:62ch;color:var(--dim);font-size:17px;margin:0 0 28px}
+  .thesis em,p.body em{color:var(--ink)}
+  p.body{max-width:66ch;color:var(--dim)}
+
+  .inst{background:var(--card);border:1px solid var(--line);padding:20px;margin:26px 0}
+  .inst .hint{font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;
+    font-family:ui-monospace,monospace;margin:0 0 14px}
+  canvas.sim{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+  .ctrls{display:grid;gap:14px 26px;margin-top:16px}
+  @media(min-width:640px){.ctrls{grid-template-columns:1fr 1fr 1fr}}
+  .ctrl label{display:flex;justify-content:space-between;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace}
+  .ctrl label output{color:var(--ac)}
+  input[type=range]{width:100%;appearance:none;height:2px;background:var(--line);margin:10px 0 0}
+  input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;
+    background:var(--ac);cursor:pointer;border:none}
+  button{background:transparent;border:1px solid var(--dim);color:var(--ink);
+    font-family:ui-monospace,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    padding:8px 16px;cursor:pointer}
+  button:hover{border-color:var(--ac);color:var(--ac)}
+  button.on{border-color:var(--ac);color:var(--ac);background:rgba(182,232,43,.09)}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .readout{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--dim);margin-top:14px;line-height:1.9}
+  .readout b{color:var(--ink);font-weight:400}
+  .readout .ac{color:var(--ac)} .readout .mg{color:var(--mg)} .readout .am{color:var(--am)}
+  .readout .cy{color:var(--cy)} .readout .vi{color:var(--vi)}
+
+  .rule{border-left:3px solid var(--ac);padding:4px 0 4px 18px;margin:30px 0;max-width:60ch}
+  .rule b{font-weight:700}
+  .rule .why{color:var(--dim);font-size:15.5px;display:block;margin-top:4px}
+
+  footer{margin-top:130px;border-top:1px solid var(--line);padding-top:30px;
+    color:var(--dim);font-size:14.5px;max-width:62ch}
+  footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="kicker">An interactive course in nonlinearity, chaos &amp; universality</div>
+  <h1>Cascade<b>.</b></h1>
+  <p class="lede">For three hundred years the promise of science was a clockwork: know the rule and the
+    starting state, and the future unrolls before you like a proof. <em>Then someone iterated a rule a
+    ten-year-old could follow</em> — take a number between zero and one, and replace it with a fixed
+    multiple of itself times what's left over — and found, sitting inside that triviality, behavior no
+    forecast could ever catch. Not random: every step is forced, exact, deterministic. And yet
+    unpredictable, forever, in principle. This is the crack that ran through the clockwork. It turns
+    out <em>determinism and predictability are two different things</em>, and the gap between them is
+    where weather, heartbeats, ecosystems, and turbulence all live. Below is that gap, built from one
+    line of arithmetic you can turn with your own hands — until <em>simple rules make unfathomable
+    complexity</em> stops being a paradox and becomes something you can watch happen, and until you
+    find, waiting at the bottom of the chaos, an order more universal than anyone had any right to
+    expect.</p>
+  <nav class="toc">
+    <a href="#s1">01 The one-line rule</a><a href="#s2">02 The ladder of doublings</a>
+    <a href="#s3">03 The map of everything</a><a href="#s4">04 The butterfly, made exact</a>
+    <a href="#s5">05 The number in every cascade</a><a href="#s6">06 Order without repetition</a>
+    <a href="#s7">07 Carrying it out</a>
+  </nav>
+</header>
+
+<!-- ============ 01 THE MAP ============ -->
+<section id="s1" class="s1">
+  <div class="no">01 / THE RULE</div>
+  <h2>One rule, applied to its own output, again and again. That is the whole machine.</h2>
+  <p class="thesis">Imagine a pond of fish. Next year's population depends on this year's two ways at
+    once: more fish now means more breeding — but more fish also means more crowding, less food, more
+    disease. One number, <em>r</em>, sets how fiercely they breed; crowding does the rest. Write this
+    year's population as a fraction <em>x</em> of the pond's maximum, and next year's is
+    <em>r&nbsp;&middot;&nbsp;x&nbsp;&middot;&nbsp;(1&minus;x)</em> — growth times room-to-grow. Then
+    you feed the answer back in and do it again. That feedback, that <em>eating your own tail</em>, is
+    the only complication here, and it is enough to generate everything that follows.</p>
+
+  <p class="body">The picture below is the standard way to watch a rule chase its own output: a
+    <em>cobweb</em>. The curve is the rule; the diagonal is the line where output equals input. Start
+    at some <em>x</em>, go up to the curve to get next year, slide across to the diagonal to make it
+    this year, repeat. At gentle <em>r</em> the staircase spirals into a single point — the population
+    settles and stays. That resting value is a <em>fixed point</em>: a number the rule returns
+    unchanged. Turn <em>r</em> up and watch the moment the staircase stops converging.</p>
+
+  <div class="inst">
+    <p class="hint">Follow the staircase. Where it lands is the population's long-run fate.</p>
+    <canvas id="c1" class="sim" height="340"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Growth rate r <output id="o1r">2.70</output></label>
+        <input type="range" id="r1r" min="50" max="400" value="270"></div>
+      <div class="ctrl"><label>Start x&#8320; <output id="o1x">0.15</output></label>
+        <input type="range" id="r1x" min="2" max="98" value="15"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">x &rarr; r&middot;x&middot;(1&minus;x). The diagonal is where a value repeats.</span></div>
+    </div>
+    <div class="readout" id="c1r"></div>
+  </div>
+
+  <div class="rule"><b>Feedback is the whole story: the output becomes the next input.</b>
+    <span class="why">Nothing here is complicated in isolation — a parabola, a line, a bouncing
+    staircase. The complexity, when it comes, comes entirely from the loop, from the rule being applied
+    to what it just produced. Iteration is the cheapest ingredient in mathematics and the richest;
+    every strange thing in this course is made of nothing but the same simple step, taken again.</span></div>
+</section>
+
+<!-- ============ 02 PERIOD DOUBLING ============ -->
+<section id="s2" class="s2">
+  <div class="no">02 / THE LADDER</div>
+  <h2>Push the rule harder and the single fate splits — into two, then four, then eight.</h2>
+  <p class="thesis">Below a certain fierceness the population settles to one steady value forever. But
+    crank <em>r</em> past a threshold and something new happens: it never settles. Instead it locks
+    into a <em>cycle</em>, alternating high year, low year, high, low — a period-2 dance. Push further
+    and each of those two values splits again, into a four-year cycle; further still, eight; sixteen.
+    Each split is a <em>period-doubling bifurcation</em>, and they come faster and faster, crowding
+    together as if racing toward some wall.</p>
+
+  <p class="body">Here is the population's actual history, year by year, after the early transient has
+    died away. Slide <em>r</em> slowly upward. Watch the flat line become a two-step zigzag, then a
+    four-step pattern, then eight — the readout counts the period for you. Notice how little you have
+    to move <em>r</em> for each new doubling near the top: the ladder's rungs are collapsing toward a
+    single point. Just past it, the period becomes infinite, and the pattern never repeats at all.</p>
+
+  <div class="inst">
+    <p class="hint">Each doubling needs a smaller nudge than the last. The rungs are converging.</p>
+    <canvas id="c2" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Growth rate r <output id="o2r">3.200</output></label>
+        <input type="range" id="r2r" min="2800" max="4000" value="3200"></div>
+      <div class="btnrow" style="grid-column:span 2;margin-top:0">
+        <button data-r="3200" class="jmp">1&rarr;2 &nbsp;r=3.20</button>
+        <button data-r="3500" class="jmp">period 4 &nbsp;r=3.50</button>
+        <button data-r="3560" class="jmp">period 8 &nbsp;r=3.56</button>
+        <button data-r="3900" class="jmp">chaos &nbsp;r=3.90</button>
+      </div>
+    </div>
+    <div class="readout" id="c2r"></div>
+  </div>
+
+  <div class="rule"><b>Order doesn't collapse into chaos all at once — it does it by doubling, on a ladder.</b>
+    <span class="why">This staircase into chaos is not special to fish. Dripping faucets, oscillating
+    circuits, heart-cell cultures, and chemical clocks all climb the very same ladder as you turn up
+    their one control knob. The route matters as much as the destination: chaos has a characteristic
+    <em>approach</em>, and once you've seen the doublings you can recognize a system heading for the
+    edge before it gets there.</span></div>
+</section>
+
+<!-- ============ 03 BIFURCATION DIAGRAM ============ -->
+<section id="s3" class="s3">
+  <div class="no">03 / THE MAP</div>
+  <h2>Draw every fate at once and you get one of the strangest pictures in science.</h2>
+  <p class="thesis">Section 02 showed one value of <em>r</em> at a time. Now show them all together. For
+    every growth rate along the horizontal axis, let the population settle, then plot every value it
+    visits. Where it settles to one number you get one dot; where it cycles between two you get two
+    dots; four, eight — and then, past the wall, a vertical smear of infinitely many. The result is the
+    <em>bifurcation diagram</em>, and it is a genuine object: not a sketch of the idea but the idea
+    itself, computed live, pixel by pixel, from the same one-line rule.</p>
+
+  <p class="body">Watch it draw. On the left, a single calm curve — one stable population. Then the
+    fork, and the fork of the fork, the doublings of section 02 seen edge-on. Then the plunge into a
+    dark, structured mist: chaos. But look closer at that mist and it is not uniform — pale bands and
+    sudden vertical <em>windows of order</em> cut through it, places where periodicity abruptly
+    returns. Zoom into the biggest window and you find a tiny, perfect copy of the whole diagram
+    growing inside it. The picture contains itself. This is a fractal, drawn by dynamics — the same
+    self-similarity the <a href="../filigree/" style="color:var(--am)">Filigree</a> course found in
+    coastlines, arriving here from a completely different door.</p>
+
+  <div class="inst">
+    <p class="hint">Move across the diagram to read any r. Then zoom — the windows hold copies of the whole.</p>
+    <canvas id="c3" class="sim" height="380"></canvas>
+    <div class="btnrow">
+      <button id="b3full" class="on">Full &nbsp;2.5&ndash;4.0</button>
+      <button id="b3casc">The cascade &nbsp;3.4&ndash;3.6</button>
+      <button id="b3win">Period-3 window &nbsp;3.82&ndash;3.857</button>
+      <button id="b3deep">Deep zoom &nbsp;3.847&ndash;3.8568</button>
+    </div>
+    <div class="readout" id="c3r"></div>
+  </div>
+
+  <div class="rule"><b>The whole future of the system, every regime it can inhabit, is one picture.</b>
+    <span class="why">A bifurcation diagram is a map of possibility: it says nothing about where the
+    system is now, only about every place the control parameter could take it. Read across it and you
+    read the system's whole biography — calm, then oscillating, then chaotic, with unexpected islands
+    of calm inside the storm. The most important feature is the least intuitive: the transition to
+    chaos is not smooth or gradual but sharp, structured, and shot through with returns of order.</span></div>
+</section>
+
+<!-- ============ 04 SENSITIVE DEPENDENCE ============ -->
+<section id="s4" class="s4">
+  <div class="no">04 / THE BUTTERFLY</div>
+  <h2>Two histories that start a hair apart end up with nothing in common.</h2>
+  <p class="thesis">Here is what makes chaos <em>chaos</em>, and not merely complicated. Take two ponds
+    governed by the identical rule at the identical growth rate, differing only in their starting
+    population — by one fish, by a millionth, by as little as you like. In the calm regime the
+    difference shrinks to nothing; both settle to the same fate, and the tiny discrepancy is forgiven.
+    In the chaotic regime it does the opposite: the gap <em>doubles</em>, roughly, every few years,
+    until the two histories are as different as two unrelated ponds. This is <em>sensitive dependence
+    on initial conditions</em> — the butterfly effect — and it is not sloppiness. It is exact.</p>
+
+  <p class="body">Below, two populations start almost on top of each other — the <span
+    style="color:var(--mg)">magenta</span> and the <span style="color:var(--cy)">teal</span> traces —
+    separated by the tiny amount you set. For a while they move as one line. Then, at a moment the
+    readout marks, they tear apart and go their separate ways forever. Make the gap a thousand times
+    smaller and you buy only a handful of extra years of agreement. That is the trap: since you can
+    never know the start <em>exactly</em>, and the error you can't see grows exponentially, long-range
+    prediction is impossible in principle — even though the rule is perfectly known and perfectly
+    deterministic. The <em>rate</em> of that tearing has a name, the Lyapunov exponent; when it is
+    positive, forecasting has a horizon you cannot cross.</p>
+
+  <div class="inst">
+    <p class="hint">Shrink the starting gap. You delay the divergence; you never prevent it.</p>
+    <canvas id="c4" class="sim" height="300"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Growth rate r <output id="o4r">3.90</output></label>
+        <input type="range" id="r4r" min="3400" max="4000" value="3900"></div>
+      <div class="ctrl"><label>Start gap (powers of 10) <output id="o4e">10&#8315;&#8309;</output></label>
+        <input type="range" id="r4e" min="2" max="9" value="5"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <span class="mono" style="font-size:12px;color:var(--dim)">&lambda; &gt; 0 means errors grow; prediction has a horizon.</span></div>
+    </div>
+    <div class="readout" id="c4r"></div>
+  </div>
+
+  <div class="rule"><b>Determinism does not imply predictability. The two came apart here.</b>
+    <span class="why">This is the idea that ended Laplace's dream of a mind that, knowing every atom's
+    state, could read the whole future. Even with the exact law and near-exact data, a positive
+    Lyapunov exponent shreds your knowledge at an exponential rate. The weather is the famous case: the
+    equations are known, the sensitivity is real, and that is precisely why a ten-day forecast is a
+    guess. Not for lack of a rule — because of what the rule does to the tiniest uncertainty.</span></div>
+</section>
+
+<!-- ============ 05 FEIGENBAUM ============ -->
+<section id="s5" class="s5">
+  <div class="no">05 / THE UNIVERSAL NUMBER</div>
+  <h2>The doublings shrink by the same ratio every time — and it's the same ratio for almost everything.</h2>
+  <p class="thesis">Return to the ladder. The bifurcations came faster and faster; measure exactly how
+    much faster. Take the gap in <em>r</em> between one doubling and the next, and divide it by the gap
+    to the doubling after that. Do it again, and again. The ratios settle onto a single number:
+    <em>4.669…</em> Each step of the cascade is about 4.669 times narrower than the one before — a
+    geometric collapse, which is why the whole infinite ladder fits into a finite stretch of <em>r</em>
+    and reaches its wall so abruptly.</p>
+
+  <p class="body">Now the part that stunned everyone. That number, <em>δ</em> = 4.669201…, the
+    <em>Feigenbaum constant</em>, does not depend on the fish rule. Swap the parabola for any smooth
+    hump with a single rounded peak — a sine, a cubic, the electronics of an oscillator, the chemistry
+    of a reaction — and its period-doubling cascade shrinks by the <em>same 4.669</em>. It is a
+    universal constant of the route to chaos, as fundamental in its domain as π is to circles,
+    belonging to no particular system and to all of them at once. Below, the cascade's doubling points
+    are found live from the same rule you've been turning; the ratios are computed on the spot and
+    printed as they close in on the universal value.</p>
+
+  <div class="inst">
+    <p class="hint">The bracket widths shrink; each ratio is printed as it converges toward 4.669.</p>
+    <canvas id="c5" class="sim" height="300"></canvas>
+    <div class="readout" id="c5r"></div>
+  </div>
+
+  <div class="rule"><b>Different systems, one number: the approach to chaos is universal.</b>
+    <span class="why">Universality is the deepest surprise in the whole subject. It means the messy
+    specifics — what the fish are, what the circuit is made of — wash out, and only the
+    <em>shape</em> of the rule survives into the answer. That is why a physicist can measure a constant
+    in dripping water and predict it in a heart arrhythmia. When nature reuses a number across
+    unrelated systems, it is telling you that beneath the differences there is one mathematics, and
+    that understanding one cascade is understanding them all.</span></div>
+</section>
+
+<!-- ============ 06 STRANGE ATTRACTOR ============ -->
+<section id="s6" class="s6">
+  <div class="no">06 / ORDER WITHOUT REPETITION</div>
+  <h2>Chaos is not disorder. It is structure that never repeats — an infinite object drawn by a loop.</h2>
+  <p class="thesis">The word "chaos" misleads. A chaotic system never settles and never repeats, yes —
+    but it is not scattered randomly. Its wanderings are confined to an intricate, definite shape it
+    traces forever without ever crossing its own path or closing into a loop: a <em>strange
+    attractor</em>. Here is one built from two lines of arithmetic — a point on a plane, moved by a
+    fixed rule to a new point, again and again. Each dot is unpredictable in detail; the cloud they
+    form is exact, layered, and, under magnification, fractal all the way down.</p>
+
+  <p class="body">Watch the points accumulate. There is no randomness in the code — the same start
+    always draws the same figure — yet no dot lands where you'd guess and no arrangement ever recurs.
+    What emerges is the resolution of the whole course's tension: the system is <em>deterministic</em>
+    (every point forced by the last), <em>unpredictable</em> (sensitive dependence lives here too), and
+    <em>ordered</em> (all of it trapped on this delicate, unmistakable form). Determinism, chaos, and
+    structure are not three regimes fighting for the system — they are three true descriptions of the
+    same thing at once. That is the shape of the answer the clockwork was missing.</p>
+
+  <div class="inst">
+    <p class="hint">No randomness anywhere in the rule. The order is the attractor; the disorder is the path across it.</p>
+    <canvas id="c6" class="sim" height="360"></canvas>
+    <div class="ctrls">
+      <div class="ctrl"><label>Fold strength a <output id="o6a">1.40</output></label>
+        <input type="range" id="r6a" min="100" max="1420" value="1400"></div>
+      <div class="ctrl"><label>Contraction b <output id="o6b">0.30</output></label>
+        <input type="range" id="r6b" min="10" max="40" value="30"></div>
+      <div class="ctrl" style="display:flex;align-items:flex-end">
+        <button id="b6draw">Redraw</button></div>
+    </div>
+    <div class="readout" id="c6r"></div>
+  </div>
+
+  <div class="rule"><b>A strange attractor is what unpredictability looks like when you draw all of it.</b>
+    <span class="why">This is the image to keep. Complexity does not require a complex cause; an
+    endlessly rich, never-repeating structure can pour out of a rule you could write on your thumbnail.
+    It is the same lesson the <a href="../filigree/" style="color:var(--am)">fractals</a> and the
+    <a href="../overtone/" style="color:var(--am)">waves</a> told in other keys — that the depth of
+    the world is not evidence of a complicated recipe. Often the recipe is trivial. The depth is what
+    iteration does to it.</span></div>
+</section>
+
+<!-- ============ 07 PRACTICE ============ -->
+<section id="s7" class="s7">
+  <div class="no">07 / CARRYING IT OUT</div>
+  <h2>What to do the next time the world refuses to be predicted.</h2>
+  <p class="thesis">Chaos is less a topic than a corrective — a permanent adjustment to what you expect
+    knowledge to buy you. A few reflexes come with it, and they change how you read forecasts,
+    failures, and the difference between not-knowing and can't-know.</p>
+
+  <p class="body"><b style="color:var(--ink)">When a forecast fails, ask whether the system is chaotic
+    before you blame the forecaster.</b> Some things are unpredictable not because we're ignorant but
+    because sensitive dependence guarantees it. A weather model, a market, a population — past a
+    horizon these are unknowable in principle, and demanding certainty from them is a category error.
+    Separate the reducible ignorance (better data, better model) from the irreducible kind (the
+    butterfly), and spend your effort only on the first.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you turn a knob, watch for the doublings.</b>
+    Systems rarely fall off the cliff without warning; they climb the ladder first. Oscillations that
+    start alternating, then alternating-within-alternating, are a signature that a parameter is being
+    pushed toward the edge of chaos. In a heartbeat, a power grid, a supply chain, that period-doubling
+    is an early-warning sign — the approach announcing itself before the collapse.</p>
+
+  <p class="body"><b style="color:var(--ink)">When something looks impossibly intricate, suspect a
+    simple rule underneath.</b> The instinct is to explain complexity with complexity — a rich outcome
+    must have a rich cause. Chaos says: not necessarily. Before positing an elaborate mechanism, ask
+    whether a plain rule, iterated, could throw off exactly this. The most economical explanations in
+    science are often a trivial law plus a lot of feedback.</p>
+
+  <p class="body"><b style="color:var(--ink)">When you find a number that shows up in unrelated
+    systems, stop and stare.</b> Universality — the same constant in fish, circuits, and fluids — is a
+    signpost that you've reached something structural, a truth about a whole class of rules rather than
+    any one of them. Those are the deepest facts there are, and they are usually hiding in plain sight,
+    inside behavior everyone else dismissed as messy.</p>
+
+  <div class="rule"><b>The clockwork was never the whole truth. Determinism and destiny were two different words.</b>
+    <span class="why">You came in with a picture inherited from Newton: rules plus starting conditions
+    equals a knowable future. You leave with a truer one. The rules are real, the determinism is real —
+    and still the future can be sealed off from you forever, not by chance but by the exact working of
+    the law. Between the rule and the fate there is a gap, and in that gap live most of the interesting
+    things in the universe. Now you know to look for it.</span></div>
+</section>
+
+<footer>
+  <!--KIN-->
+  <nav class="kin" aria-label="Related courses" style="margin:34px 0 0;padding:18px 0 0;border-top:1px solid #B6E82B3D">
+    <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#B6E82B;margin-bottom:8px">Kinships</div>
+    <div style="font-size:14.5px;line-height:1.5">
+    <a href="../drift/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #B6E82B1F"><span style="color:#06ACF9">Drift</span><span style="opacity:.62"> &mdash; dice, not sensitivity</span></a>
+    <a href="../filigree/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #B6E82B1F"><span style="color:#CB8CFF">Filigree</span><span style="opacity:.62"> &mdash; a fractal from a rule</span></a>
+    <a href="../leverage/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #B6E82B1F"><span style="color:#55D6FF">Leverage</span><span style="opacity:.62"> &mdash; feedback, tightened</span></a>
+    <a href="../selection/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #B6E82B1F"><span style="color:#E8654A">Selection</span><span style="opacity:.62"> &mdash; iteration breeds structure</span></a>
+    <a href="../surprise/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #B6E82B1F"><span style="color:#59D6C9">Surprise</span><span style="opacity:.62"> &mdash; prediction's horizon</span></a>
+    <a href="../threshold/" style="display:block;text-decoration:none;color:inherit;padding:7px 0;border-bottom:1px solid #B6E82B1F"><span style="color:#4D8DFF">Threshold</span><span style="opacity:.62"> &mdash; one knob, two worlds</span></a>
+    </div>
+    <div style="margin-top:12px;font-size:12.5px;opacity:.55">See all 24 as a map in <a href="../constellation/" style="color:#B6E82B">The Constellation</a>.</div>
+  </nav>
+  <!--/KIN-->
+  <p><b class="mono" style="color:var(--ink)">Cascade</b> — a course on the mathematics of
+  unpredictability, in an open collection of interactive explanations. Sources &amp; further wonder:
+  Robert May, &ldquo;Simple mathematical models with very complicated dynamics&rdquo; (<em>Nature</em>,
+  1976); Mitchell Feigenbaum's discovery of the universal constants (1978); Edward Lorenz on
+  deterministic nonperiodic flow and the butterfly (1963); Michel H&eacute;non's 1976 attractor;
+  Li &amp; Yorke, &ldquo;Period three implies chaos&rdquo; (1975); and James Gleick's <em>Chaos</em>
+  (1987). Every picture here is generated live from the logistic and H&eacute;non maps — the
+  bifurcation diagram in 03 and the doubling ratios in 05 are computed on the spot, not traced from a
+  stored image.</p>
+  <p style="margin-top:18px"><a href="../">&larr; back to the collection</a></p>
+</footer>
+
+</main>
+<script>
+"use strict";
+function fit(cv,h){var w=cv.clientWidth||640; if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;} return cv.getContext('2d');}
+function R(id){return document.getElementById(id);}
+function logistic(x,r){return r*x*(1-x);}
+
+// ============ 01 COBWEB ============
+(function(){
+  var cv=R('c1'), rr=R('r1r'),or_=R('o1r'), rx=R('r1x'),ox=R('o1x'), out=R('c1r');
+  function draw(){
+    var g=fit(cv,340), W=cv.width, H=cv.height, m=34;
+    g.clearRect(0,0,W,H);
+    var r=+rr.value/100, x0=+rx.value/100;
+    or_.textContent=r.toFixed(2); ox.textContent=x0.toFixed(2);
+    var PX=function(x){return m+x*(W-2*m);}, PY=function(y){return H-m-y*(H-2*m);};
+    // grid box
+    g.strokeStyle='#1c2a24'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    // diagonal y=x
+    g.strokeStyle='#3a5148'; g.beginPath(); g.moveTo(PX(0),PY(0)); g.lineTo(PX(1),PY(1)); g.stroke();
+    // the map curve
+    g.strokeStyle='#B6E82B'; g.lineWidth=2; g.beginPath();
+    for(var i=0;i<=200;i++){var x=i/200,y=logistic(x,r); (i?g.lineTo(PX(x),PY(y)):g.moveTo(PX(x),PY(y)));}
+    g.stroke();
+    // cobweb
+    g.strokeStyle='rgba(255,77,157,.85)'; g.lineWidth=1;
+    var x=x0, y=0; g.beginPath(); g.moveTo(PX(x),PY(0));
+    for(i=0;i<80;i++){ y=logistic(x,r); g.lineTo(PX(x),PY(y)); g.lineTo(PX(y),PY(y)); x=y; }
+    g.stroke();
+    // fixed point
+    var xs=1-1/r, slope=Math.abs(r*(1-2*xs)), stable=(r>1&&slope<1);
+    if(r>1){ g.fillStyle=stable?'#43D6C4':'#F2B84B'; g.beginPath(); g.arc(PX(xs),PY(xs),4,0,7); g.fill(); }
+    g.fillStyle='#5f7169'; g.font='10px ui-monospace,monospace';
+    g.fillText('x (this year) →',W-118,H-12); g.save(); g.translate(14,m+96); g.rotate(-Math.PI/2);
+    g.fillText('x (next year) →',0,0); g.restore();
+    var msg;
+    if(r<=1) msg='r &le; 1: the fish die out. The only fate is <b class="mg">extinction</b> (x&rarr;0).';
+    else if(stable) msg='Staircase spirals into one point: a <b class="cy">stable population</b> x* = 1&minus;1/r = <b class="cy">'+xs.toFixed(3)+'</b>.';
+    else msg='The fixed point x* = '+xs.toFixed(3)+' has gone <b class="am">unstable</b> (slope '+slope.toFixed(2)+' &gt; 1): the staircase can no longer land on it.';
+    out.innerHTML=msg+'<br><span style="color:#5f7169">A fixed point is stable only while the curve crosses the diagonal shallowly &mdash; slope below 1. That fails exactly at r = 3.</span>';
+  }
+  [rr,rx].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ---- shared: settle then return the detected period (1..maxP) or 0 for none ----
+function detectPeriod(r,maxP,tol){
+  var x=0.5,i; for(i=0;i<2000;i++) x=logistic(x,r);
+  var buf=[]; for(i=0;i<2*maxP+8;i++){ x=logistic(x,r); buf.push(x); }
+  var last=buf[buf.length-1];
+  for(var p=1;p<=maxP;p++){
+    var ok=true;
+    for(var k=1;k<=4;k++){ if(Math.abs(buf[buf.length-1-k*p]-last)>tol){ ok=false; break; } }
+    if(ok) return p;
+  }
+  return 0;
+}
+
+// ============ 02 PERIOD DOUBLING TIME SERIES ============
+(function(){
+  var cv=R('c2'), rr=R('r2r'),or_=R('o2r'), out=R('c2r');
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height, m=30;
+    g.clearRect(0,0,W,H);
+    var r=+rr.value/1000; or_.textContent=r.toFixed(3);
+    g.strokeStyle='#1c2a24'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    // settle then collect
+    var x=0.5,i; for(i=0;i<1200;i++) x=logistic(x,r);
+    var N=70, ys=[]; for(i=0;i<N;i++){ x=logistic(x,r); ys.push(x); }
+    var PX=function(k){return m+k/(N-1)*(W-2*m);}, PY=function(y){return H-m-y*(H-2*m);};
+    // connecting line + dots
+    g.strokeStyle='rgba(67,214,196,.5)'; g.lineWidth=1; g.beginPath();
+    for(i=0;i<N;i++){ (i?g.lineTo(PX(i),PY(ys[i])):g.moveTo(PX(i),PY(ys[i]))); } g.stroke();
+    g.fillStyle='#43D6C4'; for(i=0;i<N;i++){ g.beginPath(); g.arc(PX(i),PY(ys[i]),2.4,0,7); g.fill(); }
+    g.fillStyle='#5f7169'; g.font='10px ui-monospace,monospace'; g.fillText('year →',W-70,H-12);
+    var p=detectPeriod(r,16,1e-4);
+    var label = p===1?'a single steady value — <b class="cy">period 1</b>':
+                p===0?'never repeats — <b class="mg">chaos</b> (period &infin;)':
+                'a <b class="ac">period-'+p+'</b> cycle';
+    out.innerHTML='r = <b>'+r.toFixed(3)+'</b> &rarr; the population settles into '+label+
+      '.<br><span style="color:#5f7169">'+
+      (p===0?'Past r &asymp; 3.5699 the doublings have piled up to infinity: the cycle length is unbounded.':
+       p>=8?'Nearly at the wall — the next doublings are too close together to resolve by eye.':
+       'Nudge r up and each value here will split in two.')+'</span>';
+  }
+  rr.addEventListener('input',draw);
+  Array.prototype.forEach.call(document.querySelectorAll('.jmp'),function(b){
+    b.addEventListener('click',function(){ rr.value=b.getAttribute('data-r'); draw(); });
+  });
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 03 BIFURCATION DIAGRAM ============
+(function(){
+  var cv=R('c3'), out=R('c3r');
+  var views={
+    full:[2.5,4.0,0,1,'Full map'], casc:[3.4,3.6,0,1,'The period-doubling cascade'],
+    win:[3.82,3.857,0,1,'The period-3 window — order returns inside the chaos'],
+    deep:[3.847,3.8568,0.13,0.6,'Deep zoom: a copy of the whole diagram, grown inside a window']
+  };
+  var cur='full', rmin,rmax,xmin,xmax, timer=null, col=0, G,W,H,m=30;
+  var hoverX=null;
+  function start(key){
+    cur=key; var v=views[key]; rmin=v[0]; rmax=v[1]; xmin=v[2]; xmax=v[3];
+    ['b3full','b3casc','b3win','b3deep'].forEach(function(id){R(id).classList.remove('on');});
+    R({full:'b3full',casc:'b3casc',win:'b3win',deep:'b3deep'}[key]).classList.add('on');
+    G=fit(cv,380); W=cv.width; H=cv.height;
+    G.clearRect(0,0,W,H);
+    G.strokeStyle='#1c2a24'; G.lineWidth=1; G.strokeRect(m,m,W-2*m,H-2*m);
+    col=0; if(timer) clearInterval(timer);
+    G.fillStyle='rgba(182,232,43,.55)';
+    timer=setInterval(step,0);
+    render();
+  }
+  function step(){
+    var chunk=6, plotW=W-2*m, plotH=H-2*m;
+    for(var c=0;c<chunk && col<plotW;c++,col++){
+      var r=rmin+(col/plotW)*(rmax-rmin);
+      var x=0.5,i; for(i=0;i<600;i++) x=logistic(x,r);
+      for(i=0;i<220;i++){ x=logistic(x,r);
+        if(x>=xmin && x<=xmax){ var py=m+(1-(x-xmin)/(xmax-xmin))*plotH; G.fillRect(m+col,py,1,1); }
+      }
+    }
+    if(col>=plotW){ clearInterval(timer); timer=null; }
+  }
+  function render(){
+    var v=views[cur];
+    out.innerHTML='<b>'+v[4]+'</b> &nbsp; r &isin; ['+rmin+', '+rmax+']'+
+      (hoverX!==null?' &nbsp; cursor at r = <b class="ac">'+(rmin+hoverX*(rmax-rmin)).toFixed(4)+'</b>':'')+
+      '<br><span style="color:#5f7169">Each column is one growth rate; the dots are every population value it visits after settling. '+
+      'One dot = steady, two = a 2-cycle, a smear = chaos.</span>';
+  }
+  cv.addEventListener('mousemove',function(e){
+    var rect=cv.getBoundingClientRect(), px=(e.clientX-rect.left)/rect.width*cv.width;
+    hoverX=Math.max(0,Math.min(1,(px-m)/(cv.width-2*m))); render();
+  });
+  cv.addEventListener('mouseleave',function(){hoverX=null;render();});
+  R('b3full').addEventListener('click',function(){start('full');});
+  R('b3casc').addEventListener('click',function(){start('casc');});
+  R('b3win').addEventListener('click',function(){start('win');});
+  R('b3deep').addEventListener('click',function(){start('deep');});
+  window.addEventListener('resize',function(){start(cur);});
+  setTimeout(function(){start('full');},0);
+})();
+
+// ============ 04 SENSITIVE DEPENDENCE ============
+(function(){
+  var cv=R('c4'), rr=R('r4r'),or_=R('o4r'), re=R('r4e'),oe=R('o4e'), out=R('c4r');
+  var sup={2:'⁻²',3:'⁻³',4:'⁻⁴',5:'⁻⁵',6:'⁻⁶',7:'⁻⁷',8:'⁻⁸',9:'⁻⁹'};
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height, m=30;
+    g.clearRect(0,0,W,H);
+    var r=+rr.value/1000, exp=+re.value, eps=Math.pow(10,-exp);
+    or_.textContent=r.toFixed(2); oe.textContent='10'+(sup[exp]||'');
+    g.strokeStyle='#1c2a24'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    var N=70, a=0.5, b=0.5+eps, ya=[], yb=[], i;
+    for(i=0;i<N;i++){ ya.push(a); yb.push(b); a=logistic(a,r); b=logistic(b,r); }
+    var PX=function(k){return m+k/(N-1)*(W-2*m);}, PY=function(y){return H-m-y*(H-2*m);};
+    // divergence detection
+    var dv=-1; for(i=0;i<N;i++){ if(Math.abs(ya[i]-yb[i])>0.1){ dv=i; break; } }
+    if(dv>=0){ g.strokeStyle='rgba(242,184,75,.35)'; g.setLineDash([3,4]); g.beginPath();
+      g.moveTo(PX(dv),m); g.lineTo(PX(dv),H-m); g.stroke(); g.setLineDash([]); }
+    g.strokeStyle='#FF4D9D'; g.lineWidth=1.6; g.beginPath();
+    for(i=0;i<N;i++){ (i?g.lineTo(PX(i),PY(ya[i])):g.moveTo(PX(i),PY(ya[i]))); } g.stroke();
+    g.strokeStyle='#43D6C4'; g.lineWidth=1.6; g.beginPath();
+    for(i=0;i<N;i++){ (i?g.lineTo(PX(i),PY(yb[i])):g.moveTo(PX(i),PY(yb[i]))); } g.stroke();
+    // Lyapunov exponent over a long run
+    var xx=0.5, sum=0, cnt=0; for(i=0;i<200;i++) xx=logistic(xx,r);
+    for(i=0;i<4000;i++){ var d=Math.abs(r*(1-2*xx)); if(d>1e-12){ sum+=Math.log(d); cnt++; } xx=logistic(xx,r); }
+    var lam=sum/cnt;
+    out.innerHTML='r = <b>'+r.toFixed(2)+'</b>, start gap = <b>10'+(sup[exp]||'')+'</b> &nbsp; '+
+      'Lyapunov &lambda; = <b class="'+(lam>0?'mg':'cy')+'">'+lam.toFixed(3)+'</b> per step'+
+      '<br><span style="color:#5f7169">'+
+      (lam>0
+        ? (dv>=0?'The traces tear apart at year <b class="am">'+dv+'</b>. ':'')+'&lambda; &gt; 0: the gap grows &asymp; e^(&lambda;n) &mdash; roughly &times;'+Math.exp(lam).toFixed(2)+' per year. Cut the start gap by 10 and you buy only &asymp;'+(Math.log(10)/lam).toFixed(0)+' more years of agreement.'
+        : '&lambda; &lt; 0: differences shrink. Both histories forget where they started and settle to the same fate &mdash; prediction is easy here.')+
+      '</span>';
+  }
+  [rr,re].forEach(function(e){e.addEventListener('input',draw);});
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 05 FEIGENBAUM ============
+(function(){
+  var cv=R('c5'), out=R('c5r');
+  // find the r where the period first becomes 2^k, scanning finely (computed once)
+  function findDoublings(){
+    var targets=[2,4,8,16], found=[], ti=0;
+    var r=2.9, step=0.0002;
+    while(r<3.5705 && ti<targets.length){
+      var p=detectPeriod(r,32,1e-5);
+      if(p===targets[ti]){ found.push(r); ti++; }
+      r+=step;
+    }
+    return found; // r where period 2,4,8,(16) begin
+  }
+  var d=findDoublings();
+  function draw(){
+    var g=fit(cv,300), W=cv.width, H=cv.height, m=40;
+    g.clearRect(0,0,W,H);
+    // number line across the cascade
+    var lo=2.9, hi=3.575, PX=function(r){return m+(r-lo)/(hi-lo)*(W-2*m);};
+    var yb=H-70;
+    g.strokeStyle='#3a5148'; g.lineWidth=1; g.beginPath(); g.moveTo(m,yb); g.lineTo(W-m,yb); g.stroke();
+    g.fillStyle='#5f7169'; g.font='10px ui-monospace,monospace';
+    g.fillText('r = 2.9', m-6, yb+18); g.fillText('r = 3.5699… (the wall)', W-m-150, yb+18);
+    // accumulation point
+    var rinf=3.569946; g.strokeStyle='rgba(158,139,240,.6)'; g.setLineDash([2,3]);
+    g.beginPath(); g.moveTo(PX(rinf),m); g.lineTo(PX(rinf),yb); g.stroke(); g.setLineDash([]);
+    // doubling ticks + brackets
+    var cols=['#B6E82B','#43D6C4','#F2B84B','#FF4D9D','#9E8BF0'];
+    var names=['1→2','2→4','4→8','8→16'];
+    for(var i=0;i<d.length;i++){
+      var px=PX(d[i]); g.strokeStyle=cols[i]; g.lineWidth=1.5;
+      g.beginPath(); g.moveTo(px,yb-10); g.lineTo(px,yb+10); g.stroke();
+      g.fillStyle=cols[i]; g.font='9px ui-monospace,monospace';
+      g.save(); g.translate(px,yb-16); g.rotate(-Math.PI/4); g.fillText(names[i]+' '+d[i].toFixed(3),0,0); g.restore();
+      // bracket to next
+      if(i<d.length-1){ var px2=PX(d[i+1]), ybr=m+30+i*22;
+        g.strokeStyle=cols[i]; g.beginPath(); g.moveTo(px,ybr); g.lineTo(px2,ybr);
+        g.moveTo(px,ybr-4); g.lineTo(px,ybr+4); g.moveTo(px2,ybr-4); g.lineTo(px2,ybr+4); g.stroke();
+      }
+    }
+    // ratios
+    var ratios=[]; for(i=0;i+2<d.length;i++){ ratios.push((d[i+1]-d[i])/(d[i+2]-d[i+1])); }
+    var rtxt=ratios.map(function(v,idx){return '<span class="cy">'+v.toFixed(3)+'</span>';}).join(' &rarr; ');
+    out.innerHTML='Doubling points found live: '+d.map(function(v,i){return '<b class="ac">'+v.toFixed(4)+'</b>';}).join(', ')+
+      '<br>Gap ratios &delta;&#8345; = &Delta;r&#8345;/&Delta;r&#8345;&#8330;&#8321; : '+(ratios.length?rtxt:'(need more doublings)')+
+      ' &nbsp;&rarr;&nbsp; Feigenbaum &delta; = <b class="vi">4.6692</b>'+
+      '<br><span style="color:#5f7169">The intervals shrink by ~4.67 each time, so the whole infinite ladder converges to the violet wall at r &asymp; 3.5699. '+
+      'The same ratio governs the cascade of <em>any</em> smooth single-humped rule.</span>';
+  }
+  window.addEventListener('resize',draw); setTimeout(draw,0); draw();
+})();
+
+// ============ 06 HÉNON ATTRACTOR ============
+(function(){
+  var cv=R('c6'), ra=R('r6a'),oa=R('o6a'), rb=R('r6b'),ob=R('o6b'), out=R('c6r'), btn=R('b6draw');
+  var timer=null;
+  function run(){
+    var g=fit(cv,360), W=cv.width, H=cv.height, m=20;
+    g.clearRect(0,0,W,H);
+    g.strokeStyle='#1c2a24'; g.lineWidth=1; g.strokeRect(m,m,W-2*m,H-2*m);
+    var a=+ra.value/1000, b=+rb.value/100; oa.textContent=a.toFixed(2); ob.textContent=b.toFixed(2);
+    var x=0, y=0, i, diverged=false;
+    for(i=0;i<60;i++){ var nx=1-a*x*x+y; y=b*x; x=nx; if(!isFinite(x)||Math.abs(x)>100){diverged=true;break;} }
+    if(timer) clearInterval(timer);
+    if(diverged){ out.innerHTML='<b class="am">This rule flies off to infinity</b> &mdash; no bounded attractor. '+
+      'Turn the fold strength down; strange attractors live in a narrow band of parameters.<br>'+
+      '<span style="color:#5f7169">Chaos is not guaranteed; it sits between the calm and the divergent.</span>'; return; }
+    var xmin=-1.5,xmax=1.5,ymin=-0.45,ymax=0.45;
+    var PX=function(x){return m+(x-xmin)/(xmax-xmin)*(W-2*m);}, PY=function(y){return H-m-(y-ymin)/(ymax-ymin)*(H-2*m);};
+    g.fillStyle='rgba(182,232,43,.75)';
+    var total=0, target=16000;
+    timer=setInterval(function(){
+      for(var k=0;k<800 && total<target;k++,total++){
+        var nx=1-a*x*x+y; y=b*x; x=nx;
+        if(!isFinite(x)) break;
+        var px=PX(x),py=PY(y); if(px>=m&&px<=W-m&&py>=m&&py<=H-m) g.fillRect(px,py,1,1);
+      }
+      out.innerHTML='H&eacute;non map &nbsp; x&rsquo; = 1 &minus; <b class="ac">'+a.toFixed(2)+'</b>x&sup2; + y, &nbsp; y&rsquo; = <b class="cy">'+b.toFixed(2)+'</b>x &nbsp; '+
+        '<b>'+total.toLocaleString()+'</b> points'+
+        '<br><span style="color:#5f7169">No random numbers were used. Zoom in anywhere on the curve and the single line resolves into several &mdash; a fractal cross-section, structure at every scale.</span>';
+      if(total>=target){ clearInterval(timer); timer=null; }
+    },0);
+  }
+  [ra,rb].forEach(function(e){e.addEventListener('input',run);});
+  btn.addEventListener('click',run);
+  window.addEventListener('resize',run); setTimeout(run,0);
+})();
+</script>
+</body>
+</html>
